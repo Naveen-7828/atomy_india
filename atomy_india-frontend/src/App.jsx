@@ -709,7 +709,7 @@ export default function App() {
     const fetchUserOrders = async () => {
       try {
         const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-        const defaultBase = isLocal ? 'http://localhost:8085/api' : 'https://atomy-india-1ezb.onrender.com/api';
+        const defaultBase = isLocal ? 'http://localhost:8085/api' : 'https://atomy-india-mfoh.onrender.com/api';
         const rawBase = (import.meta.env.VITE_API_BASE_URL || defaultBase).trim().replace(/\/+$/, '');
         const apiBase = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
         const queryParam = currentUser.email
@@ -928,7 +928,7 @@ export default function App() {
       if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-        const defaultBase = isLocal ? 'http://localhost:8085/api' : 'https://atomy-india-1ezb.onrender.com/api';
+        const defaultBase = isLocal ? 'http://localhost:8085/api' : 'https://atomy-india-mfoh.onrender.com/api';
         const rawBase = (import.meta.env.VITE_API_BASE_URL || defaultBase).trim().replace(/\/+$/, '');
         const apiBase = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
         const res = await fetch(`${apiBase}/admin/orders`);

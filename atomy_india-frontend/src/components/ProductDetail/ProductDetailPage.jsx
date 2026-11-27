@@ -76,7 +76,7 @@ export default function ProductDetailPage({
     let isMounted = true;
     const fetchReviews = async () => {
       try {
-        const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-1ezb.onrender.com/api').trim().replace(/\/+$/, '');
+        const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-mfoh.onrender.com/api').trim().replace(/\/+$/, '');
         const API_BASE = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase}/api`;
         const res = await fetch(`${API_BASE}/customer/reviews?productId=${encodeURIComponent(product.id)}`);
         if (res.ok) {
@@ -163,7 +163,7 @@ export default function ProductDetailPage({
       });
 
     if (product?.id) {
-      const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-1ezb.onrender.com/api').trim().replace(/\/+$/, '');
+      const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-mfoh.onrender.com/api').trim().replace(/\/+$/, '');
       const API_BASE = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase}/api`;
       fetch(`${API_BASE}/products/${encodeURIComponent(product.id)}?pincode=${encodeURIComponent(pin)}`)
         .then(res => res.ok ? res.json() : null)

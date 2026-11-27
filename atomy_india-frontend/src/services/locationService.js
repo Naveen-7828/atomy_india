@@ -8,7 +8,7 @@
 
 import { getCustomerDeliveryPincode, setCustomerDeliveryPincode, syncCatalogFromBackend } from './catalogSyncService';
 
-const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-1ezb.onrender.com/api').trim().replace(/\/+$/, '');
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-mfoh.onrender.com/api').trim().replace(/\/+$/, '');
 const API_BASE = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase}/api`;
 
 /**
@@ -271,7 +271,7 @@ export async function reverseGeocodeCoords(lat, lon) {
 
   // 3. Tertiary: Secure backend reverse geocoding
   try {
-    const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-1ezb.onrender.com/api').trim().replace(/\/+$/, '');
+    const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-mfoh.onrender.com/api').trim().replace(/\/+$/, '');
     const API_BASE = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase}/api`;
     const res = await fetch(`${API_BASE}/pincodes/reverse-geocode?lat=${lat}&lon=${lon}`, {
       signal: AbortSignal.timeout(4500)

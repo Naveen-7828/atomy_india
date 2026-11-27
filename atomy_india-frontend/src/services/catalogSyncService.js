@@ -10,7 +10,7 @@ import {
 } from '../data/mockData';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../data/officialDistributorPrices';
 
-const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-1ezb.onrender.com/api').trim().replace(/\/+$/, '');
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-mfoh.onrender.com/api').trim().replace(/\/+$/, '');
 const API_BASE = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase}/api`;
 
 const listeners = new Set();

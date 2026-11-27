@@ -3,7 +3,7 @@
 // Synced with Spring Boot MySQL backend on port 8085
 
 const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-const defaultBase = isLocal ? 'http://localhost:8085/api' : 'https://atomy-india-1ezb.onrender.com/api';
+const defaultBase = isLocal ? 'http://localhost:8085/api' : 'https://atomy-india-mfoh.onrender.com/api';
 const rawBackendUrl = (import.meta.env.VITE_API_BASE_URL || defaultBase).trim().replace(/\/+$/, '');
 const BACKEND_URL = rawBackendUrl.endsWith('/api') ? rawBackendUrl : `${rawBackendUrl}/api`;
 const API_BASE = `${BACKEND_URL}/membership`;
