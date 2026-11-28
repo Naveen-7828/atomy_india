@@ -481,22 +481,23 @@
 @media (max-width: 768px) {
   .hero-slider-section {
     width: 100% !important;
-    height: 235px !important;
-    min-height: 220px !important;
-    max-height: 250px !important;
+    height: clamp(140px, 42vw, 220px) !important;
+    min-height: auto !important;
+    max-height: none !important;
     overflow: hidden !important;
   }
 
   .hero-slide-bg {
     width: 100% !important;
     height: 100% !important;
-    background-size: cover !important;
-    background-position: var(--mobile-bg-pos, center center) !important;
+    background-size: contain !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
   }
 
   .hero-slide-bg.hero-slide-fit-contain,
   .hero-slide.ad-fit-slide .hero-slide-bg {
-    background-size: cover !important;
+    background-size: contain !important;
     background-position: center center !important;
     background-repeat: no-repeat !important;
   }

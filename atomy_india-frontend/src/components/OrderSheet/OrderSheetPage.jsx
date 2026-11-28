@@ -1374,7 +1374,7 @@ export default function OrderSheetPage({
                                   <div className="sheet-product-meta">
                                     <span className="meta-qty">Qty: {item.qty}</span>
                                     {item.pv > 0 && (
-                                      <span className="meta-pv">PV {(item.pv * item.qty).toLocaleString('en-IN')}</span>
+                                      <span className="meta-pv">{(item.pv * item.qty).toLocaleString('en-IN')} PV</span>
                                     )}
                                   </div>
 

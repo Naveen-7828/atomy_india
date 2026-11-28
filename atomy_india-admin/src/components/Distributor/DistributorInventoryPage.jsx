@@ -733,10 +733,10 @@ export default function DistributorInventoryPage({
                       </span>
                     </td>
 
-                    <td className="cell-price">
+                    <td className="cell-price" style={{ whiteSpace: 'nowrap' }}>
                       ₹ {Number(p.price || p.originalPrice || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       {p.originalPrice && Number(p.originalPrice) > Number(p.price || p.originalPrice || 0) && (
-                        <div className="cell-mrp-sub" style={{ fontSize: '11px', color: '#94a3b8' }}>
+                        <div className="cell-mrp-sub" style={{ fontSize: '11px', color: '#94a3b8', whiteSpace: 'nowrap' }}>
                           MRP: ₹ {Number(p.originalPrice).toLocaleString('en-IN')}
                         </div>
                       )}

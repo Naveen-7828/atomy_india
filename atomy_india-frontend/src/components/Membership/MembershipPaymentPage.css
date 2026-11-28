@@ -426,10 +426,12 @@
   transition: all 0.2s ease;
 }
 
-.btn-primary-pay-join:hover:not(:disabled) {
-  background: #008cc0;
+.btn-primary-pay-join:hover:not(:disabled),
+.btn-primary-pay-join:active:not(:disabled),
+.btn-primary-pay-join:focus {
+  background: #0c359e !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 163, 224, 0.45);
+  box-shadow: 0 6px 18px rgba(8, 38, 126, 0.35) !important;
 }
 
 .btn-primary-pay-join:disabled {

@@ -2585,6 +2585,31 @@
   animation: modalPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@media (max-width: 768px) {
+  .address-editor-modal-backdrop {
+    padding: 8px !important;
+    align-items: flex-end !important;
+  }
+  .address-editor-modal-dialog {
+    max-height: 92vh !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+  .address-modal-scrollable-body {
+    padding: 16px 14px !important;
+    max-height: calc(92vh - 130px) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .address-modal-footer {
+    padding: 12px 14px !important;
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 10 !important;
+    background: #ffffff !important;
+  }
+}
+
 .address-modal-header {
   display: flex;
   justify-content: space-between;

@@ -204,6 +204,21 @@ export default function App() {
     }
   });
 
+  // Disable text copying across the site (except inside editable input/textarea)
+  useEffect(() => {
+    const handleCopy = (e) => {
+      const activeEl = document.activeElement;
+      const target = e.target;
+      const isInput = (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) ||
+                      (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable));
+      if (!isInput) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('copy', handleCopy);
+    return () => document.removeEventListener('copy', handleCopy);
+  }, []);
+
   // Keep localStorage in sync for shopping cart items across refreshes and page reloads
   useEffect(() => {
     try {

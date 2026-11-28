@@ -569,6 +569,27 @@
   margin-bottom: 16px;
 }
 
+@media (max-width: 1280px) {
+  .finance-filter-strip {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .finance-search-wrap {
+    min-width: 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .finance-filter-group {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+}
+
 .finance-search-wrap {
   position: relative;
   flex: 1;

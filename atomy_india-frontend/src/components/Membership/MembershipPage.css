@@ -682,6 +682,7 @@
 .comparison-table td.pv-col {
   font-weight: 800;
   color: #08267e;
+  white-space: nowrap !important;
 }
 
 /* FAQ Section */

@@ -754,9 +754,11 @@
   transition: background 0.15s ease;
 }
 
-.order-btn-primary:hover {
-  background: #0084b4;
-  border-color: #0084b4;
+.order-btn-primary:hover,
+.order-btn-primary:active,
+.order-btn-primary:focus {
+  background: #0c359e;
+  border-color: #0c359e;
 }
 
 .order-btn-reorder {
@@ -1136,19 +1138,21 @@
 }
 
 .invoice-close-action {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
   border-radius: 8px;
   padding: 8px 18px;
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
+  color: #dc2626;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .invoice-close-action:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
 }
 
 .invoice-print-action {
@@ -2817,9 +2821,10 @@
 }
 
 .order-btn-primary.is-active-btn {
-  background: #0084b4;
-  border-color: #0084b4;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.25);
+  background: #08267e !important;
+  border-color: #08267e !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
 }
 
 /* ========================================================

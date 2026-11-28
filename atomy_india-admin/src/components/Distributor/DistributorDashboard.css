@@ -304,3 +304,9 @@
   }
 }
 
+/* Prevent ₹ symbol from wrapping onto separate line */
+.cell-price,
+.cell-mrp-sub {
+  white-space: nowrap !important;
+}
+

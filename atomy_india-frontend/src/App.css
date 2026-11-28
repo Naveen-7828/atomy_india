@@ -1,3 +1,22 @@
+/* ==========================================================================
+   GLOBAL CONTENT PROTECTION & COPY RESTRICTION
+   Disables text selection and dragging across the entire application,
+   while keeping form inputs, textareas, and editable fields fully functional.
+   ========================================================================== */
+body, #root, .app-main-layout {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+input, textarea, select, [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  user-select: text !important;
+}
+
 .app-main-layout {
   min-height: 100vh;
   display: flex;
@@ -109,8 +128,8 @@
 }
 
 .toast-badge-auth {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+  background: #08267e;
+  box-shadow: 0 4px 12px rgba(8, 38, 126, 0.4);
 }
 
 .toast-badge-success {
@@ -119,8 +138,8 @@
 }
 
 .toast-badge-info {
-  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+  background: #08267e;
+  box-shadow: 0 4px 12px rgba(8, 38, 126, 0.4);
 }
 
 .toast-text-group {
@@ -160,23 +179,23 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: #08267e;
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
-  padding: 7px 15px;
+  padding: 7px 16px;
   border-radius: 20px;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
+  box-shadow: 0 4px 14px rgba(8, 38, 126, 0.4);
   white-space: nowrap;
 }
 
 .toast-action-btn:hover {
-  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  background: #0c359e;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.55);
+  box-shadow: 0 6px 18px rgba(8, 38, 126, 0.55);
 }
 
 .toast-action-btn:active {

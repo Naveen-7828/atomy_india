@@ -321,7 +321,7 @@
 }
 
 .profile-action-primary-btn:hover {
-  background: #008cc2;
+  background: #0c359e;
 }
 
 .profile-action-secondary-btn {
@@ -467,7 +467,7 @@
 }
 
 .profile-save-btn:hover {
-  background: #008cc2;
+  background: #0c359e;
 }
 
 .profile-cancel-btn {
@@ -532,7 +532,7 @@
 }
 
 .security-update-btn {
-  background: #0f172a;
+  background: #08267e;
   color: #ffffff;
   border: none;
   padding: 11px 18px;
@@ -545,7 +545,7 @@
 }
 
 .security-update-btn:hover {
-  background: #1e293b;
+  background: #0c359e;
 }
 
 /* Flipkart-Style FAQs Section in Profile Settings */
@@ -1210,7 +1210,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #0077c8;
+  background: #08267e;
   color: #ffffff;
   border: none;
   padding: 10px 20px;
@@ -1219,13 +1219,13 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(0, 119, 200, 0.25);
+  box-shadow: 0 2px 6px rgba(8, 38, 126, 0.25);
 }
 
 .review-empty-cta-btn:hover {
-  background: #005fa3;
+  background: #0c359e;
   transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0, 119, 200, 0.35);
+  box-shadow: 0 4px 10px rgba(8, 38, 126, 0.35);
 }
 
 /* Coupons Grid */
@@ -1480,7 +1480,7 @@
 }
 
 .redeem-submit-btn {
-  background: #0f172a;
+  background: #08267e;
   color: #ffffff;
   border: none;
   padding: 0 20px;
@@ -1493,7 +1493,7 @@
 }
 
 .redeem-submit-btn:hover {
-  background: #1e293b;
+  background: #0c359e;
 }
 
 /* Addresses Grid */

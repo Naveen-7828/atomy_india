@@ -37,7 +37,7 @@ import '../Admin/AdminDashboard.css';
 import './DistributorDashboard.css';
 
 const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-const defaultBaseUrl = isLocalhost ? 'http://localhost:8085/api' : 'https://atomy-india-1ezb.onrender.com/api';
+const defaultBaseUrl = isLocalhost ? 'http://localhost:8085/api' : 'https://atomy-india-mfoh.onrender.com/api';
 const rawBase = (import.meta.env.VITE_API_BASE_URL || defaultBaseUrl).trim().replace(/\/+$/, '');
 const API_BASE = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
 
@@ -1380,7 +1380,7 @@ export default function DistributorSupportPage({
       {/* 5. Modal: Log Manual Customer Support Ticket */}
       {isCreateModalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
-          <div style={{ background: '#ffffff', borderRadius: '14px', width: '100%', maxWidth: '540px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+          <div style={{ background: '#ffffff', borderRadius: '14px', width: '100%', maxWidth: '540px', maxHeight: '88vh', overflowY: 'auto', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#eef2ff', color: '#08267e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1566,6 +1566,8 @@ export default function DistributorSupportPage({
             background: '#ffffff',
             borderRadius: '16px',
             maxWidth: '520px',
+            maxHeight: '88vh',
+            overflowY: 'auto',
             width: '100%',
             padding: '24px',
             boxShadow: '0 20px 40px rgba(0,0,0,0.2)'
@@ -1663,6 +1665,8 @@ export default function DistributorSupportPage({
             background: '#ffffff',
             borderRadius: '16px',
             maxWidth: '540px',
+            maxHeight: '88vh',
+            overflowY: 'auto',
             width: '100%',
             padding: '24px',
             boxShadow: '0 20px 40px rgba(0,0,0,0.2)'

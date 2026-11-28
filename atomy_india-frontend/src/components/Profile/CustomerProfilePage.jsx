@@ -324,16 +324,27 @@ export default function CustomerProfilePage({
   let memExpiry = (typeof currentUser?.membership?.expiryDate === 'string' || currentUser?.membership?.expiryDate instanceof Date)
     ? currentUser.membership.expiryDate
     : null;
-  if (!memExpiry && memEnrolled) {
+  // Ensure annual VIP membership duration is strictly 1 year (12 months) from enrollment/joined date
+  if (memEnrolled) {
     try {
-      const d = new Date(memEnrolled);
-      if (!isNaN(d.getTime())) {
-        if (String(currentUser?.membership?.plan || '').toUpperCase() === 'MONTHLY') {
-          d.setMonth(d.getMonth() + 1);
+      const dStart = new Date(memEnrolled);
+      if (!isNaN(dStart.getTime())) {
+        const isMonthly = String(currentUser?.membership?.plan || '').toUpperCase() === 'MONTHLY';
+        const expectedEnd = new Date(dStart);
+        if (isMonthly) {
+          expectedEnd.setMonth(expectedEnd.getMonth() + 1);
         } else {
-          d.setFullYear(d.getFullYear() + 1);
+          expectedEnd.setFullYear(expectedEnd.getFullYear() + 1);
         }
-        memExpiry = d.toISOString().split('T')[0];
+        if (!memExpiry) {
+          memExpiry = expectedEnd.toISOString().split('T')[0];
+        } else {
+          const currentExp = new Date(memExpiry);
+          // If stored expiry is greater than 1 year (12 months) from enrolled date, cap it to 1 year
+          if (!isMonthly && currentExp.getTime() > (expectedEnd.getTime() + 15 * 24 * 60 * 60 * 1000)) {
+            memExpiry = expectedEnd.toISOString().split('T')[0];
+          }
+        }
       }
     } catch {}
   }
@@ -1966,10 +1977,14 @@ export default function CustomerProfilePage({
                 <form onSubmit={handleRedeemGiftCard} className="redeem-input-row">
                   <input
                     type="text"
-                    placeholder="e.g. ATOMY-GIFT-5000-XXXX"
+                    maxLength={16}
+                    placeholder="Enter 16-digit gift card code"
                     className="profile-field-input"
                     value={redeemCardCode}
-                    onChange={(e) => setRedeemCardCode(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
+                      setRedeemCardCode(val);
+                    }}
                     required
                   />
                   <button type="submit" className="redeem-submit-btn">

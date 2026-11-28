@@ -172,12 +172,12 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #333333;
-  border: 1px solid #333333;
+  background: #08267e;
+  border: 1px solid #08267e;
   border-radius: 4px;
   color: #ffffff;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -191,8 +191,8 @@
 }
 
 .hub-list dl .bt .btn.sd:hover {
-  background: #0082cd;
-  border-color: #0082cd;
+  background: #0c359e;
+  border-color: #0c359e;
 }
 
 .hub-list dl .bt .btn.sd:hover .shortcut-icon {
@@ -222,7 +222,7 @@
 }
 
 .hub-section-icon {
-  color: #0082cd;
+  color: #08267e;
 }
 
 .hub-section-title-wrap h3 {
@@ -253,13 +253,13 @@
 }
 
 .hub-media-toggle-btn:hover {
-  border-color: #0082cd;
-  color: #0082cd;
+  border-color: #08267e;
+  color: #08267e;
 }
 
 .hub-media-toggle-btn.active {
-  background: #0082cd;
-  border-color: #0082cd;
+  background: #08267e;
+  border-color: #08267e;
   color: #ffffff;
 }
 

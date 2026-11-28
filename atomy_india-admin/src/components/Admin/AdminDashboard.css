@@ -2156,6 +2156,7 @@
 .cell-price {
   font-weight: 800;
   color: #0f172a;
+  white-space: nowrap !important;
 }
 
 .cell-mrp-sub {

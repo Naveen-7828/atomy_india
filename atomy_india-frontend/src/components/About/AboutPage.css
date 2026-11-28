@@ -698,9 +698,10 @@
 }
 
 .leader-photo-box img {
-  width: 170px;
-  height: 220px;
-  object-fit: cover;
+  width: auto;
+  max-width: 170px;
+  max-height: 240px;
+  object-fit: contain;
   border-radius: 10px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
@@ -769,7 +770,7 @@
 .cst-phone-big {
   font-size: 17px;
   font-weight: 800;
-  color: #0096e6;
+  color: #08267e;
   letter-spacing: -0.3px;
 }
 
@@ -782,7 +783,7 @@
 .cst-mail-link {
   font-size: 14px;
   font-weight: 700;
-  color: #0096e6;
+  color: #08267e;
   text-decoration: none;
 }
 
@@ -809,7 +810,7 @@
 }
 
 .cst-inquiry-open-btn {
-  background: #0096e6;
+  background: #08267e;
   color: #ffffff;
   border: none;
   border-radius: 20px;
@@ -825,7 +826,7 @@
 }
 
 .cst-inquiry-open-btn:hover {
-  background: #0284c7;
+  background: #0c359e;
   transform: translateY(-1px);
 }
 

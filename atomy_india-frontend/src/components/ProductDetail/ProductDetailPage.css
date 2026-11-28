@@ -3125,6 +3125,10 @@
     margin-left: 6px !important;
   }
 
+  .pdp-tabs-quick-corner {
+    display: none !important;
+  }
+
   .pdp-tabs-quick-corner .quick-menu-corner-pill {
     height: 34px !important;
     padding: 0 10px !important;
