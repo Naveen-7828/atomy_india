@@ -1668,8 +1668,8 @@ export default function Header({
             {/* Current Active Hub & Delivery Area Badge */}
             <div style={{
               padding: '12px 16px',
-              background: isHubAvailable ? '#f0f9ff' : '#fef2f2',
-              border: isHubAvailable ? '1px solid #bae6fd' : '1.5px solid #fecaca',
+              background: isHubAvailable ? '#eef2ff' : '#fef2f2',
+              border: isHubAvailable ? '1px solid #c7d2fe' : '1.5px solid #fecaca',
               borderRadius: '10px',
               display: 'flex',
               alignItems: 'center',
@@ -1677,7 +1677,7 @@ export default function Header({
             }}>
               <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: isHubAvailable ? '#08267e' : '#ef4444', flexShrink: 0 }}></div>
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: isHubAvailable ? '#0369a1' : '#991b1b' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: isHubAvailable ? '#08267e' : '#991b1b' }}>
                   Current Area: {getHubLabel(deliveryPincode, deliveryCity)}
                 </div>
                 <div style={{ fontSize: '11.5px', color: isHubAvailable ? '#08267e' : '#b91c1c', marginTop: '2px' }}>

@@ -293,6 +293,9 @@ export default function HeroSlider({
     }
   };
 
+  const activeSlideObj = activeSlides[currentSlide] || activeSlides[0] || {};
+  const activeMatchedProd = findProductForSlide(activeSlideObj);
+
   return (
     <section
       className="hero-slider-section"
@@ -301,23 +304,44 @@ export default function HeroSlider({
       onTouchEnd={handleTouchEnd}
     >
       <div className="hero-card-container">
-        {/* Left Panel: Static Value Proposition & Primary CTAs matching reference */}
+        {/* Left Panel: Dynamic Active Slide Content Outside the Slide Box */}
         <div className="hero-left-panel">
-          <span className="hero-eyebrow">EVERYTHING YOU NEED.</span>
+          <div className="hero-left-badges">
+            <span className="hero-eyebrow-pill">
+              <Sparkles size={11} />
+              <span>SPECIAL PROMOTION</span>
+            </span>
+            <span className="hero-deal-pill">
+              <Star size={10} fill="currentColor" />
+              <span>ATOMY DEAL</span>
+            </span>
+          </div>
+
           <h1 className="hero-main-heading">
-            All in <span className="hero-heading-accent">One Place.</span>
+            {activeSlideObj.title || 'All in One Place.'}
           </h1>
           <p className="hero-subtext">
-            Shop, Wellness, Beauty, Home, Health and much more.
+            {activeSlideObj.desc || activeSlideObj.subtitle || 'Shop, Wellness, Beauty, Home, Health and much more.'}
           </p>
+
+          <ul className="hero-left-bullets">
+            <li>
+              <Check size={13} strokeWidth={3} className="hero-check-icon" />
+              <span>Exclusive member privileges &amp; PV rewards</span>
+            </li>
+            <li>
+              <Check size={13} strokeWidth={3} className="hero-check-icon" />
+              <span>Verified Atomy India official products</span>
+            </li>
+          </ul>
 
           <div className="hero-cta-row">
             <button
               type="button"
               className="hero-btn-primary"
-              onClick={handleExploreProducts}
+              onClick={() => handleSlideClick(activeSlideObj)}
             >
-              <span>EXPLORE PRODUCTS</span>
+              <span>{activeMatchedProd ? 'VIEW PRODUCT' : 'EXPLORE NOW'}</span>
               <ArrowRight size={15} strokeWidth={2.5} />
             </button>
 
@@ -332,7 +356,7 @@ export default function HeroSlider({
           </div>
         </div>
 
-        {/* Right Panel: Dark Promotional Carousel Card matching reference */}
+        {/* Right Panel: Full Banner Image Inside the Rounded Slide Box */}
         <div className="hero-right-panel">
           <div className="hero-promo-carousel-frame">
             <div
@@ -358,64 +382,19 @@ export default function HeroSlider({
                 return (
                   <div
                     key={`${slide.id}-${index}`}
-                    className={`hero-slide ${isActive ? 'active' : ''} ${matchedProd ? 'has-product-link' : ''}`}
+                    className={`hero-slide hero-slide-full-img ${isActive ? 'active' : ''} ${matchedProd ? 'has-product-link' : ''}`}
+                    style={{ backgroundColor: slide.bg || '#072044' }}
                     onClick={(e) => handleSlideClick(slide, e)}
                     role="button"
                     tabIndex={isActive ? 0 : -1}
                     aria-label={tooltipText}
                     title={tooltipText}
                   >
-                    {/* Left side of dark promo card: Badges, Title, Highlights, Gold CTA */}
-                    <div className="promo-card-content">
-                      <div className="promo-badges-stack">
-                        <span className="promo-badge-top">
-                          <Sparkles size={11} />
-                          <span>SPECIAL PROMOTION</span>
-                        </span>
-                        <span className="promo-badge-deal">
-                          <Star size={10} fill="currentColor" />
-                          <span>ATOMY DEAL</span>
-                        </span>
-                      </div>
-
-                      <h3 className="promo-card-title">{slide.title || 'Special Promotion Offer'}</h3>
-                      <p className="promo-card-subtitle">
-                        {slide.subtitle || slide.desc || 'Special Promotion Offer'}
-                      </p>
-
-                      <ul className="promo-card-bullets">
-                        <li>
-                          <Check size={12} strokeWidth={3} className="promo-check-icon" />
-                          <span>Exclusive member privileges</span>
-                        </li>
-                        <li>
-                          <Check size={12} strokeWidth={3} className="promo-check-icon" />
-                          <span>Verified products &amp; services</span>
-                        </li>
-                      </ul>
-
-                      <button
-                        type="button"
-                        className="promo-explore-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSlideClick(slide);
-                        }}
-                      >
-                        <span>EXPLORE NOW</span>
-                        <ArrowRight size={13} strokeWidth={2.5} />
-                      </button>
-                    </div>
-
-                    {/* Right side of dark promo card: Banner visual */}
-                    <div className="promo-card-media">
-                      <img
-                        src={slide.img}
-                        alt={slide.title || 'Atomy Promotion'}
-                        className="promo-card-img"
-                      />
-                      <div className="promo-card-media-fade" />
-                    </div>
+                    <img
+                      src={slide.img}
+                      alt={slide.title || 'Atomy Promotion'}
+                      className="promo-card-full-img"
+                    />
                   </div>
                 );
               })}
