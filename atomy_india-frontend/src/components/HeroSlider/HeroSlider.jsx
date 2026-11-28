@@ -389,10 +389,14 @@ export default function HeroSlider({
                   ? `Click to view ${matchedProd.name} details`
                   : (slide.title || 'Explore');
 
+                const mobileFocusPos = slide.id === 1
+                  ? '55% center'
+                  : (slide.id === 3 ? '52% center' : 'center center');
+
                 return (
                   <div
                     key={`${slide.id}-${index}`}
-                    className={`hero-slide hero-slide-full-img ${isActive ? 'active' : ''} ${matchedProd ? 'has-product-link' : ''}`}
+                    className={`hero-slide hero-slide-full-img ${slide.hasTextOverlay ? 'has-mobile-split' : ''} ${isActive ? 'active' : ''} ${matchedProd ? 'has-product-link' : ''}`}
                     style={{ backgroundColor: slide.bg || '#072044' }}
                     onClick={(e) => handleSlideClick(slide, e)}
                     role="button"
@@ -403,8 +407,27 @@ export default function HeroSlider({
                     <img
                       src={slide.img}
                       alt={slide.title || 'Atomy Promotion'}
-                      className={`promo-card-full-img ${slide.hasTextOverlay ? 'is-object-right' : ''}`}
+                      className={`promo-card-full-img ${slide.hasTextOverlay ? 'is-object-right hide-on-mobile-split' : 'mobile-cover-focus'}`}
+                      style={!slide.hasTextOverlay ? { '--mobile-obj-pos': mobileFocusPos } : undefined}
                     />
+                    {slide.hasTextOverlay && (
+                      <div className="mobile-split-card-inner">
+                        <div className="mobile-slide-text-overlay" style={{ color: slide.textColor || '#0f172a' }}>
+                          <span className="mobile-slide-sub">{slide.subtitle}</span>
+                          <h3 className="mobile-slide-tit">{slide.title}</h3>
+                          <span className="mobile-slide-cta">
+                            {matchedProd ? 'View Product →' : 'Explore →'}
+                          </span>
+                        </div>
+                        <div className="mobile-slide-product-thumb">
+                          <img
+                            src={(matchedProd && matchedProd.image) ? matchedProd.image : slide.img}
+                            alt={slide.title || 'Product'}
+                            className={(matchedProd && matchedProd.image) ? 'mobile-thumb-square' : 'mobile-thumb-banner'}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}

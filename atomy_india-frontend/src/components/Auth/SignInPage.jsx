@@ -369,7 +369,7 @@ export default function SignInPage({
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#00A3E0',
+                  color: '#08267e',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -383,7 +383,7 @@ export default function SignInPage({
                 <ArrowLeft size={16} /> Back to Sign In
               </button>
               <h2 className="signin-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <KeyRound size={24} color="#00A3E0" />
+                <KeyRound size={24} color="#08267e" />
                 {forgotStep === 3 ? 'Password Updated!' : 'Reset Password'}
               </h2>
               <p className="signin-subtitle">
@@ -505,7 +505,7 @@ export default function SignInPage({
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: resendCooldown > 0 ? '#94a3b8' : '#00A3E0',
+                        color: resendCooldown > 0 ? '#94a3b8' : '#08267e',
                         fontWeight: '600',
                         cursor: resendCooldown > 0 ? 'default' : 'pointer',
                         padding: 0
@@ -698,7 +698,7 @@ export default function SignInPage({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#00A3E0',
+                      color: '#08267e',
                       fontSize: '13px',
                       fontWeight: '600',
                       cursor: 'pointer',
@@ -722,7 +722,7 @@ export default function SignInPage({
                       setIsSignUp(true);
                       setErrorMessage('');
                     }}
-                    style={{ background: 'none', border: 'none', color: '#00A3E0', fontWeight: '700', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
+                    style={{ background: 'none', border: 'none', color: '#08267e', fontWeight: '700', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
                   >
                     Sign Up here
                   </button>
@@ -736,7 +736,7 @@ export default function SignInPage({
                       setIsSignUp(false);
                       setErrorMessage('');
                     }}
-                    style={{ background: 'none', border: 'none', color: '#00A3E0', fontWeight: '700', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
+                    style={{ background: 'none', border: 'none', color: '#08267e', fontWeight: '700', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
                   >
                     Sign In here
                   </button>
@@ -855,7 +855,7 @@ export default function SignInPage({
                 className="google-account-item"
                 onClick={() => handleGoogleAccountSelect({ name: 'Alex Verma', email: 'alex.verma@gmail.com' })}
               >
-                <div className="google-avatar-circle" style={{ background: '#0284c7' }}>
+                <div className="google-avatar-circle" style={{ background: '#08267e' }}>
                   A
                 </div>
                 <div style={{ textAlign: 'left' }}>
@@ -907,7 +907,7 @@ export default function SignInPage({
                     <button
                       type="submit"
                       style={{
-                        background: '#00A3E0',
+                        background: '#08267e',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '4px',

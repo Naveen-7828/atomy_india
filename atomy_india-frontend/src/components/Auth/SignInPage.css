@@ -118,8 +118,8 @@
 }
 
 .signin-input:focus {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 2px rgba(0, 163, 224, 0.15);
+  border-color: #08267e;
+  box-shadow: 0 0 0 2px rgba(8, 38, 126, 0.15);
 }
 
 /* Phone input group with +91 India badge */
@@ -137,8 +137,8 @@
 }
 
 .phone-input-group:focus-within {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 2px rgba(0, 163, 224, 0.15);
+  border-color: #08267e;
+  box-shadow: 0 0 0 2px rgba(8, 38, 126, 0.15);
 }
 
 .phone-input-group .phone-prefix-badge {
@@ -217,7 +217,7 @@
 }
 
 .password-toggle-btn:hover {
-  color: #00A3E0;
+  color: #08267e;
   background-color: #f1f5f9;
 }
 
@@ -241,15 +241,15 @@
 }
 
 .signin-submit-btn.active {
-  background-color: #00A3E0;
+  background-color: #08267e;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 163, 224, 0.45);
+  box-shadow: 0 4px 14px rgba(8, 38, 126, 0.45);
 }
 
 .signin-submit-btn.active:hover {
-  background-color: #008cc2;
-  box-shadow: 0 6px 18px rgba(0, 163, 224, 0.6);
+  background-color: #0c359e;
+  box-shadow: 0 6px 18px rgba(8, 38, 126, 0.6);
   transform: translateY(-1px);
 }
 
@@ -287,8 +287,8 @@
 }
 
 .custom-round-checkbox.checked {
-  background: #00A3E0;
-  border-color: #00A3E0;
+  background: #08267e;
+  border-color: #08267e;
 }
 
 .save-id-label {
@@ -355,7 +355,7 @@
 }
 
 .sub-link:hover {
-  color: #00A3E0;
+  color: #08267e;
   text-decoration: underline;
 }
 
@@ -378,7 +378,7 @@
 }
 
 .signin-bottom-return a:hover {
-  color: #00A3E0;
+  color: #08267e;
   text-decoration: underline;
 }
 
@@ -419,7 +419,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background-color: #00A3E0;
+  background-color: #08267e;
   border-radius: 2px;
 }
 
@@ -551,8 +551,8 @@
 
 .google-account-item:hover {
   background: #f8fafc;
-  border-color: #00A3E0;
-  box-shadow: 0 2px 8px rgba(0, 163, 224, 0.12);
+  border-color: #08267e;
+  box-shadow: 0 2px 8px rgba(8, 38, 126, 0.12);
 }
 
 .google-avatar-circle {

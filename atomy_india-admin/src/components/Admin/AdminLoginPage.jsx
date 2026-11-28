@@ -227,7 +227,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
                   NDIA
                 </span>
               </div>
-              <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '2.5px', color: '#00A3E0', marginTop: '2px' }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '2.5px', color: '#08267e', marginTop: '2px' }}>
                 CONNECT
               </div>
             </div>
@@ -561,7 +561,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: resendCooldown > 0 ? '#94a3b8' : '#00A3E0',
+                        color: resendCooldown > 0 ? '#94a3b8' : '#08267e',
                         fontWeight: '600',
                         cursor: resendCooldown > 0 ? 'default' : 'pointer',
                         padding: 0

@@ -38,8 +38,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background-color: #00A3E0;
-  box-shadow: 0 0 8px rgba(0, 163, 224, 0.6);
+  background-color: #08267e;
+  box-shadow: 0 0 8px rgba(8, 38, 126, 0.6);
   animation: pulseDot 2s infinite ease-in-out;
 }
 
@@ -76,8 +76,8 @@
 
 .btn-link-store:hover {
   background-color: #f8fafc;
-  border-color: #00A3E0;
-  color: #00A3E0;
+  border-color: #08267e;
+  color: #08267e;
 }
 
 /* Center Content Area */
@@ -142,8 +142,8 @@
 }
 
 .admin-pill-badge {
-  background-color: #e0f2fe;
-  color: #0284c7;
+  background-color: #eef2ff;
+  color: #08267e;
   font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
@@ -171,7 +171,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #f0f9ff;
+  background-color: #eef2ff;
   border: 1px solid #bae6fd;
   border-radius: 6px;
   padding: 9px 12px;
@@ -183,15 +183,15 @@
   align-items: center;
   gap: 7px;
   font-size: 12px;
-  color: #0369a1;
+  color: #08267e;
 }
 
 .hint-icon {
-  color: #00A3E0;
+  color: #08267e;
 }
 
 .quick-hint-fill-btn {
-  background-color: #00A3E0;
+  background-color: #08267e;
   color: #ffffff;
   border: none;
   font-size: 11px;
@@ -203,7 +203,7 @@
 }
 
 .quick-hint-fill-btn:hover {
-  background-color: #008cc2;
+  background-color: #0c359e;
 }
 
 /* Alert Boxes */
@@ -284,8 +284,8 @@
 }
 
 .login-input:focus {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.14);
+  border-color: #08267e;
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.14);
 }
 
 .login-input::placeholder {
@@ -295,13 +295,13 @@
 }
 
 .login-input:focus {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.15);
+  border-color: #08267e;
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.15);
 }
 
 .login-input:focus + .input-icon,
 .login-input:focus ~ .input-icon {
-  color: #00A3E0;
+  color: #08267e;
 }
 
 .password-toggle-btn {
@@ -357,8 +357,8 @@
 }
 
 .checkbox-label input:checked ~ .checkbox-custom {
-  background-color: #00A3E0;
-  border-color: #00A3E0;
+  background-color: #08267e;
+  border-color: #08267e;
 }
 
 .checkbox-label input:checked ~ .checkbox-custom::after {
@@ -379,7 +379,7 @@
 .btn-forgot-password-link {
   background: none;
   border: none;
-  color: #00A3E0;
+  color: #08267e;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -388,7 +388,7 @@
 }
 
 .btn-forgot-password-link:hover {
-  color: #0284c7;
+  color: #08267e;
   text-decoration: underline;
 }
 
@@ -404,7 +404,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: #00A3E0;
+  background-color: #08267e;
   color: #ffffff;
   border: none;
   border-radius: 6px;
@@ -417,7 +417,7 @@
 }
 
 .login-submit-btn:hover:not(:disabled) {
-  background-color: #008cc2;
+  background-color: #0c359e;
 }
 
 .login-submit-btn:disabled {
@@ -426,7 +426,7 @@
 }
 
 .login-submit-btn.loading {
-  background-color: #0284c7;
+  background-color: #08267e;
 }
 
 .submit-spinner {
@@ -462,7 +462,7 @@
 }
 
 .security-badge-item svg {
-  color: #00A3E0;
+  color: #08267e;
 }
 
 .security-badge-divider {
