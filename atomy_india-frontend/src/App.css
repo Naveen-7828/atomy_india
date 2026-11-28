@@ -63,30 +63,32 @@ input, textarea, select, [contenteditable="true"] {
    Modern Interactive Toast Notification System
    ========================================================================== */
 .toast-notification-card {
-  position: fixed;
-  bottom: 30px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(18, 24, 38, 0.95);
-  color: #ffffff;
+  position: fixed !important;
+  bottom: 30px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
   min-width: 360px;
   max-width: 540px;
   padding: 12px 14px 14px 14px;
   border-radius: 14px;
-  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(226, 232, 240, 0.9);
   z-index: 999999;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  animation: toastCardPopIn 0.16s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  animation: storefrontToastPopIn 0.16s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   overflow: hidden;
   box-sizing: border-box;
 }
 
-@keyframes toastCardPopIn {
+@keyframes storefrontToastPopIn {
   0% {
     opacity: 0;
     transform: translate(-50%, 15px) scale(0.9);
@@ -152,15 +154,15 @@ input, textarea, select, [contenteditable="true"] {
 
 .toast-title-text {
   font-size: 14.5px;
-  font-weight: 600;
-  color: #ffffff;
+  font-weight: 700 !important;
+  color: #0f172a !important;
   line-height: 1.25;
   letter-spacing: -0.15px;
 }
 
 .toast-message-text {
   font-size: 13px;
-  color: #94a3b8;
+  color: #334155 !important;
   line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
@@ -203,9 +205,9 @@ input, textarea, select, [contenteditable="true"] {
 }
 
 .toast-close-btn {
-  background: rgba(255, 255, 255, 0.08);
+  background: #f1f5f9 !important;
   border: none;
-  color: #94a3b8;
+  color: #475569 !important;
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -218,8 +220,8 @@ input, textarea, select, [contenteditable="true"] {
 }
 
 .toast-close-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
 }
 
 @media (max-width: 768px) {

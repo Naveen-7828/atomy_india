@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 
 // Live Production / Cloud Server API Base
-export const CLOUD_API_BASE = 'https://atomy-india-1ezb.onrender.com/api';
+export const CLOUD_API_BASE = 'https://atomy-india-mfoh.onrender.com/api';
 
 // Dynamic Localhost / LAN Machine API Base (for local testing)
 const getLocalApiBase = () => {

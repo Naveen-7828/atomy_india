@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, ShoppingCart, ShoppingBag, Plus, Minus, X, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingCart, ShoppingBag, Plus, Minus, Trash2, ArrowLeft } from 'lucide-react';
 import './CartPage.css';
 import { ALL_CATALOG_PRODUCTS, BEST_PRODUCTS, getRelatedProducts, getPopularProducts } from '../../data/mockData';
 import { calculateCartTaxSummary } from '../../services/taxService';
@@ -251,6 +251,21 @@ export default function CartPage({
                       </span>
                     )}
                   </div>
+                  <button
+                    type="button"
+                    className="cart-indi-delete-btn"
+                    title={cartItems.length === 1 ? 'Remove item from cart' : 'Remove all items from cart'}
+                    aria-label={cartItems.length === 1 ? 'Remove item' : 'Remove all items'}
+                    onClick={() => {
+                      if (cartItems.length === 1) {
+                        onRemoveItem && onRemoveItem(cartItems[0].id);
+                      } else if (window.confirm(`Remove all ${cartItems.length} items from your cart?`)) {
+                        cartItems.forEach(ci => onRemoveItem && onRemoveItem(ci.id));
+                      }
+                    }}
+                  >
+                    <Trash2 size={17} />
+                  </button>
                 </div>
 
                 {/* Products List (.cart-group_list) */}
@@ -336,16 +351,19 @@ export default function CartPage({
                             </div>
                           </div>
 
-                          {/* Close / Delete Button (.cls) */}
-                          <div className="cls">
-                            <button
-                              type="button"
-                              onClick={() => onRemoveItem(item.id)}
-                              aria-label="Remove item"
-                            >
-                              <X size={18} />
-                            </button>
-                          </div>
+                          {/* Delete Button (.cls) - shown per item when multiple items exist */}
+                          {cartItems.length > 1 && (
+                            <div className="cls">
+                              <button
+                                type="button"
+                                onClick={() => onRemoveItem(item.id)}
+                                aria-label="Remove item"
+                                title="Remove item"
+                              >
+                                <Trash2 size={17} />
+                              </button>
+                            </div>
+                          )}
                         </li>
                       );
                     })}

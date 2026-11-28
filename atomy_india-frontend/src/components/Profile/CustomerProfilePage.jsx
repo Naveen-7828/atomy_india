@@ -1031,8 +1031,20 @@ export default function CustomerProfilePage({
     setAvailableAreas([]);
   };
 
-  const handleSetDefaultAddress = (id) => {
-    setAddresses(prev => prev.map(a => ({ ...a, isDefault: a.id === id })));
+  const handleSetDefaultAddress = (id, askConfirmation = false) => {
+    if (askConfirmation && !window.confirm('Change your default delivery address to this address?')) {
+      return;
+    }
+    setAddresses(prev => {
+      const updated = prev.map(a => ({ ...a, isDefault: a.id === id }));
+      const selected = updated.find(a => a.id === id);
+      if (selected) {
+        try {
+          localStorage.setItem('atomy_shipping_address', JSON.stringify(selected));
+        } catch {}
+      }
+      return updated;
+    });
   };
 
   const handleDeleteAddress = (id) => {
@@ -2215,7 +2227,16 @@ export default function CustomerProfilePage({
                   </div>
                 ) : (
                   addresses.map((addr) => (
-                  <div key={addr.id} className={`address-card ${addr.isDefault ? 'default' : ''}`}>
+                  <div
+                    key={addr.id}
+                    className={`address-card ${addr.isDefault ? 'default' : ''}`}
+                    style={!addr.isDefault && addresses.length > 1 ? { cursor: 'pointer' } : undefined}
+                    onClick={() => {
+                      if (!addr.isDefault && addresses.length > 1) {
+                        handleSetDefaultAddress(addr.id, true);
+                      }
+                    }}
+                  >
                     <div className="address-card-header">
                       <span className="address-type-tag">{addr.type || addr.tag || 'Home'}</span>
                       {addr.isDefault && (
@@ -2226,7 +2247,7 @@ export default function CustomerProfilePage({
                     <p className="address-line">{addr.street || addr.addressLine1}</p>
                     <p className="address-line">{addr.city}, {addr.state} - {addr.pincode}</p>
                     <p className="address-phone"><Phone size={12} /> {addr.phone || addr.recipientPhone}</p>
-                    <div className="address-card-actions">
+                    <div className="address-card-actions" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         className="address-action-btn edit"
@@ -2241,9 +2262,9 @@ export default function CustomerProfilePage({
                         <button
                           type="button"
                           className="address-action-btn"
-                          onClick={() => handleSetDefaultAddress(addr.id)}
+                          onClick={() => handleSetDefaultAddress(addr.id, true)}
                         >
-                          Set as Default
+                          Change Address
                         </button>
                       )}
                       <button

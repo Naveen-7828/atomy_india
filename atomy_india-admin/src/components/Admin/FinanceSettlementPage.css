@@ -527,8 +527,14 @@
 
 .payment-methods-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .payment-methods-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .pm-card {
@@ -569,7 +575,7 @@
   margin-bottom: 16px;
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1480px) {
   .finance-filter-strip {
     flex-direction: column !important;
     align-items: stretch !important;
@@ -584,7 +590,8 @@
 
   .finance-filter-group {
     width: 100% !important;
-    justify-content: flex-start !important;
+    justify-content: space-between !important;
+    align-items: center !important;
     flex-wrap: wrap !important;
     gap: 10px !important;
   }
@@ -658,6 +665,7 @@
   border: none;
   border-radius: 6px;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -680,7 +688,7 @@
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300A3E0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2308267e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   background-size: 14px;

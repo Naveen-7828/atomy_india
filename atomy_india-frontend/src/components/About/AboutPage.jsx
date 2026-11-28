@@ -840,7 +840,7 @@ export default function AboutPage({ onNavigateHome, onNavigateBack, onNavigateVi
           <div className="cst-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="cst-modal-header">
               <div className="modal-title-with-icon">
-                <MessageSquare size={20} color="#0096e6" />
+                <MessageSquare size={20} color="#08267e" />
                 <h3>Customer Service 1:1 Inquiry</h3>
               </div>
               <button
@@ -854,7 +854,7 @@ export default function AboutPage({ onNavigateHome, onNavigateBack, onNavigateVi
 
             {inquirySuccess ? (
               <div className="cst-modal-success animate-fade">
-                <Sparkles size={36} color="#0096e6" />
+                <Sparkles size={36} color="#08267e" />
                 <h4>Thank You!</h4>
                 <p>Your inquiry has been submitted. Our Atomy India Customer Counsel team will reply to your email within 24 business hours.</p>
               </div>

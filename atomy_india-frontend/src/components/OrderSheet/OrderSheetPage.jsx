@@ -238,6 +238,27 @@ export default function OrderSheetPage({
   const [saveCardRbi, setSaveCardRbi] = useState(true);
   const [customUpiMode, setCustomUpiMode] = useState(false);
 
+  // Lock background page scroll when Address or Expired modal is open
+  useEffect(() => {
+    if (isAddressModalOpen || expiredModalOpen) {
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+    } else {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+    }
+    return () => {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+    };
+  }, [isAddressModalOpen, expiredModalOpen]);
+
   const handlePaymentTimeout = () => {
     setIsProcessing(false);
     setIsPaymentExpired(true);
@@ -849,7 +870,13 @@ export default function OrderSheetPage({
     setLocationFeedback(null);
     setIsLocationDetected(false);
     setDetectedLocationName('');
-    setAddressForm({ ...addr });
+    setAddressForm({
+      ...addr,
+      tag: addr.tag || addr.type || 'Home',
+      recipientName: addr.recipientName || addr.fullName || addr.name || '',
+      recipientPhone: normalizeIndianMobile(addr.recipientPhone || addr.phone || addr.mobile || ''),
+      addressLine1: addr.addressLine1 || addr.street || addr.address || ''
+    });
     setIsAddressModalOpen(true);
     if (addr.pincode && addr.pincode.length === 6) {
       handleLookupPincodeDetails(addr.pincode);
@@ -1741,14 +1768,30 @@ export default function OrderSheetPage({
                       )}
                     </div>
                     {fulfillmentType === 'COURIER_DELIVERY' && (
-                      <button
-                        type="button"
-                        className="btn-add-new-address"
-                        onClick={handleOpenAddAddress}
-                      >
-                        <Plus size={16} />
-                        <span>Add New Address</span>
-                      </button>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        {addresses.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn-change-address-outline"
+                            onClick={() => {
+                              const nextAddr = addresses.find(a => a.id !== selectedAddressId) || addresses[0];
+                              if (nextAddr && window.confirm(`Change delivery address to ${nextAddr.recipientName || nextAddr.fullName || 'this address'} (${nextAddr.city} - ${nextAddr.pincode})?`)) {
+                                setSelectedAddressId(nextAddr.id);
+                              }
+                            }}
+                          >
+                            Change Address
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-add-new-address"
+                          onClick={handleOpenAddAddress}
+                        >
+                          <Plus size={16} />
+                          <span>Add New Address</span>
+                        </button>
+                      </div>
                     )}
                   </div>
 
@@ -1806,9 +1849,9 @@ export default function OrderSheetPage({
                                     onChange={() => setSelectedAddressId(addr.id)}
                                   />
                                   <span className="address-tag-badge">
-                                    {addr.tag === 'Home' && <Home size={13} />}
-                                    {addr.tag === 'Office' && <Briefcase size={13} />}
-                                    {addr.tag || 'Home'}
+                                    {(addr.tag || addr.type) === 'Home' && <Home size={13} />}
+                                    {(addr.tag || addr.type) === 'Office' && <Briefcase size={13} />}
+                                    {addr.tag || addr.type || 'Home'}
                                   </span>
                                   {addr.isDefault && (
                                     <span className="default-pill-badge">Default</span>
@@ -1839,15 +1882,19 @@ export default function OrderSheetPage({
                               </div>
 
                               <div className="address-recipient-info">
-                                <strong className="recipient-name-bold">{addr.recipientName}</strong>
-                                <span className="recipient-phone-num">+91 {addr.recipientPhone}</span>
+                                <strong className="recipient-name-bold">{addr.recipientName || addr.fullName || addr.name || 'Customer'}</strong>
+                                {(addr.recipientPhone || addr.phone || addr.mobile) && (
+                                  <span className="recipient-phone-num">+91 {addr.recipientPhone || addr.phone || addr.mobile}</span>
+                                )}
                                 {addr.alternatePhone && (
                                   <span className="recipient-alt-phone">(Alt: +91 {addr.alternatePhone})</span>
                                 )}
                               </div>
 
                               <div className="address-full-text">
-                                <p className="address-line-text">{addr.addressLine1}</p>
+                                {(addr.addressLine1 || addr.street || addr.address) && (
+                                  <p className="address-line-text">{addr.addressLine1 || addr.street || addr.address}</p>
+                                )}
                                 {addr.addressLine2 && <p className="address-line-text">{addr.addressLine2}</p>}
                                 {addr.landmark && (
                                   <p className="address-landmark-text">Landmark: {addr.landmark}</p>
@@ -2350,9 +2397,21 @@ export default function OrderSheetPage({
                 {/* Delivery destination snapshot reminder */}
                 {currentSelectedAddress && (
                   <div className="pg-delivery-destination-mini">
-                    <div className="pg-dest-header">
-                      <Truck size={14} color="#08267e" />
-                      <span>Shipping to: <strong>{currentSelectedAddress.recipientName}</strong></span>
+                    <div className="pg-dest-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Truck size={14} color="#08267e" />
+                        <span>Shipping to: <strong>{currentSelectedAddress.recipientName || currentSelectedAddress.fullName || currentSelectedAddress.name || 'Customer'}</strong></span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-change-address-mini"
+                        onClick={() => {
+                          setStep('sheet');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        Change Address
+                      </button>
                     </div>
                     <p className="pg-dest-line">
                       {currentSelectedAddress.addressLine1 || currentSelectedAddress.street || currentSelectedAddress.address || 'Delivery Address'}, {currentSelectedAddress.city} - {currentSelectedAddress.pincode}

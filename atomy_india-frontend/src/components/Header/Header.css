@@ -11,7 +11,7 @@ body.mobile-drawer-open {
 .header-wrapper {
   width: 100%;
   position: relative;
-  z-index: 1001;
+  z-index: 1100 !important;
   background-color: transparent;
   background: transparent;
   box-shadow: none;

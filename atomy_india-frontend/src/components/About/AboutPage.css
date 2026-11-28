@@ -30,7 +30,7 @@
   padding: 0;
   font-size: 13px;
   font-weight: 500;
-  color: #0096e6;
+  color: #08267e;
   cursor: pointer;
   transition: color 0.15s;
 }
@@ -83,7 +83,7 @@
 
 .cst-welcome-badge {
   font-size: 14px;
-  color: #0096e6;
+  color: #08267e;
   font-weight: 500;
 }
 
@@ -98,7 +98,7 @@
 .faq-box-tag {
   font-size: 18px;
   font-weight: 700;
-  color: #0096e6;
+  color: #08267e;
   margin: 0 0 8px 0;
 }
 
@@ -122,7 +122,7 @@
 }
 
 .cst-search-input-unit:focus-within {
-  border-color: #0096e6;
+  border-color: #08267e;
   background: #ffffff;
   box-shadow: 0 0 0 3px rgba(0, 150, 230, 0.12);
 }
@@ -157,7 +157,7 @@
 .cst-search-submit-btn {
   background: none;
   border: none;
-  color: #0096e6;
+  color: #08267e;
   cursor: pointer;
   padding: 6px;
   display: flex;
@@ -220,7 +220,7 @@
 }
 
 .cst-board-more-btn:hover {
-  color: #0096e6;
+  color: #08267e;
 }
 
 .cst-board-list {
@@ -243,7 +243,7 @@
 }
 
 .cst-faq-row-item:hover .faq-q-txt {
-  color: #0096e6;
+  color: #08267e;
 }
 
 .faq-q-title-row {
@@ -268,12 +268,12 @@
 
 .faq-chevron.rotated {
   transform: rotate(90deg);
-  color: #0096e6;
+  color: #08267e;
 }
 
 .cst-faq-inline-answer {
   background: #f8fafc;
-  border-left: 3px solid #0096e6;
+  border-left: 3px solid #08267e;
   border-radius: 0 8px 8px 0;
   padding: 12px 14px;
   margin-top: 10px;
@@ -301,13 +301,13 @@
 }
 
 .cst-notice-row-item:hover .notice-headline-txt {
-  color: #0096e6;
+  color: #08267e;
 }
 
 .notice-category-badge {
   font-size: 12px;
   font-weight: 700;
-  color: #0096e6;
+  color: #08267e;
   white-space: nowrap;
 }
 
@@ -368,7 +368,7 @@
 }
 
 .cst-service-card:hover {
-  border-color: #0096e6;
+  border-color: #08267e;
   background: #f0f9ff;
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 150, 230, 0.12);
@@ -382,13 +382,13 @@
   align-items: center;
   justify-content: center;
   background: #f0f9ff;
-  color: #0096e6;
+  color: #08267e;
   transition: transform 0.2s;
 }
 
 .cst-service-card:hover .cst-service-icon-wrap {
   transform: scale(1.08);
-  background: #0096e6;
+  background: #08267e;
   color: #ffffff;
 }
 
@@ -479,13 +479,13 @@
 }
 
 .cst-sub-pill:hover {
-  border-color: #0096e6;
-  color: #0096e6;
+  border-color: #08267e;
+  color: #08267e;
 }
 
 .cst-sub-pill.active {
-  background: #0096e6;
-  border-color: #0096e6;
+  background: #08267e;
+  border-color: #08267e;
   color: #ffffff;
   font-weight: 600;
 }
@@ -504,7 +504,7 @@
   justify-content: space-between;
   gap: 28px;
   background: #f8fafc;
-  border-left: 4px solid #0096e6;
+  border-left: 4px solid #08267e;
   border-radius: 0 10px 10px 0;
   padding: 22px 26px;
   margin-bottom: 24px;
@@ -537,7 +537,7 @@
 }
 
 .sp-blue {
-  color: #0096e6;
+  color: #08267e;
 }
 
 .cst-masstige-img-wrap img {
@@ -555,7 +555,7 @@
 
 .cst-three-cultures-strip {
   background: #f0f9ff;
-  border-left: 3px solid #0096e6;
+  border-left: 3px solid #08267e;
   border-radius: 0 8px 8px 0;
   padding: 14px 18px;
   margin: 18px 0;
@@ -564,7 +564,7 @@
 .cst-three-cultures-strip p {
   margin: 0;
   font-size: 14px;
-  color: #0369a1;
+  color: #08267e;
 }
 
 /* Vision Steps */
@@ -575,7 +575,7 @@
 .step-num-pill {
   font-size: 16px;
   font-weight: 700;
-  color: #0096e6;
+  color: #08267e;
 }
 
 .line-top {
@@ -601,7 +601,7 @@
 
 .century-commitment {
   font-weight: 600;
-  color: #0096e6;
+  color: #08267e;
   margin-top: 10px !important;
 }
 
@@ -665,7 +665,7 @@
 .pillar-lead-phrase {
   font-size: 15px;
   font-weight: 700;
-  color: #0096e6;
+  color: #08267e;
   margin-bottom: 6px !important;
 }
 
@@ -934,7 +934,7 @@
 
 .form-group input:focus,
 .form-group textarea:focus {
-  border-color: #0096e6;
+  border-color: #08267e;
   box-shadow: 0 0 0 3px rgba(0, 150, 230, 0.12);
 }
 
@@ -969,7 +969,7 @@
 }
 
 .submit-btn {
-  background: #0096e6;
+  background: #08267e;
   border: none;
   border-radius: 8px;
   padding: 10px 22px;
@@ -984,7 +984,7 @@
 }
 
 .submit-btn:hover {
-  background: #0284c7;
+  background: #0c359e;
 }
 
 .cst-modal-success {
@@ -1194,8 +1194,11 @@
   }
 
   .leader-photo-box img {
-    width: 140px !important;
-    height: 180px !important;
+    width: auto !important;
+    max-width: 160px !important;
+    height: auto !important;
+    max-height: 220px !important;
+    object-fit: contain !important;
   }
 
   /* Counsel Contacts Bar */

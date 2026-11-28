@@ -2570,6 +2570,7 @@
   justify-content: center;
   padding: 20px;
   backdrop-filter: blur(2px);
+  overscroll-behavior: contain;
 }
 
 .address-editor-modal-dialog {
@@ -2652,6 +2653,7 @@
 .address-modal-scrollable-body {
   padding: 22px 26px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -2898,6 +2900,41 @@
 
 .btn-address-save:hover {
   background: var(--atomy-header-bg, #08267e);
+}
+
+.btn-change-address-outline {
+  background: #ffffff;
+  border: 1.5px solid #08267e;
+  color: #08267e;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-change-address-outline:hover {
+  background: #eef2ff;
+}
+
+.btn-change-address-mini {
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #08267e;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.btn-change-address-mini:hover {
+  background: #08267e;
+  color: #ffffff;
 }
 
 /* =========================================================================

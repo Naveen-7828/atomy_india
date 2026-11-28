@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Sparkles, Star, Check, ArrowRight, Lock } from 'lucide-react';
 import {
   HERO_SLIDES,
   ALL_CATALOG_PRODUCTS,
@@ -97,7 +97,7 @@ export default function HeroSlider({
 
   // Seamless clockwise snap on transition end
   const handleSlideTransitionEnd = () => {
-    if (slideTrackIdx >= HERO_SLIDES.length + 1) {
+    if (slideTrackIdx >= activeSlides.length + 1) {
       setIsSlideTransitionEnabled(false);
       setSlideTrackIdx(1);
       setTimeout(() => {
@@ -105,7 +105,7 @@ export default function HeroSlider({
       }, 50);
     } else if (slideTrackIdx <= 0) {
       setIsSlideTransitionEnabled(false);
-      setSlideTrackIdx(HERO_SLIDES.length);
+      setSlideTrackIdx(activeSlides.length);
       setTimeout(() => {
         setIsSlideTransitionEnabled(true);
       }, 50);
@@ -283,122 +283,192 @@ export default function HeroSlider({
     handleSelectSlide(idx);
   };
 
+  const handleExploreProducts = () => {
+    if (onSelectCategory) {
+      onSelectCategory('ALL');
+    }
+    const target = document.getElementById('atomy-products-showcase') || document.querySelector('.product-showcase-section');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
-    <div 
+    <section
       className="hero-slider-section"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <div
-        className="hero-slider-track"
-        style={{
-          transform: `translateX(-${slideTrackIdx * 100}%)`,
-          transition: isSlideTransitionEnabled
-            ? 'transform 0.65s cubic-bezier(0.25, 1, 0.4, 1)'
-            : 'none'
-        }}
-        onTransitionEnd={handleSlideTransitionEnd}
-      >
-        {extendedSlides.map((slide, index) => {
-          const itemRealIdx = index === 0
-            ? activeSlides.length - 1
-            : (index === activeSlides.length + 1 ? 0 : index - 1);
-          const isActive = itemRealIdx === currentSlide;
-          const matchedProd = findProductForSlide(slide);
-          const tooltipText = matchedProd
-            ? `Click to view ${matchedProd.name} details`
-            : (slide.title || 'Explore');
+      <div className="hero-card-container">
+        {/* Left Panel: Static Value Proposition & Primary CTAs matching reference */}
+        <div className="hero-left-panel">
+          <span className="hero-eyebrow">EVERYTHING YOU NEED.</span>
+          <h1 className="hero-main-heading">
+            All in <span className="hero-heading-accent">One Place.</span>
+          </h1>
+          <p className="hero-subtext">
+            Shop, Wellness, Beauty, Home, Health and much more.
+          </p>
 
-          return (
-            <div
-              key={`${slide.id}-${index}`}
-              className={`hero-slide ${isActive ? 'active' : ''} ${matchedProd ? 'has-product-link' : ''}`}
-              style={{ backgroundColor: slide.bg }}
-              onClick={(e) => handleSlideClick(slide, e)}
-              role="button"
-              tabIndex={isActive ? 0 : -1}
-              aria-label={tooltipText}
-              title={tooltipText}
+          <div className="hero-cta-row">
+            <button
+              type="button"
+              className="hero-btn-primary"
+              onClick={handleExploreProducts}
             >
-              {/* Full-bleed edge-to-edge banner image fitting container perfectly */}
-              <div
-                className="hero-slide-bg"
-                style={{
-                  backgroundImage: `url(${slide.img})`,
-                  '--mobile-bg-pos': slide.hasTextOverlay ? 'right center' : 'center center'
-                }}
-              />
+              <span>EXPLORE PRODUCTS</span>
+              <ArrowRight size={15} strokeWidth={2.5} />
+            </button>
 
-              {/* Clean Text Overlay (No Box, authentic typography) */}
-              {slide.hasTextOverlay && (
-                <div className="hero-text-overlay-wrap">
-                  <div className="hero-text-box" style={{ color: slide.textColor }}>
-                    <p className="hero-subtitle">{slide.subtitle}</p>
-                    <h2 className="hero-title">{slide.title}</h2>
-                    <div
-                      className="hero-arrow-indicator"
-                      title={tooltipText}
-                      style={{ color: slide.textColor }}
-                    >
-                      <div className="arrow-draw-wrapper">
-                        <svg
-                          className="half-arrow-svg"
-                          viewBox="0 0 68 18"
-                          width="68"
-                          height="18"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="M2 9H62L54 3M62 9L54 15"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
+            <button
+              type="button"
+              className="hero-btn-secondary"
+              onClick={() => onNavigateMembership && onNavigateMembership()}
+            >
+              <span>VIP MEMBERSHIP</span>
+              <Lock size={14} className="hero-lock-icon" />
+            </button>
+          </div>
+        </div>
+
+        {/* Right Panel: Dark Promotional Carousel Card matching reference */}
+        <div className="hero-right-panel">
+          <div className="hero-promo-carousel-frame">
+            <div
+              className="hero-slider-track"
+              style={{
+                transform: `translateX(-${slideTrackIdx * 100}%)`,
+                transition: isSlideTransitionEnabled
+                  ? 'transform 0.65s cubic-bezier(0.25, 1, 0.4, 1)'
+                  : 'none'
+              }}
+              onTransitionEnd={handleSlideTransitionEnd}
+            >
+              {extendedSlides.map((slide, index) => {
+                const itemRealIdx = index === 0
+                  ? activeSlides.length - 1
+                  : (index === activeSlides.length + 1 ? 0 : index - 1);
+                const isActive = itemRealIdx === currentSlide;
+                const matchedProd = findProductForSlide(slide);
+                const tooltipText = matchedProd
+                  ? `Click to view ${matchedProd.name} details`
+                  : (slide.title || 'Explore');
+
+                return (
+                  <div
+                    key={`${slide.id}-${index}`}
+                    className={`hero-slide ${isActive ? 'active' : ''} ${matchedProd ? 'has-product-link' : ''}`}
+                    onClick={(e) => handleSlideClick(slide, e)}
+                    role="button"
+                    tabIndex={isActive ? 0 : -1}
+                    aria-label={tooltipText}
+                    title={tooltipText}
+                  >
+                    {/* Left side of dark promo card: Badges, Title, Highlights, Gold CTA */}
+                    <div className="promo-card-content">
+                      <div className="promo-badges-stack">
+                        <span className="promo-badge-top">
+                          <Sparkles size={11} />
+                          <span>SPECIAL PROMOTION</span>
+                        </span>
+                        <span className="promo-badge-deal">
+                          <Star size={10} fill="currentColor" />
+                          <span>ATOMY DEAL</span>
+                        </span>
                       </div>
+
+                      <h3 className="promo-card-title">{slide.title || 'Special Promotion Offer'}</h3>
+                      <p className="promo-card-subtitle">
+                        {slide.subtitle || slide.desc || 'Special Promotion Offer'}
+                      </p>
+
+                      <ul className="promo-card-bullets">
+                        <li>
+                          <Check size={12} strokeWidth={3} className="promo-check-icon" />
+                          <span>Exclusive member privileges</span>
+                        </li>
+                        <li>
+                          <Check size={12} strokeWidth={3} className="promo-check-icon" />
+                          <span>Verified products &amp; services</span>
+                        </li>
+                      </ul>
+
+                      <button
+                        type="button"
+                        className="promo-explore-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSlideClick(slide);
+                        }}
+                      >
+                        <span>EXPLORE NOW</span>
+                        <ArrowRight size={13} strokeWidth={2.5} />
+                      </button>
+                    </div>
+
+                    {/* Right side of dark promo card: Banner visual */}
+                    <div className="promo-card-media">
+                      <img
+                        src={slide.img}
+                        alt={slide.title || 'Atomy Promotion'}
+                        className="promo-card-img"
+                      />
+                      <div className="promo-card-media-fade" />
                     </div>
                   </div>
-                </div>
-              )}
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
 
-      {/* Prev / Next Arrows */}
-      <button className="slider-arrow prev" onClick={handlePrev} aria-label="Previous slide">
-        <ChevronLeft size={30} />
-      </button>
-      <button className="slider-arrow next" onClick={handleNext} aria-label="Next slide">
-        <ChevronRight size={30} />
-      </button>
+            {/* Prev / Next Arrows inside promo card */}
+            <button className="slider-arrow prev" onClick={handlePrev} aria-label="Previous slide">
+              <ChevronLeft size={18} />
+            </button>
+            <button className="slider-arrow next" onClick={handleNext} aria-label="Next slide">
+              <ChevronRight size={18} />
+            </button>
+          </div>
 
-      {/* Bottom Right Controls (Counter & Pause & View All - matches user's reference image) */}
-      <div className="slider-controls-badge">
-        <span className="slider-counter">
-          {currentSlide + 1}/{activeSlides.length}
-        </span>
-        <button
-          type="button"
-          className="slider-btn-icon"
-          onClick={togglePlay}
-          aria-label={isPlaying ? "Pause slider" : "Play slider"}
-          title={isPlaying ? "Pause" : "Play"}
-        >
-          {isPlaying ? <CarouselPauseIcon size={12} /> : <CarouselPlayIcon size={12} />}
-        </button>
-        <button
-          type="button"
-          className="slider-btn-icon view-all-btn"
-          onClick={() => setIsViewAllOpen(true)}
-          aria-label="View all slides"
-          title="View all"
-        >
-          <CarouselLayersIcon size={13} />
-        </button>
+          {/* Bottom Controls Row: Dots + Compact Play/View All */}
+          <div className="hero-carousel-bottom-bar">
+            <div className="hero-carousel-dots" role="tablist" aria-label="Slide pagination">
+              {activeSlides.map((slide, idx) => (
+                <button
+                  key={slide.id || idx}
+                  type="button"
+                  className={`hero-dot-btn ${idx === currentSlide ? 'active' : ''}`}
+                  onClick={() => handleSelectSlide(idx)}
+                  aria-label={`Go to slide ${idx + 1}`}
+                />
+              ))}
+            </div>
+
+            <div className="slider-controls-badge">
+              <span className="slider-counter">
+                {currentSlide + 1}/{activeSlides.length}
+              </span>
+              <button
+                type="button"
+                className="slider-btn-icon"
+                onClick={togglePlay}
+                aria-label={isPlaying ? "Pause slider" : "Play slider"}
+                title={isPlaying ? "Pause" : "Play"}
+              >
+                {isPlaying ? <CarouselPauseIcon size={11} /> : <CarouselPlayIcon size={11} />}
+              </button>
+              <button
+                type="button"
+                className="slider-btn-icon view-all-btn"
+                onClick={() => setIsViewAllOpen(true)}
+                aria-label="View all slides"
+                title="View all"
+              >
+                <CarouselLayersIcon size={12} />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* View All Modal Popup (Full-height & line divider matching Image 1) */}
@@ -471,6 +541,6 @@ export default function HeroSlider({
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

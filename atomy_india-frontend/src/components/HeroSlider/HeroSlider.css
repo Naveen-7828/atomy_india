@@ -1,16 +1,148 @@
+/* ==========================================================================
+   HERO CAROUSEL SECTION — SPLIT PROMO CARD LAYOUT (REFERENCE DESIGN)
+   ========================================================================== */
 .hero-slider-section {
   position: relative;
   width: 100%;
-  height: clamp(300px, calc(100vw * 440 / 1920), 440px);
-  overflow: hidden;
+  max-width: 1360px;
+  margin: 16px auto 12px;
+  padding: 0 20px;
+  box-sizing: border-box;
   user-select: none;
-  background-color: #072044;
+}
+
+.hero-card-container {
+  display: grid;
+  grid-template-columns: 1.05fr 1.1fr;
+  align-items: center;
+  gap: 32px;
+  padding: 36px 44px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #fff5f5 0%, #f5f3ff 48%, #e0e7ff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 32px rgba(8, 38, 126, 0.08);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Left Panel */
+.hero-left-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-width: 0;
+}
+
+.hero-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #d97706;
+  margin-bottom: 10px;
+}
+
+.hero-main-heading {
+  font-size: clamp(28px, 3.2vw, 44px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+  margin: 0 0 12px;
+}
+
+.hero-heading-accent {
+  color: #08267e;
+}
+
+.hero-subtext {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #475569;
+  margin: 0 0 24px;
+  max-width: 440px;
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.hero-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fbbf24;
+  color: #0f172a;
+  border: none;
+  border-radius: 9999px;
+  padding: 12px 22px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.35);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hero-btn-primary:hover {
+  background: #f59e0b;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.45);
+}
+
+.hero-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 9999px;
+  padding: 12px 20px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.hero-btn-secondary:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.hero-lock-icon {
+  color: #d97706;
+}
+
+/* Right Panel: Dark Promo Carousel Card */
+.hero-right-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.hero-promo-carousel-frame {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #131129 0%, #0f172a 100%);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .hero-slider-track {
   display: flex;
   width: 100%;
-  height: 100%;
   transition: transform 0.65s cubic-bezier(0.25, 1, 0.4, 1);
   will-change: transform;
 }
@@ -18,251 +150,274 @@
 .hero-slide {
   flex: 0 0 100%;
   width: 100%;
-  height: 100%;
+  min-height: 256px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: stretch;
   position: relative;
-  overflow: hidden;
   cursor: pointer;
+  background: linear-gradient(135deg, #131129 0%, #0f172a 100%);
+  box-sizing: border-box;
 }
 
-/* Full-bleed background cover spanning 100% of width and height */
-.hero-slide-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
-  z-index: 1;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
-}
-
-.hero-slide-ambient-bg {
-  display: none !important;
-}
-
-.hero-slide-bg.hero-slide-fit-contain {
-  background-size: cover !important;
-  background-position: center center !important;
-  background-repeat: no-repeat !important;
-}
-
-.view-all-banner-img.fit-contain {
-  object-fit: cover !important;
-  background-color: inherit;
-}
-
-.hero-slide:hover .hero-slide-bg {
-  transform: scale(1.012);
-}
-
-/* Text Overlay positioned cleanly on top of the slide without opaque box */
-.hero-text-overlay-wrap {
-  position: relative;
-  z-index: 4;
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 50px;
-  height: 100%;
+.promo-card-content {
+  padding: 22px 20px 22px 24px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  z-index: 3;
+  min-width: 0;
 }
 
-.hero-text-box {
-  max-width: 560px;
-  background: transparent;
-  padding: 0;
-  border-radius: 0;
-  box-shadow: none;
+.promo-badges-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
-/* Content hidden when slide not active, smoothly fades in when slide opens */
-.hero-subtitle {
-  font-size: 21px;
-  font-weight: 500;
-  color: inherit;
-  margin-bottom: 6px;
-  letter-spacing: -0.3px;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  backface-visibility: hidden;
-}
-
-.hero-title {
-  font-size: 46px;
-  font-weight: 800;
-  color: inherit;
-  line-height: 1.15;
-  margin-bottom: 16px;
-  letter-spacing: -1px;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  backface-visibility: hidden;
-}
-
-/* When the slide is active (opens), content fades smoothly into view */
-.hero-slide.active .hero-subtitle {
-  opacity: 1;
-  transition: opacity 0.5s ease 0.12s;
-}
-
-.hero-slide.active .hero-title {
-  opacity: 1;
-  transition: opacity 0.5s ease 0.22s;
-}
-
-.hero-arrow-indicator {
+.promo-badge-top {
   display: inline-flex;
   align-items: center;
-  position: relative;
-  cursor: pointer;
-  padding: 8px 0;
-  margin-top: 4px;
-  background: transparent;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 9999px;
 }
 
-.hero-arrow-indicator .arrow-draw-wrapper {
+.promo-badge-deal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.promo-card-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+  margin: 0 0 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.promo-card-subtitle {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
+  margin: 0 0 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.promo-card-bullets {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.promo-card-bullets li {
   display: flex;
   align-items: center;
-  width: 68px;
-  height: 18px;
+  gap: 6px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.promo-check-icon {
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.promo-explore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fbbf24;
+  color: #0f172a;
+  border: none;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.promo-explore-btn:hover {
+  background: #f59e0b;
+  transform: translateY(-1px);
+}
+
+.promo-card-media {
   position: relative;
-  clip-path: inset(0 100% 0 0);
-  opacity: 0;
-  transition: clip-path 1s cubic-bezier(0.25, 1, 0.4, 1) 0.3s, opacity 0.3s ease 0.3s;
-  pointer-events: auto;
-  backface-visibility: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 256px;
+  overflow: hidden;
+  background: #0b0f19;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* Arrow appears automatically when the slide opens */
-.hero-slide.active .arrow-draw-wrapper {
-  clip-path: inset(0 0 0 0);
-  opacity: 1;
-}
-
-/* Faded/lightened arrow color */
-.hero-arrow-indicator .half-arrow-svg {
+.promo-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
   display: block;
-  width: 68px;
-  height: 18px;
-  color: inherit;
-  opacity: 0.62;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition: transform 0.5s ease;
 }
 
-.hero-arrow-indicator:hover .half-arrow-svg,
-.hero-slide:hover .hero-arrow-indicator .half-arrow-svg {
-  opacity: 0.95;
-  transform: translateX(6px);
+.hero-slide:hover .promo-card-img {
+  transform: scale(1.03);
 }
 
-/* Slider Controls: Left & Right Arrows */
+.promo-card-media-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0f172a 0%, rgba(15, 23, 42, 0.35) 22%, transparent 55%);
+  pointer-events: none;
+}
+
+/* Prev / Next Arrows inside Promo Frame */
 .slider-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 48px;
-  height: 84px;
-  background-color: rgba(0, 0, 0, 0.25);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
   z-index: 10;
-  border-radius: 2px;
-  transition: background-color 0.2s ease;
+  opacity: 0;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.hero-promo-carousel-frame:hover .slider-arrow {
+  opacity: 1;
 }
 
 .slider-arrow:hover {
-  background-color: rgba(0, 0, 0, 0.55);
+  background: rgba(8, 38, 126, 0.9);
 }
 
 .slider-arrow.prev {
-  left: 0;
+  left: 10px;
 }
 
 .slider-arrow.next {
-  right: 0;
+  right: 10px;
 }
 
-/* Bottom Right Indicator Badge (matches user's reference image: individual backgrounds) */
+/* Bottom Controls Row (Dots + Compact Counter/Play/View All) */
+.hero-carousel-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  margin-top: 12px;
+  min-height: 26px;
+}
+
+.hero-carousel-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.hero-dot-btn {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #cbd5e1;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.hero-dot-btn.active {
+  width: 18px;
+  background: #08267e;
+}
+
 .slider-controls-badge {
   position: absolute;
-  bottom: 24px;
-  right: calc((100% - 1280px) / 2 + 50px);
-  z-index: 10;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
   gap: 5px;
-  background: transparent;
-  padding: 0;
-  border-radius: 0;
-  backdrop-filter: none;
-}
-
-@media (max-width: 1360px) {
-  .slider-controls-badge {
-    right: 40px;
-  }
-}
-
-@media (max-width: 768px) {
-  .slider-controls-badge {
-    right: 16px;
-    bottom: 16px;
-  }
 }
 
 .slider-counter {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 0 13px;
-  border-radius: 28px;
-  background: rgba(0, 0, 0, 0.55);
-  color: #ffffff;
-  font-size: 13px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: #334155;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.5px;
-  line-height: 28px;
-  user-select: none;
-  font-family: inherit;
 }
 
 .slider-btn-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  border: none;
-  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.08);
+  border: none;
+  color: #334155;
   cursor: pointer;
-  padding: 0;
-  transition: background 0.2s ease, transform 0.15s ease;
-  user-select: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .slider-btn-icon:hover {
-  background: rgba(0, 0, 0, 0.75);
-  transform: scale(1.05);
+  background: #08267e;
+  color: #ffffff;
 }
 
-.slider-btn-icon.view-all-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.slider-btn-icon.view-all-btn:hover {
-  background: rgba(0, 0, 0, 0.75);
-  transform: scale(1.05);
+.view-all-banner-img.fit-contain {
+  object-fit: cover !important;
+  background-color: inherit;
 }
 
 /* ========================================================
@@ -444,7 +599,7 @@
   position: absolute;
   right: 18px;
   bottom: 18px;
-  background: #00a3e0;
+  background: #08267e;
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
@@ -461,148 +616,108 @@
 }
 
 .view-all-banner-item:hover .view-all-banner-badge {
-  background: #008cc2;
+  background: #0c359e;
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 163, 224, 0.4);
+  box-shadow: 0 6px 18px rgba(8, 38, 126, 0.4);
 }
 
-@media (max-width: 992px) {
-  .hero-slider-section {
-    height: 380px;
+@media (max-width: 1024px) {
+  .hero-card-container {
+    grid-template-columns: 1fr;
+    padding: 26px 24px;
+    gap: 24px;
   }
-  .hero-title {
-    font-size: 34px;
-  }
-  .hero-subtitle {
-    font-size: 17px;
+
+  .hero-left-panel {
+    align-items: flex-start;
   }
 }
 
 @media (max-width: 768px) {
   .hero-slider-section {
-    width: 100% !important;
-    height: clamp(140px, 42vw, 220px) !important;
-    min-height: auto !important;
-    max-height: none !important;
-    overflow: hidden !important;
+    padding: 0 12px !important;
+    margin: 10px auto 8px !important;
   }
 
-  .hero-slide-bg {
-    width: 100% !important;
-    height: 100% !important;
-    background-size: contain !important;
-    background-position: center center !important;
-    background-repeat: no-repeat !important;
+  .hero-card-container {
+    padding: 20px 16px !important;
+    border-radius: 16px !important;
+    gap: 18px !important;
   }
 
-  .hero-slide-bg.hero-slide-fit-contain,
-  .hero-slide.ad-fit-slide .hero-slide-bg {
-    background-size: contain !important;
-    background-position: center center !important;
-    background-repeat: no-repeat !important;
-  }
-
-  .hero-slide.ad-fit-slide .hero-slide-ambient-bg {
-    display: none !important;
-  }
-
-  .hero-slide-ambient-bg {
-    filter: blur(20px) brightness(0.85) !important;
-    opacity: 0.75 !important;
-  }
-
-  .hero-text-overlay-wrap {
-    padding: 0 16px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    height: 100% !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-  }
-
-  .hero-text-box {
-    max-width: 60% !important;
-    width: 60% !important;
-    text-align: left !important;
-  }
-
-  .hero-title {
-    font-size: 20px !important;
+  .hero-eyebrow {
+    font-size: 10px !important;
     margin-bottom: 6px !important;
-    line-height: 1.25 !important;
-    letter-spacing: -0.4px !important;
   }
 
-  .hero-subtitle {
-    font-size: 12px !important;
-    margin-bottom: 4px !important;
-    line-height: 1.25 !important;
+  .hero-main-heading {
+    font-size: 26px !important;
+    margin-bottom: 8px !important;
   }
 
-  .hero-arrow-indicator {
+  .hero-subtext {
+    font-size: 13px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .hero-cta-row {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    padding: 10px 16px !important;
+    font-size: 11.5px !important;
+  }
+
+  .hero-slide {
+    grid-template-columns: 1fr !important;
+    min-height: auto !important;
+  }
+
+  .promo-card-media {
+    order: -1;
+    min-height: 150px !important;
+    max-height: 170px !important;
+  }
+
+  .promo-card-media-fade {
+    background: linear-gradient(0deg, #0f172a 0%, rgba(15, 23, 42, 0.25) 35%, transparent 70%) !important;
+  }
+
+  .promo-card-content {
+    padding: 14px 16px 18px !important;
+  }
+
+  .promo-card-title {
+    font-size: 16px !important;
+  }
+
+  .promo-card-subtitle {
+    font-size: 11.5px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .promo-card-bullets {
     display: none !important;
   }
 
   .slider-arrow {
-    display: flex !important;
-    position: absolute !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    width: 32px !important;
-    height: 56px !important;
-    background-color: rgba(0, 0, 0, 0.35) !important;
-    color: #ffffff !important;
-    align-items: center !important;
-    justify-content: center !important;
-    cursor: pointer !important;
-    z-index: 25 !important;
-    border: none !important;
-    transition: background-color 0.2s ease !important;
+    opacity: 1 !important;
+    width: 28px !important;
+    height: 28px !important;
+    top: 80px !important;
   }
 
-  .slider-arrow:active {
-    background-color: rgba(0, 0, 0, 0.65) !important;
-  }
-
-  .slider-arrow.prev {
-    left: 0 !important;
-    border-radius: 0 8px 8px 0 !important;
-  }
-
-  .slider-arrow.next {
-    right: 0 !important;
-    border-radius: 8px 0 0 8px !important;
-  }
-
-  .slider-arrow svg {
-    width: 20px !important;
-    height: 20px !important;
+  .hero-carousel-bottom-bar {
+    margin-top: 10px !important;
+    justify-content: space-between !important;
   }
 
   .slider-controls-badge {
-    bottom: 12px !important;
-    right: 12px !important;
-    gap: 4px !important;
+    position: static !important;
     transform: none !important;
-  }
-
-  .slider-counter {
-    height: 24px !important;
-    padding: 0 10px !important;
-    font-size: 11px !important;
-    line-height: 24px !important;
-  }
-
-  .slider-btn-icon {
-    width: 24px !important;
-    height: 24px !important;
-  }
-
-  .slider-btn-icon svg {
-    width: 12px !important;
-    height: 12px !important;
   }
 
   .view-all-modal-dialog {
@@ -619,72 +734,23 @@
 }
 
 @media (max-width: 480px) {
-  .hero-slider-section {
-    width: 100% !important;
-    height: 220px !important;
-    min-height: 210px !important;
-    max-height: 235px !important;
+  .hero-main-heading {
+    font-size: 24px !important;
   }
 
-  .hero-slide-bg {
-    background-position: var(--mobile-bg-pos, center center) !important;
+  .hero-cta-row {
+    flex-direction: row;
+    flex-wrap: wrap;
   }
 
-  .hero-slide-bg.hero-slide-fit-contain,
-  .hero-slide.ad-fit-slide .hero-slide-bg {
-    background-size: cover !important;
-    background-position: center center !important;
-    background-repeat: no-repeat !important;
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
-  .hero-slide.ad-fit-slide .hero-slide-ambient-bg {
-    display: none !important;
-  }
-
-  .hero-text-overlay-wrap {
-    padding: 0 14px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    justify-content: flex-start !important;
-  }
-
-  .hero-text-box {
-    max-width: 62% !important;
-    width: 62% !important;
-    text-align: left !important;
-  }
-
-  .hero-title {
-    font-size: 17px !important;
-    margin-bottom: 4px !important;
-    line-height: 1.25 !important;
-  }
-
-  .hero-subtitle {
-    font-size: 11px !important;
-    line-height: 1.25 !important;
-  }
-
-  .slider-controls-badge {
-    bottom: 10px !important;
-    right: 10px !important;
-  }
-
-  .slider-counter {
-    height: 22px !important;
-    padding: 0 8px !important;
-    font-size: 10.5px !important;
-    line-height: 22px !important;
-  }
-
-  .slider-btn-icon {
-    width: 22px !important;
-    height: 22px !important;
-  }
-
-  .slider-btn-icon svg {
-    width: 11px !important;
-    height: 11px !important;
+  .promo-card-media {
+    min-height: 135px !important;
+    max-height: 150px !important;
   }
 }
