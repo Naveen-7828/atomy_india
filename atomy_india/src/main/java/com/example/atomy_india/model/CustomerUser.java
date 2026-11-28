@@ -57,6 +57,12 @@ public class CustomerUser {
     @Field("last_login_at")
     private LocalDateTime lastLoginAt;
 
+    @Field("wallet_balance")
+    private Double walletBalance = 0.0;
+
+    @Field("redeemed_pv")
+    private Long redeemedPv = 0L;
+
     public CustomerUser() {
         this.createdAt = LocalDateTime.now();
         this.role = "CUSTOMER";
@@ -226,5 +232,21 @@ public class CustomerUser {
 
     public void setLastLoginAt(LocalDateTime lastLoginAt) {
         this.lastLoginAt = lastLoginAt;
+    }
+
+    public Double getWalletBalance() {
+        return walletBalance != null ? walletBalance : 0.0;
+    }
+
+    public void setWalletBalance(Double walletBalance) {
+        this.walletBalance = walletBalance != null ? walletBalance : 0.0;
+    }
+
+    public Long getRedeemedPv() {
+        return redeemedPv != null ? redeemedPv : 0L;
+    }
+
+    public void setRedeemedPv(Long redeemedPv) {
+        this.redeemedPv = redeemedPv != null ? redeemedPv : 0L;
     }
 }

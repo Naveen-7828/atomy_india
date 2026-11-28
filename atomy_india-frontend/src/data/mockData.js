@@ -25,7 +25,7 @@ export const HERO_SLIDES = [
     subtitle: "Special Benefits for New Members",
     desc: "Flat ₹250 Discount Voucher On Your Very First Purchase",
     img: "https://image.atomy.com/IN/banner/90/210/26060000002521018925.png",
-    bg: "#f3f5f8",
+    bg: "#fef3e6",
     textColor: "#222222",
     hasTextOverlay: false,
     viewTarget: "membership"
@@ -58,7 +58,7 @@ export const HERO_SLIDES = [
     subtitle: "Recapture The Skin of Your Youth",
     desc: "Absolute CellActive Technology",
     img: "https://image.atomy.com/IN/banner/90/477/25110000002147714178.png",
-    bg: "#f4f0ec",
+    bg: "#cfe7f8",
     textColor: "#222222",
     hasTextOverlay: true,
     productId: "D00207"
@@ -69,7 +69,7 @@ export const HERO_SLIDES = [
     subtitle: "Day Ends. Your Skin's Renewal Begins",
     desc: "4 Step Deep Cleansing Home Spa",
     img: "https://image.atomy.com/IN/banner/90/479/25110000002147914258.jpg",
-    bg: "#f7fafc",
+    bg: "#eef2f6",
     textColor: "#222222",
     hasTextOverlay: true,
     productId: "D00351"
@@ -80,7 +80,7 @@ export const HERO_SLIDES = [
     subtitle: "Unlock Your Peak Potential. Naturally",
     desc: "100% Pure Shilajit Extract with Fulvic Acid & Minerals",
     img: "https://image.atomy.com/IN/banner/90/495/251100000021495144311.jpg",
-    bg: "#f0f4f8",
+    bg: "#e2ebf4",
     textColor: "#222222",
     hasTextOverlay: true,
     productId: "D94085"
@@ -91,7 +91,7 @@ export const HERO_SLIDES = [
     subtitle: "A Powerful Superfood with Essential Nutrients",
     desc: "Rich in Chlorophyll, Phycocyanin, Beta-Carotene & Antioxidants",
     img: "https://image.atomy.com/IN/banner/90/501/25110000002150115422.jpg",
-    bg: "#eaf3ea",
+    bg: "#dff0e0",
     textColor: "#222222",
     hasTextOverlay: true,
     productId: "D90178"

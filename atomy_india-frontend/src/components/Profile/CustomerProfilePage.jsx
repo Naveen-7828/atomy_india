@@ -393,6 +393,22 @@ export default function CustomerProfilePage({
         dob: remoteDob
       });
 
+      const userKey = (remoteCustomer.email || currentUser.email || 'guest').trim().toLowerCase();
+      const remoteWallet = Number(remoteCustomer.walletBalance ?? 0);
+      const remoteRedeemedPv = Number(remoteCustomer.redeemedPv ?? 0);
+      try {
+        const localWallet = Number(localStorage.getItem(`atomy_wallet_balance_${userKey}`) ?? localStorage.getItem('atomy_wallet_balance') ?? 0);
+        const localRedeemed = Number(localStorage.getItem(`atomy_redeemed_pv_${userKey}`) ?? localStorage.getItem('atomy_redeemed_pv') ?? 0);
+        const finalWallet = Math.max(remoteWallet, localWallet);
+        const finalRedeemed = Math.max(remoteRedeemedPv, localRedeemed);
+        setGiftCardBalance(finalWallet);
+        setRedeemedPv(finalRedeemed);
+        localStorage.setItem(`atomy_wallet_balance_${userKey}`, String(finalWallet));
+        localStorage.setItem(`atomy_redeemed_pv_${userKey}`, String(finalRedeemed));
+        localStorage.setItem('atomy_wallet_balance', String(finalWallet));
+        localStorage.setItem('atomy_redeemed_pv', String(finalRedeemed));
+      } catch {}
+
       if (onUpdateUser) {
         onUpdateUser({
           ...currentUser,
@@ -405,6 +421,8 @@ export default function CustomerProfilePage({
           city: remoteCustomer.city || currentUser.city || '',
           state: remoteCustomer.state || currentUser.state || '',
           pincode: remoteCustomer.pincode || currentUser.pincode || '',
+          walletBalance: Number(remoteCustomer.walletBalance ?? currentUser.walletBalance ?? 0),
+          redeemedPv: Number(remoteCustomer.redeemedPv ?? currentUser.redeemedPv ?? 0),
           isMember: Boolean(remoteCustomer.isMember ?? currentUser.isMember)
         });
       }
@@ -727,11 +745,16 @@ export default function CustomerProfilePage({
     return Math.max(fromOrders, userPv);
   }, [placedOrders, currentUser]);
 
+  const userEmailKey = (currentUser?.email || 'guest').trim().toLowerCase();
+
   const [redeemedPv, setRedeemedPv] = useState(() => {
     try {
+      const perUser = localStorage.getItem(`atomy_redeemed_pv_${userEmailKey}`);
+      if (perUser !== null) return Number(perUser);
+      if (currentUser?.redeemedPv !== undefined) return Number(currentUser.redeemedPv);
       return Number(localStorage.getItem('atomy_redeemed_pv') || 0);
     } catch {
-      return 0;
+      return Number(currentUser?.redeemedPv || 0);
     }
   });
 
@@ -740,23 +763,28 @@ export default function CustomerProfilePage({
   // Real Wallet Balance from store / account (starts at 0, not hardcoded 1500)
   const [giftCardBalance, setGiftCardBalance] = useState(() => {
     try {
+      const perUser = localStorage.getItem(`atomy_wallet_balance_${userEmailKey}`);
+      if (perUser !== null) return Number(perUser);
+      if (currentUser?.walletBalance !== undefined) return Number(currentUser.walletBalance);
       const saved = localStorage.getItem('atomy_wallet_balance');
       if (saved !== null) return Number(saved);
-      if (currentUser?.walletBalance !== undefined) return Number(currentUser.walletBalance);
       return 0;
     } catch {
-      return 0;
+      return Number(currentUser?.walletBalance || 0);
     }
   });
 
   useEffect(() => {
     try {
+      localStorage.setItem(`atomy_wallet_balance_${userEmailKey}`, String(giftCardBalance));
+      localStorage.setItem(`atomy_redeemed_pv_${userEmailKey}`, String(redeemedPv));
       localStorage.setItem('atomy_wallet_balance', String(giftCardBalance));
-      if (currentUser && currentUser.walletBalance !== giftCardBalance && onUpdateUser) {
-        onUpdateUser({ ...currentUser, walletBalance: giftCardBalance });
+      localStorage.setItem('atomy_redeemed_pv', String(redeemedPv));
+      if (currentUser && (currentUser.walletBalance !== giftCardBalance || currentUser.redeemedPv !== redeemedPv) && onUpdateUser) {
+        onUpdateUser({ ...currentUser, walletBalance: giftCardBalance, redeemedPv });
       }
     } catch {}
-  }, [giftCardBalance]);
+  }, [giftCardBalance, redeemedPv]);
 
   const [redeemCardCode, setRedeemCardCode] = useState('');
   const [redeemMessage, setRedeemMessage] = useState('');
@@ -1063,9 +1091,18 @@ export default function CustomerProfilePage({
     setRedeemedPv(newRedeemed);
     setGiftCardBalance(newWallet);
     try {
+      localStorage.setItem(`atomy_redeemed_pv_${userEmailKey}`, String(newRedeemed));
+      localStorage.setItem(`atomy_wallet_balance_${userEmailKey}`, String(newWallet));
       localStorage.setItem('atomy_redeemed_pv', String(newRedeemed));
       localStorage.setItem('atomy_wallet_balance', String(newWallet));
     } catch {}
+    if (currentUser?.email) {
+      updateCustomerProfile({
+        email: currentUser.email,
+        walletBalance: newWallet,
+        redeemedPv: newRedeemed
+      }).catch(() => {});
+    }
     setRedeemMessage('🎉 10,000 PV successfully converted! ₹100 added to your Wallet Balance.');
     setTimeout(() => setRedeemMessage(''), 4500);
   };
@@ -1074,7 +1111,19 @@ export default function CustomerProfilePage({
   const handleRedeemGiftCard = (e) => {
     e.preventDefault();
     if (!redeemCardCode.trim()) return;
-    setGiftCardBalance(prev => prev + 500);
+    const newWallet = giftCardBalance + 500;
+    setGiftCardBalance(newWallet);
+    try {
+      localStorage.setItem(`atomy_wallet_balance_${userEmailKey}`, String(newWallet));
+      localStorage.setItem('atomy_wallet_balance', String(newWallet));
+    } catch {}
+    if (currentUser?.email) {
+      updateCustomerProfile({
+        email: currentUser.email,
+        walletBalance: newWallet,
+        redeemedPv
+      }).catch(() => {});
+    }
     setRedeemMessage('Gift Card redeemed successfully! ₹500 added to your balance.');
     setRedeemCardCode('');
     setTimeout(() => setRedeemMessage(''), 4000);

@@ -364,7 +364,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
   border: 1px solid #c7d2fe;
   padding: 1px 7px;
   border-radius: 4px;
@@ -598,7 +598,7 @@
 
 .gst-pill.standard {
   background: #eef2ff;
-  color: #0369a1;
+  color: #08267e;
 }
 
 .gst-pill.reduced {
@@ -721,7 +721,7 @@
 
 .destination-radio-card.selected {
   border-color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
 }
 
 .destination-radio-card input {
@@ -825,7 +825,7 @@
 
 .payment-pill.active {
   border-color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
   color: #051a57;
 }
 
@@ -890,7 +890,7 @@
 
 .bank-tile.selected {
   border-color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
   color: #051a57;
 }
 
@@ -946,7 +946,8 @@
   justify-content: space-between;
   align-items: center;
   font-size: 14px;
-  color: #64748b;
+  font-weight: 500;
+  color: #1e293b;
 }
 
 .summary-line .line-value {
@@ -1126,7 +1127,7 @@
 
 .coupon-widget-toggle:hover .available-coupons-badge {
   background: #c7d2fe;
-  color: #0369a1;
+  color: #08267e;
 }
 
 .coupon-input-form {
@@ -1178,13 +1179,13 @@
 }
 
 .coupon-submit-btn:hover:not(:disabled) {
-  background: #008cc0;
+  background: #0c359e;
 }
 
 .coupon-submit-btn:disabled {
-  background: #cbd5e1;
+  background: #e2e8f0;
+  color: #475569;
   cursor: not-allowed;
-  opacity: 0.7;
 }
 
 .coupon-feedback {
@@ -1248,7 +1249,7 @@
 }
 
 .available-coupon-chip:hover {
-  background: #f0f9ff;
+  background: #eef2ff;
   border-color: var(--atomy-header-bg, #08267e);
 }
 
@@ -1392,7 +1393,8 @@
 
 .grand-label small {
   font-size: 11px;
-  color: #94a3b8;
+  font-weight: 500;
+  color: #475569;
 }
 
 .grand-amount {
@@ -1415,8 +1417,9 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 12px;
-  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1e293b;
   cursor: pointer;
   line-height: 1.4;
 }
@@ -1866,7 +1869,7 @@
 }
 
 .area-chip-btn:hover {
-  background: #f0f9ff;
+  background: #eef2ff;
   border-color: var(--atomy-header-bg, #08267e);
   color: var(--atomy-header-bg, #08267e);
 }
@@ -2175,7 +2178,7 @@
 
 .fulfillment-option-card.selected {
   border-color: #0077c8 !important;
-  background: #f0f9ff !important;
+  background: #eef2ff !important;
   box-shadow: 0 4px 14px rgba(0, 119, 200, 0.10);
 }
 
@@ -2304,7 +2307,7 @@
 
 .address-card.selected {
   border-color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
   box-shadow: 0 4px 16px rgba(0, 163, 224, 0.12);
 }
 
@@ -2447,7 +2450,7 @@
 }
 
 .pin-text {
-  color: #0369a1;
+  color: #08267e;
 }
 
 .address-note-text {
@@ -2545,7 +2548,7 @@
 }
 
 .btn-add-new-address:hover {
-  background: #008cc0;
+  background: #0c359e;
   transform: translateY(-1px);
 }
 
@@ -2719,7 +2722,7 @@
 .address-type-limit-note {
   font-size: 12px;
   color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
   border: 1px dashed #c7d2fe;
   border-radius: 6px;
   padding: 6px 12px;
@@ -3080,12 +3083,12 @@
 
 .payment-pill:hover {
   border-color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
 }
 
 .payment-pill.active {
   border-color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
   color: var(--atomy-header-bg, #08267e);
   box-shadow: 0 4px 12px rgba(0, 163, 224, 0.15);
 }
@@ -3690,12 +3693,12 @@
 
 .pg-bank-btn:hover {
   border-color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
 }
 
 .pg-bank-btn.active {
   border-color: var(--atomy-header-bg, #08267e);
-  background: #f0f9ff;
+  background: #eef2ff;
   box-shadow: 0 2px 8px rgba(0, 163, 224, 0.15);
 }
 
@@ -3948,7 +3951,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 100%);
+  background: linear-gradient(135deg, #eef2ff 0%, #eef2ff 100%);
   border: 1.5px solid #c7d2fe;
   border-radius: 10px;
   padding: 12px 18px;
@@ -3976,7 +3979,7 @@
 .delivery-strip-text .strip-primary {
   font-size: 14px;
   font-weight: 700;
-  color: #0369a1;
+  color: #08267e;
   display: block;
   margin-bottom: 2px;
 }
@@ -4037,8 +4040,9 @@
 }
 
 .summary-delivery-subtext {
-  font-size: 11px;
-  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #334155;
   margin-bottom: 8px;
   padding-left: 2px;
 }
@@ -4048,12 +4052,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #f0f9ff;
+  background: #eef2ff;
   border: 1px solid #c7d2fe;
   padding: 5px 10px;
   border-radius: 6px;
   font-size: 11.5px;
-  color: #0369a1;
+  color: #08267e;
   margin-top: 8px;
   width: 100%;
 }

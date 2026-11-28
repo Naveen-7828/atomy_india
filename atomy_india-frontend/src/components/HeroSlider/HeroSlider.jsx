@@ -295,6 +295,8 @@ export default function HeroSlider({
 
   const activeSlideObj = activeSlides[currentSlide] || activeSlides[0] || {};
   const activeMatchedProd = findProductForSlide(activeSlideObj);
+  const slideBgHex = activeSlideObj.bg || '#072044';
+  const isDarkSlideBg = ['#072044', '#0f172a', '#08267e', '#111827', '#000000'].includes(slideBgHex.toLowerCase());
 
   return (
     <section
@@ -303,56 +305,64 @@ export default function HeroSlider({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <div className="hero-card-container">
+      <div
+        className={`hero-card-container ${isDarkSlideBg ? 'is-dark-theme' : ''}`}
+        style={{ backgroundColor: slideBgHex }}
+      >
+        {/* Dynamic Ambient Background sampled directly from the active picture */}
+        <div
+          className="hero-card-ambient-bg"
+          style={{ backgroundImage: `url(${activeSlideObj.img})` }}
+          aria-hidden="true"
+        />
+        <div className="hero-card-ambient-overlay" aria-hidden="true" />
         {/* Left Panel: Dynamic Active Slide Content Outside the Slide Box */}
         <div className="hero-left-panel">
-          <div className="hero-left-badges">
-            <span className="hero-eyebrow-pill">
-              <Sparkles size={11} />
-              <span>SPECIAL PROMOTION</span>
-            </span>
-            <span className="hero-deal-pill">
-              <Star size={10} fill="currentColor" />
-              <span>ATOMY DEAL</span>
-            </span>
-          </div>
+          <div key={activeSlideObj.id || currentSlide} className="hero-left-anim-wrap">
+            <div className="hero-left-badges">
+              <span className="hero-eyebrow-pill">
+                <Sparkles size={11} />
+                <span>{activeMatchedProd ? 'FEATURED PRODUCT' : 'SPECIAL PROMOTION'}</span>
+              </span>
+            </div>
 
-          <h1 className="hero-main-heading">
-            {activeSlideObj.title || 'All in One Place.'}
-          </h1>
-          <p className="hero-subtext">
-            {activeSlideObj.desc || activeSlideObj.subtitle || 'Shop, Wellness, Beauty, Home, Health and much more.'}
-          </p>
+            <h1 className="hero-main-heading">
+              {activeSlideObj.title || 'All in One Place.'}
+            </h1>
+            <p className="hero-subtext">
+              {activeSlideObj.desc || activeSlideObj.subtitle || 'Shop, Wellness, Beauty, Home, Health and much more.'}
+            </p>
 
-          <ul className="hero-left-bullets">
-            <li>
-              <Check size={13} strokeWidth={3} className="hero-check-icon" />
-              <span>Exclusive member privileges &amp; PV rewards</span>
-            </li>
-            <li>
-              <Check size={13} strokeWidth={3} className="hero-check-icon" />
-              <span>Verified Atomy India official products</span>
-            </li>
-          </ul>
+            <ul className="hero-left-bullets">
+              <li>
+                <Check size={13} strokeWidth={3} className="hero-check-icon" />
+                <span>Exclusive member privileges &amp; PV rewards</span>
+              </li>
+              <li>
+                <Check size={13} strokeWidth={3} className="hero-check-icon" />
+                <span>Verified Atomy India official products</span>
+              </li>
+            </ul>
 
-          <div className="hero-cta-row">
-            <button
-              type="button"
-              className="hero-btn-primary"
-              onClick={() => handleSlideClick(activeSlideObj)}
-            >
-              <span>{activeMatchedProd ? 'VIEW PRODUCT' : 'EXPLORE NOW'}</span>
-              <ArrowRight size={15} strokeWidth={2.5} />
-            </button>
+            <div className="hero-cta-row">
+              <button
+                type="button"
+                className="hero-btn-primary"
+                onClick={() => handleSlideClick(activeSlideObj)}
+              >
+                <span>{activeMatchedProd ? 'VIEW PRODUCT' : 'EXPLORE NOW'}</span>
+                <ArrowRight size={15} strokeWidth={2.5} />
+              </button>
 
-            <button
-              type="button"
-              className="hero-btn-secondary"
-              onClick={() => onNavigateMembership && onNavigateMembership()}
-            >
-              <span>VIP MEMBERSHIP</span>
-              <Lock size={14} className="hero-lock-icon" />
-            </button>
+              <button
+                type="button"
+                className="hero-btn-secondary"
+                onClick={() => onNavigateMembership && onNavigateMembership()}
+              >
+                <span>VIP MEMBERSHIP</span>
+                <Lock size={14} className="hero-lock-icon" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -393,7 +403,7 @@ export default function HeroSlider({
                     <img
                       src={slide.img}
                       alt={slide.title || 'Atomy Promotion'}
-                      className="promo-card-full-img"
+                      className={`promo-card-full-img ${slide.hasTextOverlay ? 'is-object-right' : ''}`}
                     />
                   </div>
                 );

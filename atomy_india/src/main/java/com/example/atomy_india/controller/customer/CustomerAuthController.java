@@ -310,6 +310,16 @@ public class CustomerAuthController {
         if (req.containsKey("dob") && req.get("dob") != null) {
             customer.setDob(req.get("dob").toString().trim());
         }
+        if (req.containsKey("walletBalance") && req.get("walletBalance") != null) {
+            try {
+                customer.setWalletBalance(Double.parseDouble(req.get("walletBalance").toString()));
+            } catch (NumberFormatException ignored) {}
+        }
+        if (req.containsKey("redeemedPv") && req.get("redeemedPv") != null) {
+            try {
+                customer.setRedeemedPv(Long.parseLong(req.get("redeemedPv").toString()));
+            } catch (NumberFormatException ignored) {}
+        }
 
         boolean hasActiveMembership = membershipRepository
                 .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(customer.getEmail().trim().toLowerCase(), "ACTIVE")

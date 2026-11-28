@@ -1,21 +1,21 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  ChevronRight, 
-  CheckCircle2, 
-  ShieldCheck, 
-  Truck, 
-  CreditCard, 
-  Smartphone, 
-  Building2, 
-  Banknote, 
-  MapPin, 
-  ChevronDown, 
-  ChevronUp, 
-  ShoppingBag, 
-  ArrowLeft, 
-  Lock, 
-  RotateCcw, 
-  Sparkles, 
+import {
+  ChevronRight,
+  CheckCircle2,
+  ShieldCheck,
+  Truck,
+  CreditCard,
+  Smartphone,
+  Building2,
+  Banknote,
+  MapPin,
+  ChevronDown,
+  ChevronUp,
+  ShoppingBag,
+  ArrowLeft,
+  Lock,
+  RotateCcw,
+  Sparkles,
   Info,
   Navigation,
   Loader2,
@@ -122,14 +122,14 @@ export const getEstimatedDeliveryRange = (baseDate = new Date(), addressText = '
   };
 };
 
-export default function OrderSheetPage({ 
-  cartItems = [], 
+export default function OrderSheetPage({
+  cartItems = [],
   onUpdateQty,
   onRemoveItem,
-  onNavigateHome, 
+  onNavigateHome,
   onNavigateBack,
-  onNavigateCart, 
-  onNavigateOrders, 
+  onNavigateCart,
+  onNavigateOrders,
   onOrderSuccess,
   onClearCart,
   onAddToCart,
@@ -165,7 +165,7 @@ export default function OrderSheetPage({
           return clean;
         }
       }
-    } catch {}
+    } catch { }
     return [];
   });
 
@@ -189,7 +189,7 @@ export default function OrderSheetPage({
           return def ? def.id : null;
         }
       }
-    } catch {}
+    } catch { }
     return null;
   });
 
@@ -344,14 +344,14 @@ export default function OrderSheetPage({
   useEffect(() => {
     try {
       localStorage.setItem('atomy_customer_addresses', JSON.stringify(addresses));
-    } catch {}
+    } catch { }
   }, [addresses]);
 
   useEffect(() => {
     if (currentSelectedAddress) {
       try {
         localStorage.setItem('atomy_shipping_address', JSON.stringify(currentSelectedAddress));
-      } catch {}
+      } catch { }
     }
   }, [currentSelectedAddress]);
 
@@ -456,8 +456,8 @@ export default function OrderSheetPage({
       } else {
         const catalogProd = (ALL_CATALOG_PRODUCTS && ALL_CATALOG_PRODUCTS.find(p => p.id === item.id))
           || (BEST_PRODUCTS && BEST_PRODUCTS.find(p => p.id === item.id));
-        stockQty = item.stockQuantity !== undefined 
-          ? Number(item.stockQuantity) 
+        stockQty = item.stockQuantity !== undefined
+          ? Number(item.stockQuantity)
           : (catalogProd?.stockQuantity !== undefined ? Number(catalogProd.stockQuantity) : 50);
         inStock = item.inStock !== false;
       }
@@ -475,8 +475,8 @@ export default function OrderSheetPage({
     cartItems.forEach(item => {
       const catalogProd = (ALL_CATALOG_PRODUCTS && ALL_CATALOG_PRODUCTS.find(p => p.id === item.id))
         || (BEST_PRODUCTS && BEST_PRODUCTS.find(p => p.id === item.id));
-      const stockQty = item.stockQuantity !== undefined 
-        ? Number(item.stockQuantity) 
+      const stockQty = item.stockQuantity !== undefined
+        ? Number(item.stockQuantity)
         : (catalogProd?.stockQuantity !== undefined ? Number(catalogProd.stockQuantity) : 50);
       const maxOrderable = Math.max(0, stockQty - 1);
       if (maxOrderable > 0 && item.qty > maxOrderable) {
@@ -543,7 +543,7 @@ export default function OrderSheetPage({
   // Compute available coupons matching the CURRENT products in the cart & customer order status
   const availableCoupons = useMemo(() => {
     if (!Array.isArray(allStoreCoupons) || allStoreCoupons.length === 0) return [];
-    
+
     return allStoreCoupons.filter(cpn => {
       const status = (cpn.status || '').toUpperCase();
       if (status !== 'ACTIVE') return false;
@@ -555,22 +555,22 @@ export default function OrderSheetPage({
       const target = (cpn.targetProduct || '').toUpperCase();
 
       // 1. First-Time Order Rule: Only show for first order
-      const isWelcomeCoupon = cpn.firstOrderOnly === true || 
-                              code.includes('WELCOME') || 
-                              code.includes('FIRST') || 
-                              title.includes('first purchase') || 
-                              title.includes('first order') || 
-                              desc.includes('first purchase') || 
-                              desc.includes('first order');
+      const isWelcomeCoupon = cpn.firstOrderOnly === true ||
+        code.includes('WELCOME') ||
+        code.includes('FIRST') ||
+        title.includes('first purchase') ||
+        title.includes('first order') ||
+        desc.includes('first purchase') ||
+        desc.includes('first order');
       if (isWelcomeCoupon && !isFirstOrder) {
         return false;
       }
 
       // 2. Specific Product Rule: HemoHIM offer ONLY appears if cart contains HemoHIM
-      const isHemohimCoupon = target === 'HEMOHIM' || 
-                              code.includes('HEMO') || 
-                              title.includes('hemohim') || 
-                              desc.includes('hemohim');
+      const isHemohimCoupon = target === 'HEMOHIM' ||
+        code.includes('HEMO') ||
+        title.includes('hemohim') ||
+        desc.includes('hemohim');
       if (isHemohimCoupon) {
         const hasHemohimInCart = (cartItems || []).some(item => {
           const name = (item.name || '').toLowerCase();
@@ -590,22 +590,22 @@ export default function OrderSheetPage({
           const tags = Array.isArray(item.tags) ? item.tags.join(' ').toLowerCase() : '';
 
           if (scope === 'HEALTH') {
-            return cat.includes('health') || name.includes('hemohim') || 
-                   name.includes('probiotics') || name.includes('omega') || 
-                   name.includes('vitamin') || tags.includes('health');
+            return cat.includes('health') || name.includes('hemohim') ||
+              name.includes('probiotics') || name.includes('omega') ||
+              name.includes('vitamin') || tags.includes('health');
           }
           if (scope === 'BEAUTY') {
-            return cat.includes('skin') || cat.includes('beauty') || 
-                   name.includes('fame') || name.includes('absolute') || 
-                   name.includes('cream') || name.includes('cleanser') || tags.includes('beauty');
+            return cat.includes('skin') || cat.includes('beauty') ||
+              name.includes('fame') || name.includes('absolute') ||
+              name.includes('cream') || name.includes('cleanser') || tags.includes('beauty');
           }
           if (scope === 'PERSONAL') {
-            return cat.includes('personal') || name.includes('toothpaste') || 
-                   name.includes('toothbrush') || name.includes('shampoo') || tags.includes('personal');
+            return cat.includes('personal') || name.includes('toothpaste') ||
+              name.includes('toothbrush') || name.includes('shampoo') || tags.includes('personal');
           }
           if (scope === 'FOOD') {
-            return cat.includes('food') || cat.includes('living') || 
-                   name.includes('coffee') || name.includes('cafe') || name.includes('noni');
+            return cat.includes('food') || cat.includes('living') ||
+              name.includes('coffee') || name.includes('cafe') || name.includes('noni');
           }
           return false;
         });
@@ -728,7 +728,7 @@ export default function OrderSheetPage({
   }, [cartItems]);
 
   // Dynamic estimated delivery date calculation (Within 2 days for nearby hubs; 3 days for remote mountain/forest areas)
-  const destinationAddressString = currentSelectedAddress 
+  const destinationAddressString = currentSelectedAddress
     ? `${currentSelectedAddress.addressLine1 || currentSelectedAddress.street || currentSelectedAddress.address || ''} ${currentSelectedAddress.city || ''} ${currentSelectedAddress.state || ''} ${currentSelectedAddress.pincode || ''}`
     : '';
   const estimatedDeliveryInfo = useMemo(() => getEstimatedDeliveryRange(new Date(), destinationAddressString), [destinationAddressString]);
@@ -798,7 +798,7 @@ export default function OrderSheetPage({
 
         setAvailableAreas(areaNames);
       }
-    } catch {}
+    } catch { }
     finally {
       setIsLookingUpPincode(false);
     }
@@ -1048,7 +1048,7 @@ export default function OrderSheetPage({
 
       const fullShippingAddress = isPickupOrder
         ? (hubDetails?.hubAddress || 'Regional Logistics Hub Counter')
-        : (currentSelectedAddress 
+        : (currentSelectedAddress
           ? (addressParts.length > 0 ? addressParts.join(', ') : (currentSelectedAddress.street || currentSelectedAddress.address || 'Doorstep Courier Delivery'))
           : 'Doorstep Courier Delivery');
 
@@ -1123,10 +1123,10 @@ export default function OrderSheetPage({
         estimatedDeliveryDate: isPickupOrder ? 'Available at Hub Counter' : estimatedDeliveryInfo.dateRange,
         courier: isPickupOrder ? 'Direct Hub Pickup' : `${hubDetails?.defaultCourierPartner || 'Blue Dart Express'} (Assigned)`,
         trackingNumber: isPickupOrder ? `PICKUP-${assignedOrderId}` : `BD${Math.floor(100000000 + Math.random() * 900000000)}IN`,
-        paymentMethod: paymentMethod === 'UPI' ? 'UPI (Google Pay / PhonePe)' 
-                     : paymentMethod === 'CARD' ? 'Credit / Debit Card'
-                     : paymentMethod === 'NETBANKING' ? `Net Banking (${selectedBank})`
-                     : 'Cash on Delivery',
+        paymentMethod: paymentMethod === 'UPI' ? 'UPI (Google Pay / PhonePe)'
+          : paymentMethod === 'CARD' ? 'Credit / Debit Card'
+            : paymentMethod === 'NETBANKING' ? `Net Banking (${selectedBank})`
+              : 'Cash on Delivery',
         deliveryType: 'direct',
         recipient: fullRecipientName,
         customerName: customerName,
@@ -1167,7 +1167,7 @@ export default function OrderSheetPage({
         const remainingWallet = Math.max(0, availableWalletBalance - walletDeduction);
         try {
           localStorage.setItem('atomy_wallet_balance', String(remainingWallet));
-        } catch {}
+        } catch { }
       }
 
       // Store in localStorage across both keys
@@ -1176,9 +1176,9 @@ export default function OrderSheetPage({
         localStorage.setItem('atomy_placed_orders', JSON.stringify([newOrder, ...existing]));
         localStorage.setItem('atomy_admin_orders', JSON.stringify([newOrder, ...existing]));
         if (!newOrder.syncedToBackend) {
-          syncUnsyncedOrdersToBackend().catch(() => {});
+          syncUnsyncedOrdersToBackend().catch(() => { });
         }
-      } catch {}
+      } catch { }
 
       // Deduct stock in localStorage atomy_admin_products so Admin reflects immediately
       try {
@@ -1187,7 +1187,7 @@ export default function OrderSheetPage({
           const prodsList = JSON.parse(savedProds);
           if (Array.isArray(prodsList)) {
             const updated = prodsList.map(p => {
-              const bought = cartItems.find(it => 
+              const bought = cartItems.find(it =>
                 String(it.id || it.productId || '').trim().toLowerCase() === String(p.id || '').trim().toLowerCase() ||
                 (it.name && p.name && it.name.trim().toLowerCase() === p.name.trim().toLowerCase())
               );
@@ -1206,17 +1206,17 @@ export default function OrderSheetPage({
             localStorage.setItem('atomy_admin_products', JSON.stringify(updated));
           }
         }
-      } catch (err) {}
+      } catch (err) { }
 
       // Broadcast in real-time across tabs/ports (to Admin on port 5174!)
       try {
         const channel = new BroadcastChannel('atomy_sync_channel');
         channel.postMessage({ type: 'ORDER_PLACED', order: newOrder, items: cartItems });
-      } catch {}
+      } catch { }
       try {
         const orderChannel = new BroadcastChannel('atomy_order_channel');
         orderChannel.postMessage({ type: 'NEW_ORDER', order: newOrder, items: cartItems });
-      } catch {}
+      } catch { }
 
       setPlacedOrderDetails(newOrder);
       setStep('completed');
@@ -1294,9 +1294,9 @@ export default function OrderSheetPage({
                   <AlertTriangle size={20} color="#dc2626" />
                   <span>{paymentExpiredToast}</span>
                 </div>
-                <button 
-                  type="button" 
-                  onClick={() => setPaymentExpiredToast(null)} 
+                <button
+                  type="button"
+                  onClick={() => setPaymentExpiredToast(null)}
                   className="btn-close-toast"
                   title="Dismiss notification"
                 >
@@ -1309,8 +1309,8 @@ export default function OrderSheetPage({
               <div className="sheet-main-column">
                 {/* Section 1: Order Products Summary */}
                 <div className="sheet-card">
-                  <div 
-                    className="sheet-card-header clickable" 
+                  <div
+                    className="sheet-card-header clickable"
                     onClick={() => setIsProductsExpanded(!isProductsExpanded)}
                   >
                     <div className="card-header-title">
@@ -1329,8 +1329,8 @@ export default function OrderSheetPage({
                         <div className="sheet-empty-cart-alert">
                           <p>Your order sheet has no products selected yet.</p>
                           <div className="empty-cart-actions">
-                            <button 
-                              type="button" 
+                            <button
+                              type="button"
                               className="btn-browse-shop"
                               onClick={onNavigateHome}
                             >
@@ -1341,167 +1341,168 @@ export default function OrderSheetPage({
                       ) : (
                         <>
                           <div className="sheet-products-table">
-                          {cartItems.map((item) => {
-                            const isFreeDeliv = isItemFreeDelivery(item);
-                            const gstRate = getProductGstRate(item);
-                            const catalogProd = (ALL_CATALOG_PRODUCTS && ALL_CATALOG_PRODUCTS.find(p => p.id === item.id))
-                              || (BEST_PRODUCTS && BEST_PRODUCTS.find(p => p.id === item.id));
+                            {cartItems.map((item) => {
+                              const isFreeDeliv = isItemFreeDelivery(item);
+                              const gstRate = getProductGstRate(item);
+                              const catalogProd = (ALL_CATALOG_PRODUCTS && ALL_CATALOG_PRODUCTS.find(p => p.id === item.id))
+                                || (BEST_PRODUCTS && BEST_PRODUCTS.find(p => p.id === item.id));
 
-                            const pinStockInfo = (deliveryPincode && deliveryPinStock[item.id] !== undefined)
-                              ? deliveryPinStock[item.id]
-                              : null;
+                              const pinStockInfo = (deliveryPincode && deliveryPinStock[item.id] !== undefined)
+                                ? deliveryPinStock[item.id]
+                                : null;
 
-                            let stockQty;
-                            let inStock;
+                              let stockQty;
+                              let inStock;
 
-                            if (pinStockInfo !== null) {
-                              stockQty = Number(pinStockInfo.stockQuantity || 0);
-                              inStock = Boolean(pinStockInfo.inStock);
-                            } else {
-                              stockQty = item.stockQuantity !== undefined 
-                                ? Number(item.stockQuantity) 
-                                : (catalogProd?.stockQuantity !== undefined ? Number(catalogProd.stockQuantity) : 50);
-                              inStock = item.inStock !== false;
-                            }
+                              if (pinStockInfo !== null) {
+                                stockQty = Number(pinStockInfo.stockQuantity || 0);
+                                inStock = Boolean(pinStockInfo.inStock);
+                              } else {
+                                stockQty = item.stockQuantity !== undefined
+                                  ? Number(item.stockQuantity)
+                                  : (catalogProd?.stockQuantity !== undefined ? Number(catalogProd.stockQuantity) : 50);
+                                inStock = item.inStock !== false;
+                              }
 
-                            // Always reserve at least 1 unit in stock: maximum orderable is stockQty - 1
-                            const maxOrderable = Math.max(0, stockQty - 1);
-                            const isOutOfDelivery = !inStock || stockQty < 2 || maxOrderable < 1 || item.qty > maxOrderable;
-                            return (
-                              <div key={item.id} className={`sheet-product-row ${isOutOfDelivery ? 'out-of-delivery-row' : ''}`}>
-                                <div className="sheet-product-img">
-                                  <img 
-                                    src={item.image} 
-                                    alt={item.name} 
-                                    style={isOutOfDelivery ? { opacity: 0.6, filter: 'grayscale(25%)' } : {}}
-                                    onError={(e) => {
-                                      e.target.onerror = null;
-                                      e.target.src = 'https://image.atomy.com/IN/goods/D00101/org/085/260326000051085.jpg?w=480&h=480';
-                                    }}
-                                  />
-                                </div>
-                                <div className="sheet-product-info">
-                                  <h4 className="sheet-product-title">{item.name}</h4>
-                                  <span className="sheet-product-code">{item.id}</span>
-                                  <div className="sheet-product-badges-row">
-                                    {isOutOfDelivery && (
-                                      <span className="sheet-badge-out-of-stock">
-                                        Not in Stock for PIN {deliveryPincode || ''}
-                                      </span>
-                                    )}
-                                    {isFreeDeliv ? (
-                                      <span className="sheet-badge-free-delivery">Free Delivery</span>
-                                    ) : (
-                                      <span className="sheet-badge-standard-delivery">Standard Delivery</span>
-                                    )}
-                                    <span className="sheet-badge-gst standard">
-                                      {gstRate === 5 ? '5% GST (Reduced)' : 'GST (Included)'}
-                                    </span>
+                              // Always reserve at least 1 unit in stock: maximum orderable is stockQty - 1
+                              const maxOrderable = Math.max(0, stockQty - 1);
+                              const isOutOfDelivery = !inStock || stockQty < 2 || maxOrderable < 1 || item.qty > maxOrderable;
+                              return (
+                                <div key={item.id} className={`sheet-product-row ${isOutOfDelivery ? 'out-of-delivery-row' : ''}`}>
+                                  <div className="sheet-product-img">
+                                    <img
+                                      src={item.image}
+                                      alt={item.name}
+                                      style={isOutOfDelivery ? { opacity: 0.6, filter: 'grayscale(25%)' } : {}}
+                                      onError={(e) => {
+                                        e.target.onerror = null;
+                                        e.target.src = 'https://image.atomy.com/IN/goods/D00101/org/085/260326000051085.jpg?w=480&h=480';
+                                      }}
+                                    />
                                   </div>
-                                  <div className="sheet-product-meta">
-                                    <span className="meta-qty">Qty: {item.qty}</span>
-                                    {item.pv > 0 && (
-                                      <span className="meta-pv">{(item.pv * item.qty).toLocaleString('en-IN')} PV</span>
-                                    )}
-                                  </div>
-
-                                  {/* Prominent Stock Alert for this item at destination PIN */}
-                                  {isOutOfDelivery && (
-                                    <div className="sheet-item-stock-alert">
-                                      <div className="stock-alert-text-row">
-                                        <AlertCircle size={14} className="stock-alert-icon" />
-                                        <span className="stock-alert-msg">
-                                          This item is not in stock for delivery to PIN {deliveryPincode || 'your area'}. Please select another address or remove the item.
+                                  <div className="sheet-product-info">
+                                    <h4 className="sheet-product-title">{item.name}</h4>
+                                    <span className="sheet-product-code">{item.id}</span>
+                                    <div className="sheet-product-badges-row">
+                                      {isOutOfDelivery && (
+                                        <span className="sheet-badge-out-of-stock">
+                                          Not in Stock for PIN {deliveryPincode || ''}
                                         </span>
+                                      )}
+                                      {isFreeDeliv ? (
+                                        <span className="sheet-badge-free-delivery">Free Delivery</span>
+                                      ) : (
+                                        <span className="sheet-badge-standard-delivery">Standard Delivery</span>
+                                      )}
+                                      <span className="sheet-badge-gst standard">
+                                        {gstRate === 5 ? '5% GST (Reduced)' : 'GST (Included)'}
+                                      </span>
+                                    </div>
+                                    <div className="sheet-product-meta">
+                                      <span className="meta-qty">Qty: {item.qty}</span>
+                                      {item.pv > 0 && (
+                                        <span className="meta-pv">{(item.pv * item.qty).toLocaleString('en-IN')} PV</span>
+                                      )}
+                                    </div>
+
+                                    {/* Prominent Stock Alert for this item at destination PIN */}
+                                    {isOutOfDelivery && (
+                                      <div className="sheet-item-stock-alert">
+                                        <div className="stock-alert-text-row">
+                                          <AlertCircle size={14} className="stock-alert-icon" />
+                                          <span className="stock-alert-msg">
+                                            This item is not in stock for delivery to PIN {deliveryPincode || 'your area'}. Please select another address or remove the item.
+                                          </span>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          className="sheet-item-alert-remove-btn"
+                                          onClick={() => onRemoveItem && onRemoveItem(item.id)}
+                                          title="Remove this item"
+                                        >
+                                          <Trash2 size={12} />
+                                          <span>Remove Item</span>
+                                        </button>
                                       </div>
+                                    )}
+
+                                    {!isOutOfDelivery && item.qty > maxOrderable && (
+                                      <div style={{ color: '#dc2626', fontSize: '11.5px', marginTop: '4px', fontWeight: 600 }}>
+                                        ⚠️ Maximum order limit is {maxOrderable} units (1 unit must remain in stock). Please decrease.
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {/* Quantity Stepper */}
+                                  <div className="sheet-product-stepper-cell">
+                                    <div className="sheet-qty-stepper">
                                       <button
                                         type="button"
-                                        className="sheet-item-alert-remove-btn"
-                                        onClick={() => onRemoveItem && onRemoveItem(item.id)}
-                                        title="Remove this item"
+                                        className="sheet-qty-btn minus"
+                                        disabled={item.qty <= 1}
+                                        style={item.qty <= 1 ? { opacity: 0.4, cursor: 'not-allowed' } : {}}
+                                        onClick={() => {
+                                          if (item.qty > 1 && onUpdateQty) {
+                                            onUpdateQty(item.id, item.qty - 1);
+                                          }
+                                        }}
+                                        title={item.qty <= 1 ? "Minimum quantity is 1" : "Decrease quantity"}
+                                        aria-label="Decrease quantity"
                                       >
-                                        <Trash2 size={12} />
-                                        <span>Remove Item</span>
+                                        <Minus size={13} />
+                                      </button>
+                                      <span className="sheet-qty-num" style={isOutOfDelivery ? { color: '#ef4444', textDecoration: 'line-through' } : {}}>{item.qty}</span>
+                                      <button
+                                        type="button"
+                                        className="sheet-qty-btn plus"
+                                        disabled={isOutOfDelivery || item.qty >= maxOrderable}
+                                        style={(isOutOfDelivery || item.qty >= maxOrderable) ? { opacity: 0.4, cursor: 'not-allowed' } : {}}
+                                        onClick={() => {
+                                          if (isOutOfDelivery) return;
+                                          if (item.qty >= maxOrderable) {
+                                            alert(`Cannot increase quantity. Maximum orderable limit is ${maxOrderable} units (1 unit must always remain in stock).`);
+                                            return;
+                                          }
+                                          if (onUpdateQty) onUpdateQty(item.id, item.qty + 1);
+                                        }}
+                                        title={isOutOfDelivery ? "Out of Stock (less than 2 in stock)" : (item.qty >= maxOrderable ? `Maximum order limit reached (${maxOrderable} units)` : "Increase quantity")}
+                                        aria-label="Increase quantity"
+                                      >
+                                        <Plus size={13} />
                                       </button>
                                     </div>
-                                  )}
+                                  </div>
 
-                                  {!isOutOfDelivery && item.qty > maxOrderable && (
-                                    <div style={{ color: '#dc2626', fontSize: '11.5px', marginTop: '4px', fontWeight: 600 }}>
-                                      ⚠️ Maximum order limit is {maxOrderable} units (1 unit must remain in stock). Please decrease.
-                                    </div>
-                                  )}
-                                </div>
+                                  {/* Delete Icon Button (Red Trash2) in Top Right Corner of Box */}
+                                  <button
+                                    type="button"
+                                    className="sheet-remove-corner-btn"
+                                    onClick={() => {
+                                      if (onRemoveItem) onRemoveItem(item.id);
+                                    }}
+                                    title="Remove product from order"
+                                    aria-label="Remove product"
+                                    style={{ color: '#dc2626' }}
+                                  >
+                                    <Trash2 size={17} color="#dc2626" />
+                                  </button>
 
-                                {/* Quantity Stepper */}
-                                <div className="sheet-product-stepper-cell">
-                                  <div className="sheet-qty-stepper">
-                                    <button
-                                      type="button"
-                                      className="sheet-qty-btn minus"
-                                      onClick={() => {
-                                        if (item.qty > 1) {
-                                          if (onUpdateQty) onUpdateQty(item.id, item.qty - 1);
-                                        } else {
-                                          if (onRemoveItem) onRemoveItem(item.id);
-                                        }
-                                      }}
-                                      title={item.qty === 1 ? "Remove item" : "Decrease quantity"}
-                                      aria-label="Decrease quantity"
-                                    >
-                                      <Minus size={13} />
-                                    </button>
-                                    <span className="sheet-qty-num" style={isOutOfDelivery ? { color: '#ef4444', textDecoration: 'line-through' } : {}}>{item.qty}</span>
-                                    <button
-                                      type="button"
-                                      className="sheet-qty-btn plus"
-                                      disabled={isOutOfDelivery || item.qty >= maxOrderable}
-                                      style={(isOutOfDelivery || item.qty >= maxOrderable) ? { opacity: 0.4, cursor: 'not-allowed' } : {}}
-                                      onClick={() => {
-                                        if (isOutOfDelivery) return;
-                                        if (item.qty >= maxOrderable) {
-                                          alert(`Cannot increase quantity. Maximum orderable limit is ${maxOrderable} units (1 unit must always remain in stock).`);
-                                          return;
-                                        }
-                                        if (onUpdateQty) onUpdateQty(item.id, item.qty + 1);
-                                      }}
-                                      title={isOutOfDelivery ? "Out of Stock (less than 2 in stock)" : (item.qty >= maxOrderable ? `Maximum order limit reached (${maxOrderable} units)` : "Increase quantity")}
-                                      aria-label="Increase quantity"
-                                    >
-                                      <Plus size={13} />
-                                    </button>
+                                  <div className="sheet-product-pricing">
+                                    <span className="sheet-item-price">
+                                      ₹ {(item.price * item.qty).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                                    </span>
+                                    {item.qty > 1 && (
+                                      <span className="sheet-unit-price">
+                                        (₹ {item.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })} each)
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
-
-                                {/* X Mark Button in Top Right Corner of Box */}
-                                <button
-                                  type="button"
-                                  className="sheet-remove-corner-btn"
-                                  onClick={() => {
-                                    if (onRemoveItem) onRemoveItem(item.id);
-                                  }}
-                                  title="Remove product from order"
-                                  aria-label="Remove product"
-                                >
-                                  <X size={20} />
-                                </button>
-
-                                <div className="sheet-product-pricing">
-                                  <span className="sheet-item-price">
-                                    ₹ {(item.price * item.qty).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                                  </span>
-                                  {item.qty > 1 && (
-                                    <span className="sheet-unit-price">
-                                      (₹ {item.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })} each)
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1545,7 +1546,7 @@ export default function OrderSheetPage({
                             </span>
                           </div>
                           <p className="fulfillment-card-desc">
-                            {isNoHubAvailable 
+                            {isNoHubAvailable
                               ? `Doorstep delivery is unavailable because no regional logistics hub serves PIN ${currentSelectedAddress?.pincode || deliveryPincode || ''}.`
                               : `Direct parcel dispatch to your shipping address via ${hubDetails?.defaultCourierPartner || 'Blue Dart Express'}.`}
                           </p>
@@ -1553,8 +1554,8 @@ export default function OrderSheetPage({
                         <div className={`fulfillment-card-footer ${isNoHubAvailable ? 'accent-error' : isFreeDeliveryEligible ? 'accent-green' : 'accent-warning'}`}>
                           {isNoHubAvailable
                             ? '✗ Delivery unavailable for this PIN'
-                            : isFreeDeliveryEligible 
-                              ? '✓ Free Delivery eligible (Order above ₹ 4,500.00)' 
+                            : isFreeDeliveryEligible
+                              ? '✓ Free Delivery eligible (Order above ₹ 4,500.00)'
                               : `• Orders below ₹4,500 incur standard ₹150 delivery fee (Add ₹ ${(4500 - subtotal).toLocaleString('en-IN', { minimumFractionDigits: 2 })} for FREE)`}
                         </div>
                       </div>
@@ -1835,7 +1836,7 @@ export default function OrderSheetPage({
                           const isSelected = addr.id === selectedAddressId;
 
                           return (
-                            <div 
+                            <div
                               key={addr.id}
                               className={`address-card ${isSelected ? 'selected' : ''}`}
                               onClick={() => setSelectedAddressId(addr.id)}
@@ -1943,9 +1944,9 @@ export default function OrderSheetPage({
                 <div className="payment-summary-card">
                   <h3 className="summary-title">Payment Summary</h3>
 
-                    <div className="summary-breakdown">
+                  <div className="summary-breakdown">
                     {/* Product Total with corner toggle arrow to show Base Price & GST breakdown */}
-                    <div 
+                    <div
                       className="summary-line product-total-summary-row"
                       onClick={() => setIsTaxBreakdownOpen(!isTaxBreakdownOpen)}
                       style={{ cursor: 'pointer', userSelect: 'none' }}
@@ -2007,11 +2008,11 @@ export default function OrderSheetPage({
                       <div className="free-shipping-note">
                         <CheckCircle2 size={13} color="#10b981" />
                         <span>
-                          {subtotal >= 4500 
-                            ? 'Free Delivery Applied (Order above ₹ 4,500.00)' 
-                            : hasFreeDeliveryProduct 
-                            ? 'Free Delivery Applied (Eligible Item in Order)' 
-                            : 'Free Delivery Applied'}
+                          {subtotal >= 4500
+                            ? 'Free Delivery Applied (Order above ₹ 4,500.00)'
+                            : hasFreeDeliveryProduct
+                              ? 'Free Delivery Applied (Eligible Item in Order)'
+                              : 'Free Delivery Applied'}
                         </span>
                       </div>
                     ) : (
@@ -2052,7 +2053,7 @@ export default function OrderSheetPage({
                     <div className="summary-coupon-widget">
                       {!appliedCoupon ? (
                         <>
-                          <div 
+                          <div
                             className="coupon-widget-toggle"
                             onClick={() => setIsCouponListOpen(!isCouponListOpen)}
                             title="Click to view available coupons saved by store admin"
@@ -2068,8 +2069,8 @@ export default function OrderSheetPage({
                             )}
                           </div>
 
-                          <form 
-                            onSubmit={(e) => { e.preventDefault(); handleApplyCouponCode(); }} 
+                          <form
+                            onSubmit={(e) => { e.preventDefault(); handleApplyCouponCode(); }}
                             className="coupon-input-form"
                           >
                             <input
@@ -2079,9 +2080,9 @@ export default function OrderSheetPage({
                               onChange={(e) => setCouponCodeInput(e.target.value)}
                               className="coupon-text-input"
                             />
-                            <button 
-                              type="submit" 
-                              className="coupon-submit-btn" 
+                            <button
+                              type="submit"
+                              className="coupon-submit-btn"
                               disabled={isApplyingCoupon || !couponCodeInput.trim()}
                             >
                               {isApplyingCoupon ? '...' : 'Apply'}
@@ -2159,10 +2160,10 @@ export default function OrderSheetPage({
                               </div>
                             </div>
                           </div>
-                          <button 
-                            type="button" 
-                            className="coupon-remove-btn" 
-                            onClick={handleRemoveCoupon} 
+                          <button
+                            type="button"
+                            className="coupon-remove-btn"
+                            onClick={handleRemoveCoupon}
                             title="Remove coupon"
                           >
                             Remove
@@ -2257,7 +2258,7 @@ export default function OrderSheetPage({
                         <span className="tag-label">{prod.tags?.[0] || prod.tag || 'Popular'}</span>
                       </div>
 
-                      <div 
+                      <div
                         className="bestseller-img-wrap"
                         onClick={() => onProductClick && onProductClick(prod)}
                         title="Click to view product"
@@ -2271,7 +2272,7 @@ export default function OrderSheetPage({
                       </div>
 
                       <div className="bestseller-card-info">
-                        <h4 
+                        <h4
                           className="bestseller-card-name"
                           onClick={() => onProductClick && onProductClick(prod)}
                         >
@@ -2543,8 +2544,8 @@ export default function OrderSheetPage({
 
                     {/* Security Notice */}
                     <p className="pg-qr-notice">
-                      {qrTimer <= 0 
-                        ? 'This payment session has timed out. Any in-progress transaction has been cancelled.' 
+                      {qrTimer <= 0
+                        ? 'This payment session has timed out. Any in-progress transaction has been cancelled.'
                         : 'Do not hit back or close this screen until the transaction is complete'}
                     </p>
 
@@ -3137,9 +3138,9 @@ export default function OrderSheetPage({
                     <h4>Purchased Items ({placedOrderDetails.items.length})</h4>
                     {placedOrderDetails.items.map((it, idx) => (
                       <div key={idx} className="confirmed-item-row">
-                        <img 
-                          src={it.image} 
-                          alt={it.name} 
+                        <img
+                          src={it.image}
+                          alt={it.name}
                           onError={(e) => {
                             e.target.onerror = null;
                             e.target.src = 'https://image.atomy.com/IN/goods/D00101/org/085/260326000051085.jpg?w=480&h=480';
@@ -3198,11 +3199,11 @@ export default function OrderSheetPage({
           Add / Edit Delivery Address Modal Dialog (Matching Quick Order)
           ========================================================================= */}
       {isAddressModalOpen && (
-        <div 
+        <div
           className="address-editor-modal-backdrop"
           onClick={() => setIsAddressModalOpen(false)}
         >
-          <div 
+          <div
             className="address-editor-modal-dialog"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
