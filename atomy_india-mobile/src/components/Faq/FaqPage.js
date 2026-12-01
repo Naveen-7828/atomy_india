@@ -14,7 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const phoenixLogo = require('../../../assets/logo.png');
 
 const FAQ_DATA = [
   {
@@ -236,7 +236,7 @@ export default function FaqPage({
                   <Ionicons
                     name={isExpanded ? 'chevron-up' : 'chevron-down'}
                     size={20}
-                    color={isExpanded ? '#00A3E0' : '#64748B'}
+                    color={isExpanded ? '#08267E' : '#64748B'}
                   />
                 </TouchableOpacity>
 
@@ -258,7 +258,7 @@ export default function FaqPage({
         {/* 5. STILL HAVE QUESTIONS BANNER */}
         <View style={styles.contactSupportCard}>
           <View style={styles.supportCardIcon}>
-            <Ionicons name="headset" size={24} color="#00A3E0" />
+            <Ionicons name="headset" size={24} color="#08267E" />
           </View>
           <Text style={styles.supportCardTitle}>Still need assistance?</Text>
           <Text style={styles.supportCardSub}>
@@ -280,7 +280,7 @@ export default function FaqPage({
               onPress={onNavigateAboutUs}
               activeOpacity={0.8}
             >
-              <Ionicons name="mail-outline" size={16} color="#00A3E0" />
+              <Ionicons name="mail-outline" size={16} color="#08267E" />
               <Text style={styles.supportTicketBtnText}>1:1 Support</Text>
             </TouchableOpacity>
           </View>
@@ -404,8 +404,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   categoryChipActive: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#00A3E0',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   categoryChipText: {
     fontSize: 13,
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   categoryChipTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   scrollList: {
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   faqCardExpanded: {
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     backgroundColor: '#FFFFFF',
   },
   faqHeader: {
@@ -452,12 +452,12 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   qBadgeText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 13,
     fontWeight: '800',
   },
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   faqQuestionActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   faqBody: {
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 10,
     borderRadius: 8,
     gap: 6,
@@ -562,15 +562,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingVertical: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     gap: 6,
   },
   supportTicketBtnText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 13,
     fontWeight: '700',
   },

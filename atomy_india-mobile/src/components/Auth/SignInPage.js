@@ -353,7 +353,7 @@ export default function SignInPage({
           {/* Gated Access Notice (e.g. from Cart, Favorites, Quick Order) */}
           {noticeMessage && (
             <View style={styles.gateNoticeBanner}>
-              <Ionicons name="lock-closed" size={16} color="#0284C7" style={{ marginRight: 8 }} />
+              <Ionicons name="lock-closed" size={16} color="#08267E" style={{ marginRight: 8 }} />
               <Text style={styles.gateNoticeText}>{noticeMessage}</Text>
             </View>
           )}
@@ -622,7 +622,7 @@ export default function SignInPage({
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
               <View style={styles.modalTitleWrap}>
-                <Ionicons name="key-outline" size={20} color="#00A3E0" />
+                <Ionicons name="key-outline" size={20} color="#08267E" />
                 <Text style={styles.modalHeaderTitle}>Reset Password</Text>
               </View>
               <TouchableOpacity
@@ -786,7 +786,7 @@ const styles = StyleSheet.create({
   topBarTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
     letterSpacing: 1.5,
   },
   scrollView: {
@@ -838,9 +838,9 @@ const styles = StyleSheet.create({
   gateNoticeBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderRadius: 6,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -849,7 +849,7 @@ const styles = StyleSheet.create({
   gateNoticeText: {
     flex: 1,
     fontSize: 13,
-    color: '#0369A1',
+    color: '#08267E',
     fontWeight: '600',
   },
   errorBanner: {
@@ -938,12 +938,12 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     height: 46,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 6,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOpacity: 0.18,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 4,
@@ -974,7 +974,7 @@ const styles = StyleSheet.create({
   forgotPasswordLink: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   modalBackdrop: {
     flex: 1,
@@ -1052,7 +1052,7 @@ const styles = StyleSheet.create({
   },
   modalSubmitBtn: {
     height: 46,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1088,8 +1088,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   checkboxCircleActive: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#00A3E0',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   rememberText: {
     fontSize: 13,
@@ -1108,7 +1108,7 @@ const styles = StyleSheet.create({
   switchLink: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   dividerRow: {
     flexDirection: 'row',

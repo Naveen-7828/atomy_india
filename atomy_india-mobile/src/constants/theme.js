@@ -1,10 +1,10 @@
 export const COLORS = {
-  primary: '#00A3E0',       // Atomy Cyan
-  primaryDark: '#0085B8',
-  navy: '#072044',          // Atomy Deep Navy
+  primary: '#08267E',       // Atomy Deep Royal Navy
+  primaryDark: '#0C359E',
+  navy: '#08267E',          // Atomy Deep Navy
   navyDark: '#04132B',
   accent: '#FF6B00',        // Highlights / Promo badge
-  pvBlue: '#0284C7',        // PV badges
+  pvBlue: '#08267E',        // PV badges
   
   // Backgrounds
   background: '#F8FAFC',

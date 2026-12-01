@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const phoenixLogo = require('../../../assets/logo.png');
 
 const TOP_5_FAQS = [
   {
@@ -360,7 +360,7 @@ export default function AboutUsPage({
               activeOpacity={0.8}
             >
               <View style={[styles.serviceIconWrap, { backgroundColor: '#EFF6FF' }]}>
-                <Ionicons name="ribbon-outline" size={24} color="#0284C7" />
+                <Ionicons name="ribbon-outline" size={24} color="#08267E" />
               </View>
               <Text style={styles.serviceCardLabel}>Compensation{'\n'}Plan</Text>
             </TouchableOpacity>
@@ -615,7 +615,7 @@ export default function AboutUsPage({
 
                     {/* Pillar 2 */}
                     <View style={[styles.foundationPillarCard, { marginTop: 12 }]}>
-                      <View style={[styles.pillarBadge, { backgroundColor: '#0284C7' }]}>
+                      <View style={[styles.pillarBadge, { backgroundColor: '#08267E' }]}>
                         <Text style={styles.pillarBadgeText}>SPEED</Text>
                       </View>
                       <View style={styles.pillarDetailCol}>
@@ -758,7 +758,7 @@ export default function AboutUsPage({
             activeOpacity={0.8}
           >
             <View style={styles.counselCardHeader}>
-              <Ionicons name="call" size={18} color="#00A3E0" />
+              <Ionicons name="call" size={18} color="#08267E" />
               <Text style={styles.counselCardLabel}>Customer Support</Text>
             </View>
             <Text style={styles.counselPhoneBig}>+91-124-695-9000</Text>
@@ -784,10 +784,10 @@ export default function AboutUsPage({
             activeOpacity={0.8}
           >
             <View style={styles.counselCardHeader}>
-              <Ionicons name="mail" size={18} color="#00A3E0" />
+              <Ionicons name="mail" size={18} color="#08267E" />
               <Text style={styles.counselCardLabel}>E-Mail</Text>
             </View>
-            <Text style={[styles.counselPhoneBig, { color: '#00A3E0' }]}>
+            <Text style={[styles.counselPhoneBig, { color: '#08267E' }]}>
               atomy_in@atomypark.com
             </Text>
             <Text style={styles.counselScheduleSub}>* Please contact us for more information.</Text>
@@ -796,7 +796,7 @@ export default function AboutUsPage({
           {/* 4. 1:1 Inquiry */}
           <View style={[styles.counselCard, styles.counselInquiryCard]}>
             <View style={styles.counselCardHeader}>
-              <Ionicons name="chatbubbles" size={18} color="#00A3E0" />
+              <Ionicons name="chatbubbles" size={18} color="#08267E" />
               <Text style={styles.counselCardLabel}>1:1 Inquiry</Text>
             </View>
             <Text style={styles.inquiryDescText}>
@@ -828,7 +828,7 @@ export default function AboutUsPage({
           <View style={styles.modalContentCard}>
             <View style={styles.modalHeaderRow}>
               <View style={styles.modalTitleWrap}>
-                <Ionicons name="chatbubble-ellipses" size={20} color="#00A3E0" />
+                <Ionicons name="chatbubble-ellipses" size={20} color="#08267E" />
                 <Text style={styles.modalTitleText}>1:1 Customer Inquiry</Text>
               </View>
               <TouchableOpacity
@@ -912,7 +912,7 @@ const styles = StyleSheet.create({
   },
   topNavBar: {
     height: 56,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1036,7 +1036,7 @@ const styles = StyleSheet.create({
   },
   welcomeBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 12,
@@ -1044,7 +1044,7 @@ const styles = StyleSheet.create({
   welcomeBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   faqSearchBox: {
     backgroundColor: '#F8FAFC',
@@ -1055,7 +1055,7 @@ const styles = StyleSheet.create({
   },
   faqTagBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1092,7 +1092,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   searchSubmitBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 6,
     padding: 8,
     marginLeft: 6,
@@ -1130,7 +1130,7 @@ const styles = StyleSheet.create({
   boardMoreText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   boardList: {
     gap: 8,
@@ -1189,7 +1189,7 @@ const styles = StyleSheet.create({
   noticeTagText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   noticeTitleText: {
     flex: 1,
@@ -1249,7 +1249,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   primaryTabBtnActive: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   primaryTabText: {
     fontSize: 13,
@@ -1299,17 +1299,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   masstigeHighlightCard: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     padding: 12,
     marginBottom: 12,
   },
   masstigeLeadMain: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#0369A1',
+    color: '#08267E',
     lineHeight: 17,
     marginBottom: 8,
   },
@@ -1325,7 +1325,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   spBlue: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
   },
   panelParagraph: {
@@ -1342,7 +1342,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     borderRadius: 8,
     borderLeftWidth: 4,
-    borderLeftColor: '#00A3E0',
+    borderLeftColor: '#08267E',
     padding: 12,
     marginVertical: 10,
   },
@@ -1368,7 +1368,7 @@ const styles = StyleSheet.create({
   },
   spBold: {
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   foundationPillarCard: {
     backgroundColor: '#F8FAFC',
@@ -1399,10 +1399,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   mottoBanner: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     padding: 14,
     alignItems: 'center',
     marginBottom: 14,
@@ -1422,7 +1422,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   mottoPillarBadge: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 4,
@@ -1456,7 +1456,7 @@ const styles = StyleSheet.create({
   leaderTitleHeader: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
     marginBottom: 8,
   },
   leaderDetailBody: {},
@@ -1478,8 +1478,8 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   counselInquiryCard: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#C7D2FE',
   },
   counselCardHeader: {
     flexDirection: 'row',
@@ -1514,7 +1514,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 8,
     paddingVertical: 10,
   },
@@ -1597,7 +1597,7 @@ const styles = StyleSheet.create({
   },
   modalSubmitBtn: {
     flex: 2,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 8,
     paddingVertical: 10,
     alignItems: 'center',

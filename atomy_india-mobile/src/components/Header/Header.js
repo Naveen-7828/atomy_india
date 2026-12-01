@@ -16,8 +16,8 @@ import { SUB_NAV_LINKS } from '../../data/mockData';
 import DeliveryLocationBar from './DeliveryLocationBar';
 
 // Authentic logos
-const ficLogo = require('../../../assets/fic-symbol.png');
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const ficLogo = require('../../../assets/logo.png');
+const phoenixLogo = require('../../../assets/logo.png');
 
 const SUB_NAV_ICONS = {
   home: 'home-outline',
@@ -329,6 +329,8 @@ const styles = StyleSheet.create({
   ficLogoImg: {
     width: 38,
     height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
     resizeMode: 'contain',
   },
   ficBrandCol: {
@@ -420,7 +422,7 @@ const styles = StyleSheet.create({
   phoenixSub: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#E0F2FE',
+    color: '#EEF2FF',
     lineHeight: 12,
   },
   rightActions: {
@@ -508,7 +510,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   subNavItemTextActive: {
-    color: COLORS.primary, // #00A3E0 Cyan Blue
+    color: COLORS.primary, // #08267E Cyan Blue
     fontWeight: '900',
   },
   subBarDropdownBtn: {
@@ -530,7 +532,7 @@ const styles = StyleSheet.create({
   },
   subBarDropdownBtnActive: {
     borderColor: COLORS.primary,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
   },
   subBarRecentBtn: {
     flexDirection: 'row',
@@ -556,7 +558,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   subBarRecentBadge: {
-    backgroundColor: '#00A3E0', // Cyan highlight
+    backgroundColor: '#08267E', // Cyan highlight
     minWidth: 15,
     height: 15,
     borderRadius: 7.5,
@@ -626,7 +628,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F8FAFC',
   },
   navMenuItemBtnActive: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
   },
   navMenuIconCircle: {
     width: 28,
@@ -637,7 +639,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   navMenuIconCircleActive: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
   },
   navMenuItemText: {
     flex: 1,

@@ -36,20 +36,14 @@ const getLocalApiBase = () => {
 
 export const LOCAL_API_BASE = getLocalApiBase();
 
-// Default API Base: Prioritizes responsive local backend, falls back to cloud
-export const API_BASE = LOCAL_API_BASE || CLOUD_API_BASE;
+// Default API Base: Use Live Cloud Render Server
+export const API_BASE = CLOUD_API_BASE;
 
 /**
- * Returns candidate API endpoints.
- * In local web browser (localhost:8081), only queries local backend (localhost:8085)
- * to avoid CORS policy blocks and 503 errors from dormant cloud render instances.
+ * Returns candidate API endpoints (Live Cloud Render Server).
  */
 export const getCandidateBases = () => {
-  const isLocalWeb =
-    Platform.OS === 'web' &&
-    typeof window !== 'undefined' &&
-    Boolean(window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
-  return isLocalWeb ? [LOCAL_API_BASE] : [LOCAL_API_BASE, CLOUD_API_BASE];
+  return [CLOUD_API_BASE];
 };
 
 /**
@@ -295,7 +289,17 @@ export async function checkPincodeInventory(pincode) {
  * Fetch real-time Hub & Sub-Admin / Distributor Contact Details (including Co-Manager delegation)
  */
 export async function fetchHubDetails(pincode) {
-  const pin = String(pincode || '').trim() || '635001';
+  const pin = String(pincode || '').trim();
+  if (!/^\d{6}$/.test(pin)) {
+    return {
+      found: false,
+      isDeliverable: false,
+      pincode: pin,
+      hubName: null,
+      hubAddress: null,
+      contactPerson: null,
+    };
+  }
   const candidateUrls = getCandidateBases().map((base) => `${base}/pincodes/hub-details?pincode=${encodeURIComponent(pin)}`);
 
   for (const url of candidateUrls) {
@@ -422,21 +426,12 @@ export async function fetchHubDetails(pincode) {
   }
 
   return {
-    found: true,
-    distributorId: `DIST-${pin}`,
-    hubName: 'Atomy Regional Logistics Hub',
-    hubAddress: `Designated Regional Logistics Centre, Sector Hub - ${pin}`,
-    contactPerson: 'Selva Kumar (Hub Manager)',
-    phone: '+91 95388 53454',
-    email: 'support.india@atomy.com',
+    found: false,
+    isDeliverable: false,
     pincode: pin,
-    city: 'Regional District',
-    state: 'India',
-    operatingHours: 'Mon – Sat: 9:30 AM – 7:30 PM',
-    pickupInstructions: 'Present your Order ID or invoice at the counter to collect your parcel.',
-    isSubstituteActive: false,
-    coManagerName: 'Hub Co-Manager (Standby)',
-    coManagerPhone: '+91 98401 23456',
+    hubName: null,
+    hubAddress: null,
+    contactPerson: null,
   };
 }
 
@@ -839,7 +834,7 @@ export const DEFAULT_POPUP_ADS = [
     pv: 4000,
     image: 'new_arrival_adelica',
     badge: 'NEW LAUNCH',
-    badgeColor: '#00A3E0',
+    badgeColor: '#08267E',
     link: '/product/D00620',
     actionText: 'Order Now (₹700)',
     isActive: true,

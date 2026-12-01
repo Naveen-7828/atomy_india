@@ -286,7 +286,7 @@ export default function CartPage({
                 <Ionicons
                   name={isFreeDeliveryEligible ? 'checkmark-circle' : 'information-circle'}
                   size={16}
-                  color={isFreeDeliveryEligible ? '#059669' : '#0284C7'}
+                  color={isFreeDeliveryEligible ? '#059669' : '#08267E'}
                 />
                 <Text
                   style={[
@@ -722,9 +722,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderRadius: 12,
     padding: 14,
     marginBottom: 20,
@@ -736,16 +736,16 @@ const styles = StyleSheet.create({
   guestBenefitTitle: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#0369A1',
+    color: '#08267E',
     marginBottom: 2,
   },
   guestBenefitSubtitle: {
     fontSize: 11.5,
-    color: '#0284C7',
+    color: '#08267E',
     lineHeight: 15,
   },
   guestBenefitBtn: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#08267E',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
@@ -1008,7 +1008,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1023,7 +1023,7 @@ const styles = StyleSheet.create({
   pvBadgeValue: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#0369A1',
+    color: '#08267E',
   },
   itemPriceQtyRow: {
     flexDirection: 'row',
@@ -1311,7 +1311,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
     borderRadius: 4,
     paddingVertical: 4,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
   },
   recAddBtnText: {
     fontSize: 11,

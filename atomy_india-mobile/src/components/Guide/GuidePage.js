@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   breadActive: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   emptyCard: {
     backgroundColor: '#FFFFFF',

@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { ATOMY_CENTRES, ATOMY_STATES } from '../../data/centresData';
 
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const phoenixLogo = require('../../../assets/logo.png');
 
 export default function FindCentrePage({
   onNavigateHome,
@@ -112,7 +112,7 @@ export default function FindCentrePage({
       {/* Corporate Support & Headquarters Info (Matching Website Contact Centre) */}
       <View style={styles.corporateHqCard}>
         <View style={styles.hqHeaderRow}>
-          <Ionicons name="business" size={16} color="#00A3E0" />
+          <Ionicons name="business" size={16} color="#08267E" />
           <Text style={styles.hqTitle}>Atomy Enterprise India Headquarters</Text>
         </View>
         <Text style={styles.hqAddressText}>
@@ -124,7 +124,7 @@ export default function FindCentrePage({
             onPress={() => Linking.openURL('tel:18001035555')}
             activeOpacity={0.8}
           >
-            <Ionicons name="call" size={13} color="#00A3E0" />
+            <Ionicons name="call" size={13} color="#08267E" />
             <Text style={styles.hqCallBtnText}>Toll-Free: 1800-103-5555</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -132,7 +132,7 @@ export default function FindCentrePage({
             onPress={() => Linking.openURL('mailto:atomy_in@atomypark.com')}
             activeOpacity={0.8}
           >
-            <Ionicons name="mail" size={13} color="#00A3E0" />
+            <Ionicons name="mail" size={13} color="#08267E" />
             <Text style={styles.hqCallBtnText}>atomy_in@atomypark.com</Text>
           </TouchableOpacity>
         </View>
@@ -143,9 +143,9 @@ export default function FindCentrePage({
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: '#F0F9FF',
+              backgroundColor: '#EEF2FF',
               borderWidth: 1,
-              borderColor: '#BAE6FD',
+              borderColor: '#C7D2FE',
               borderRadius: 8,
               paddingVertical: 8,
               paddingHorizontal: 10,
@@ -155,16 +155,16 @@ export default function FindCentrePage({
             activeOpacity={0.8}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="chatbubbles" size={15} color="#00A3E0" />
-              <Text style={{ fontSize: 11, fontWeight: '700', color: '#0369A1' }}>
+              <Ionicons name="chatbubbles" size={15} color="#08267E" />
+              <Text style={{ fontSize: 11, fontWeight: '700', color: '#08267E' }}>
                 Need 1:1 Ticket or Order Assistance?
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: '#00A3E0' }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: '#08267E' }}>
                 Open Support Desk
               </Text>
-              <Ionicons name="chevron-forward" size={13} color="#00A3E0" />
+              <Ionicons name="chevron-forward" size={13} color="#08267E" />
             </View>
           </TouchableOpacity>
         )}
@@ -179,7 +179,7 @@ export default function FindCentrePage({
         <View style={styles.mapSectionWrapper}>
           <View style={styles.mapSectionHeader}>
             <View style={styles.mapHeaderLeft}>
-              <Ionicons name="map" size={18} color="#00A3E0" />
+              <Ionicons name="map" size={18} color="#08267E" />
               <Text style={styles.mapSectionTitle}>Interactive Centre Map</Text>
             </View>
             {selectedMapCentre && (
@@ -205,7 +205,7 @@ export default function FindCentrePage({
             ) : (
               <>
                 <View style={styles.compassIndicator}>
-                  <Ionicons name="compass-outline" size={18} color="#0284C7" />
+                  <Ionicons name="compass-outline" size={18} color="#08267E" />
                   <Text style={styles.compassText}>N</Text>
                 </View>
                 <Text style={styles.mapRegionWatermark}>INDIA</Text>
@@ -231,7 +231,7 @@ export default function FindCentrePage({
                         <Ionicons
                           name="location"
                           size={isSelected ? 18 : 12}
-                          color={isSelected ? '#00A3E0' : '#E11D48'}
+                          color={isSelected ? '#08267E' : '#E11D48'}
                         />
                       </View>
                     </TouchableOpacity>
@@ -246,7 +246,7 @@ export default function FindCentrePage({
             <View style={styles.selectedMapCentreCard}>
               <View style={styles.selectedMapHeaderRow}>
                 <View style={styles.selectedMapIconWrap}>
-                  <Ionicons name="business" size={16} color="#00A3E0" />
+                  <Ionicons name="business" size={16} color="#08267E" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.selectedMapName} numberOfLines={1}>
@@ -282,7 +282,7 @@ export default function FindCentrePage({
                   onPress={() => handleCall(selectedMapCentre.phone)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="call" size={14} color="#00A3E0" />
+                  <Ionicons name="call" size={14} color="#08267E" />
                   <Text style={styles.mapActionCallBtnText}>Call</Text>
                 </TouchableOpacity>
 
@@ -381,7 +381,7 @@ export default function FindCentrePage({
               <View key={centre.id} style={styles.centreCard}>
               <View style={styles.cardHeaderRow}>
                 <View style={styles.centreIconBadge}>
-                  <Ionicons name="business" size={18} color="#00A3E0" />
+                  <Ionicons name="business" size={18} color="#08267E" />
                 </View>
                 <View style={styles.cardHeaderTitleCol}>
                   <Text style={styles.centreName}>{centre.name}</Text>
@@ -444,7 +444,7 @@ export default function FindCentrePage({
                   }}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="navigate-circle-outline" size={16} color="#00A3E0" />
+                  <Ionicons name="navigate-circle-outline" size={16} color="#08267E" />
                   <Text style={styles.directionsButtonText}>Directions</Text>
                 </TouchableOpacity>
               </View>
@@ -570,8 +570,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   stateChipActive: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#00A3E0',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   stateChipText: {
     fontSize: 13,
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   stateChipTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   resultsCountBar: {
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
   },
   countBold: {
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   scrollList: {
     flex: 1,
@@ -624,7 +624,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 8,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -646,8 +646,8 @@ const styles = StyleSheet.create({
   cityTag: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00A3E0',
-    backgroundColor: '#E0F2FE',
+    color: '#08267E',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 4,
@@ -708,7 +708,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 9,
     borderRadius: 8,
     gap: 6,
@@ -754,7 +754,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   resetFilterBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 18,
     paddingVertical: 9,
     borderRadius: 8,
@@ -798,13 +798,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   hqCallBtnText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -830,8 +830,8 @@ const styles = StyleSheet.create({
     borderColor: '#CBD5E1',
   },
   viewModeBtnActive: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#0284C7',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   viewModeBtnText: {
     fontSize: 11.5,
@@ -882,7 +882,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
@@ -894,11 +894,11 @@ const styles = StyleSheet.create({
   },
   mapCanvas: {
     height: 240,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     position: 'relative',
     overflow: 'hidden',
     borderBottomWidth: 1,
-    borderBottomColor: '#BAE6FD',
+    borderBottomColor: '#C7D2FE',
   },
   compassIndicator: {
     position: 'absolute',
@@ -913,7 +913,7 @@ const styles = StyleSheet.create({
   compassText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#08267E',
   },
   mapRegionWatermark: {
     position: 'absolute',
@@ -921,7 +921,7 @@ const styles = StyleSheet.create({
     left: '32%',
     fontSize: 34,
     fontWeight: '900',
-    color: 'rgba(2, 132, 199, 0.12)',
+    color: 'rgba(8, 38, 126, 0.12)',
     letterSpacing: 4,
   },
   mapPinHelpText: {
@@ -929,7 +929,7 @@ const styles = StyleSheet.create({
     bottom: 6,
     left: 10,
     fontSize: 10,
-    color: '#0369A1',
+    color: '#08267E',
     fontWeight: '600',
     backgroundColor: 'rgba(255, 255, 255, 0.75)',
     paddingHorizontal: 6,
@@ -967,7 +967,7 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: 14,
     backgroundColor: '#EFF6FF',
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
     borderWidth: 2,
   },
   selectedMapCentreCard: {
@@ -984,7 +984,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1024,7 +1024,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 6,
@@ -1046,7 +1046,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   mapActionCallBtnText: {
-    color: '#0284C7',
+    color: '#08267E',
     fontSize: 11.5,
     fontWeight: '700',
   },
@@ -1070,15 +1070,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
   },
   directionsButtonText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 12,
     fontWeight: '700',
   },

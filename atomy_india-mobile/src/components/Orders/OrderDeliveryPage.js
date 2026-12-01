@@ -19,7 +19,7 @@ import { addNotification } from '../../services/notificationService';
 import { submitProductReviewApi, fetchOrderReviewsApi } from '../../services/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const phoenixLogo = require('../../../assets/logo.png');
 
 // 1. Vector SVG Model: Envelope Mover
 function EnvelopeModel({ size = 1 }) {
@@ -27,9 +27,9 @@ function EnvelopeModel({ size = 1 }) {
     <View style={styles.svgWrap}>
       <Svg width={36 * size} height={26 * size} viewBox="0 0 34 24" fill="none">
         <Line x1="1" y1="8" x2="6" y2="8" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" opacity={0.8} />
-        <Line x1="0" y1="12" x2="5" y2="12" stroke="#00A3E0" strokeWidth="2" strokeLinecap="round" />
+        <Line x1="0" y1="12" x2="5" y2="12" stroke="#08267E" strokeWidth="2" strokeLinecap="round" />
         <Line x1="2" y1="16" x2="6" y2="16" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" opacity={0.8} />
-        <Rect x="7" y="3" width="25" height="18" rx="3" fill="#00A3E0" stroke="#0284c7" strokeWidth="1.2" />
+        <Rect x="7" y="3" width="25" height="18" rx="3" fill="#08267E" stroke="#08267E" strokeWidth="1.2" />
         <Path d="M8 5L19.5 14L31 5" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         <Circle cx="19.5" cy="14" r="2.2" fill="#fef08a" />
       </Svg>
@@ -60,11 +60,11 @@ function BlueDartTruckModel({ size = 1 }) {
       <Svg width={60 * size} height={34 * size} viewBox="0 0 56 32" fill="none">
         <Circle cx="2" cy="19" r="1.5" fill="#94a3b8" opacity={0.6} />
         <Circle cx="0.5" cy="17.5" r="1" fill="#cbd5e1" opacity={0.4} />
-        <Rect x="4" y="5" width="32" height="17" rx="2" fill="#00A3E0" stroke="#0284c7" strokeWidth="1.4" />
+        <Rect x="4" y="5" width="32" height="17" rx="2" fill="#08267E" stroke="#08267E" strokeWidth="1.4" />
         <Rect x="6" y="9" width="28" height="5" rx="1" fill="#ffffff" />
-        <SvgText x="8" y="12.8" fontSize="3.8" fontWeight="900" fill="#00A3E0">BLUE DART</SvgText>
-        <Path d="M36 10H46L51 16V23H36V10Z" fill="#0284c7" stroke="#0369a1" strokeWidth="1.4" />
-        <Path d="M38 12H44.5L48 16H38V12Z" fill="#e0f2fe" />
+        <SvgText x="8" y="12.8" fontSize="3.8" fontWeight="900" fill="#08267E">BLUE DART</SvgText>
+        <Path d="M36 10H46L51 16V23H36V10Z" fill="#08267E" stroke="#08267E" strokeWidth="1.4" />
+        <Path d="M38 12H44.5L48 16H38V12Z" fill="#EEF2FF" />
         <Circle cx="50" cy="19" r="1.5" fill="#fef08a" />
         <Path d="M51 18.5L55 17V21L51 19.5Z" fill="#fef08a" opacity={0.6} />
         <Rect x="4" y="22" width="46" height="1.8" fill="#1e293b" />
@@ -85,13 +85,13 @@ function DeliveryBikeModel({ size = 1 }) {
     <View style={styles.svgWrap}>
       <Svg width={56 * size} height={38 * size} viewBox="0 0 52 36" fill="none">
         <Line x1="1" y1="20" x2="6" y2="20" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
-        <Line x1="3" y1="24" x2="8" y2="24" stroke="#00A3E0" strokeWidth="2" strokeLinecap="round" />
+        <Line x1="3" y1="24" x2="8" y2="24" stroke="#08267E" strokeWidth="2" strokeLinecap="round" />
         <Rect x="13" y="11" width="8" height="10" rx="1.5" fill="#10b981" stroke="#047857" strokeWidth="1.2" />
         <Rect x="15" y="13" width="4" height="4.5" rx="0.5" fill="#ffffff" opacity={0.9} />
-        <Circle cx="26" cy="7" r="4.2" fill="#00A3E0" stroke="#0284c7" strokeWidth="1.2" />
+        <Circle cx="26" cy="7" r="4.2" fill="#08267E" stroke="#08267E" strokeWidth="1.2" />
         <Path d="M27 6.5H30.5" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
-        <Path d="M25 11L27 18L22 22" stroke="#0284c7" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M25 13L32 16" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" />
+        <Path d="M25 11L27 18L22 22" stroke="#08267E" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M25 13L32 16" stroke="#08267E" strokeWidth="2.5" strokeLinecap="round" />
         <Circle cx="33" cy="16" r="1.2" fill="#0f172a" />
         <Path d="M14 26L23 23L32 16L34 22L38 26" stroke="#0f172a" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
         <Path d="M23 23H29" stroke="#ef4444" strokeWidth="3.5" strokeLinecap="round" />
@@ -1258,7 +1258,7 @@ export default function OrderDeliveryPage({
           </Text>
         </View>
         <View style={styles.fulfillmentBadge}>
-          <Ionicons name="shield-checkmark" size={13} color="#00A3E0" />
+          <Ionicons name="shield-checkmark" size={13} color="#08267E" />
           <Text style={styles.fulfillmentBadgeText}>Official Atomy Fulfillment</Text>
         </View>
       </View>
@@ -1385,7 +1385,7 @@ export default function OrderDeliveryPage({
                     <Ionicons
                       name={isDelivered ? 'checkmark-circle' : isCancelled ? 'close-circle' : 'airplane-outline'}
                       size={13}
-                      color={isDelivered ? '#16A34A' : isCancelled ? '#DC2626' : '#0284C7'}
+                      color={isDelivered ? '#16A34A' : isCancelled ? '#DC2626' : '#08267E'}
                     />
                     <Text style={[
                       styles.statusBadgeText,
@@ -1486,8 +1486,8 @@ export default function OrderDeliveryPage({
                   const slaText = isRemote ? '3-Day SLA (Mountain/Forest)' : '2-Day SLA (Nearby Hub)';
                   return (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4, marginBottom: 4 }}>
-                      <Ionicons name="time-outline" size={13} color="#0284C7" />
-                      <Text style={{ fontSize: 11.5, color: '#0284C7', fontWeight: '600' }}>
+                      <Ionicons name="time-outline" size={13} color="#08267E" />
+                      <Text style={{ fontSize: 11.5, color: '#08267E', fontWeight: '600' }}>
                         Delivery SLA: {slaText} {estDate ? `• Target: ${estDate}` : ''}
                       </Text>
                     </View>
@@ -1525,7 +1525,7 @@ export default function OrderDeliveryPage({
                         })();
                     return orderPv ? (
                       <View style={styles.pvEarnedBadge}>
-                        <Ionicons name="sparkles" size={13} color="#00A3E0" />
+                        <Ionicons name="sparkles" size={13} color="#08267E" />
                         <Text style={styles.pvEarnedText}>{orderPv}</Text>
                       </View>
                     ) : null;
@@ -1687,7 +1687,7 @@ export default function OrderDeliveryPage({
                     <VerticalDeliveryStepper order={ord} defaultMode="vertical" />
 
                     <View style={styles.inlineTrackerDestination}>
-                      <Ionicons name="location-outline" size={14} color="#00A3E0" />
+                      <Ionicons name="location-outline" size={14} color="#08267E" />
                       <Text style={styles.inlineTrackerDestText} numberOfLines={2}>
                         Shipping to: <Text style={{ fontWeight: '700', color: '#1E293B' }}>{ord.shippingAddress || 'Registered Delivery Address'}</Text>
                       </Text>
@@ -1702,7 +1702,7 @@ export default function OrderDeliveryPage({
                     onPress={() => { setActiveRulesTab('refund_guarantee'); setIsRulesModalOpen(true); }}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="information-circle-outline" size={13} color="#0284C7" />
+                    <Ionicons name="information-circle-outline" size={13} color="#08267E" />
                     <Text style={styles.policyLinkText}>View 30-Day Money-Back &amp; Free Replacement Policy &gt;</Text>
                   </TouchableOpacity>
                 )}
@@ -1934,11 +1934,11 @@ export default function OrderDeliveryPage({
                       onPress={() => setReturnReasonId(reason.id)}
                       activeOpacity={0.7}
                     >
-                      <View style={[styles.mobileRadioCircle, isSelected && { borderColor: '#00A3E0' }]}>
-                        {isSelected && <View style={[styles.mobileRadioInner, { backgroundColor: '#00A3E0' }]} />}
+                      <View style={[styles.mobileRadioCircle, isSelected && { borderColor: '#08267E' }]}>
+                        {isSelected && <View style={[styles.mobileRadioInner, { backgroundColor: '#08267E' }]} />}
                       </View>
                       <View style={styles.mobileReasonTextCol}>
-                        <Text style={[styles.mobileReasonTitle, isSelected && { color: '#0369A1' }]}>{reason.title}</Text>
+                        <Text style={[styles.mobileReasonTitle, isSelected && { color: '#08267E' }]}>{reason.title}</Text>
                         <Text style={styles.mobileReasonDesc}>{reason.desc}</Text>
                       </View>
                     </TouchableOpacity>
@@ -1967,7 +1967,7 @@ export default function OrderDeliveryPage({
                 <Ionicons
                   name={conditionConfirmed ? "checkbox" : "square-outline"}
                   size={20}
-                  color={conditionConfirmed ? "#00A3E0" : "#94A3B8"}
+                  color={conditionConfirmed ? "#08267E" : "#94A3B8"}
                 />
                 <Text style={styles.mobileConditionText}>
                   I confirm that damage occurred in transit before delivery or wrong item received, and was NOT broken or damaged after delivery by me.
@@ -2020,7 +2020,7 @@ export default function OrderDeliveryPage({
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                 <View style={styles.modalShieldIcon}>
-                  <Ionicons name="shield-checkmark" size={22} color="#00A3E0" />
+                  <Ionicons name="shield-checkmark" size={22} color="#08267E" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.modalTitle} numberOfLines={1}>Official Consumer SOP</Text>
@@ -2063,8 +2063,8 @@ export default function OrderDeliveryPage({
               {activeRulesTab === 'cancellation' && (
                 <View style={styles.modalRuleSection}>
                   <View style={styles.modalRuleHeader}>
-                    <View style={[styles.modalRulePill, { backgroundColor: '#E0F2FE' }]}>
-                      <Text style={[styles.modalRulePillText, { color: '#0284C7' }]}>Rule 01 • Cancellation</Text>
+                    <View style={[styles.modalRulePill, { backgroundColor: '#EEF2FF' }]}>
+                      <Text style={[styles.modalRulePillText, { color: '#08267E' }]}>Rule 01 • Cancellation</Text>
                     </View>
                     <Text style={styles.modalRuleHeading}>Cancellation &amp; Transit Policy</Text>
                   </View>
@@ -2223,7 +2223,7 @@ export default function OrderDeliveryPage({
                     </View>
                     <View style={styles.invoiceMetaCol}>
                       <Text style={styles.invoiceMetaLabel}>Tracking AWB:</Text>
-                      <Text style={[styles.invoiceMetaVal, styles.monoBold, { color: '#0284C7' }]}>
+                      <Text style={[styles.invoiceMetaVal, styles.monoBold, { color: '#08267E' }]}>
                         {trackingAwb}
                       </Text>
                     </View>
@@ -2231,18 +2231,18 @@ export default function OrderDeliveryPage({
 
                   {/* Fulfillment Destination / Pickup Location */}
                   {isStorePickupOrder(activeInvoiceOrder) ? (
-                    <View style={[styles.invoiceShippingBox, { backgroundColor: '#f8fafc', borderColor: '#bae6fd', borderWidth: 1 }]}>
+                    <View style={[styles.invoiceShippingBox, { backgroundColor: '#f8fafc', borderColor: '#C7D2FE', borderWidth: 1 }]}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                        <Text style={[styles.invoiceShippingBoxLabel, { color: '#0369a1', fontWeight: '800', marginBottom: 0 }]}>📍 PICKUP LOCATION:</Text>
-                        <View style={{ backgroundColor: '#e0f2fe', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
-                          <Text style={{ color: '#0284c7', fontSize: 10, fontWeight: '700' }}>Direct Hub Pickup</Text>
+                        <Text style={[styles.invoiceShippingBoxLabel, { color: '#08267E', fontWeight: '800', marginBottom: 0 }]}>📍 PICKUP LOCATION:</Text>
+                        <View style={{ backgroundColor: '#EEF2FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
+                          <Text style={{ color: '#08267E', fontSize: 10, fontWeight: '700' }}>Direct Hub Pickup</Text>
                         </View>
                       </View>
-                      <View style={{ backgroundColor: '#ffffff', borderRadius: 6, padding: 8, borderWidth: 1, borderColor: '#bae6fd', marginBottom: 8 }}>
-                        <Text style={{ fontSize: 10, fontWeight: '700', color: '#0284c7', textTransform: 'uppercase' }}>Regional Hub Pickup Counter:</Text>
+                      <View style={{ backgroundColor: '#ffffff', borderRadius: 6, padding: 8, borderWidth: 1, borderColor: '#C7D2FE', marginBottom: 8 }}>
+                        <Text style={{ fontSize: 10, fontWeight: '700', color: '#08267E', textTransform: 'uppercase' }}>Regional Hub Pickup Counter:</Text>
                         <Text style={{ fontSize: 13, fontWeight: '700', color: '#0f172a', marginTop: 2 }}>{activeInvoiceOrder.hubName || 'Selva Atomy Regional Hub'}</Text>
                         <Text style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>{activeInvoiceOrder.hubAddress || activeInvoiceOrder.shippingAddress || 'Regional Logistics Hub Desk'}</Text>
-                        <Text style={{ fontSize: 10.5, color: '#0284c7', fontWeight: '600', marginTop: 4 }}>✓ In-Person Collection Desk</Text>
+                        <Text style={{ fontSize: 10.5, color: '#08267E', fontWeight: '600', marginTop: 4 }}>✓ In-Person Collection Desk</Text>
                       </View>
                       <View style={{ backgroundColor: '#ffffff', borderRadius: 6, padding: 8, borderWidth: 1, borderColor: '#e2e8f0' }}>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' }}>Customer Location:</Text>
@@ -2483,7 +2483,7 @@ export default function OrderDeliveryPage({
                       </TouchableOpacity>
                     ))}
                   </View>
-                  <Text style={[styles.ratingSentimentText, reviewRating >= 4 ? { color: '#16A34A' } : reviewRating === 3 ? { color: '#0284C7' } : { color: '#DC2626' }]}>
+                  <Text style={[styles.ratingSentimentText, reviewRating >= 4 ? { color: '#16A34A' } : reviewRating === 3 ? { color: '#08267E' } : { color: '#DC2626' }]}>
                     {reviewRating === 5 && 'Excellent! Loved it! ⭐⭐⭐⭐⭐'}
                     {reviewRating === 4 && 'Good product & effective ⭐⭐⭐⭐'}
                     {reviewRating === 3 && 'Fair / Average ⭐⭐⭐'}
@@ -2663,7 +2663,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   filterTabBtnActive: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
   },
   filterTabText: {
     fontSize: 12,
@@ -2671,7 +2671,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   filterTabTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   scrollList: {
@@ -2727,7 +2727,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   statusBadgeTransit: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
   },
   statusBadgeDelivered: {
     backgroundColor: '#DCFCE7',
@@ -2740,7 +2740,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   statusBadgeTextTransit: {
-    color: '#0284C7',
+    color: '#08267E',
   },
   statusBadgeTextDelivered: {
     color: '#16A34A',
@@ -2833,7 +2833,7 @@ const styles = StyleSheet.create({
   orderItemPvText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   courierInfoRow: {
     flexDirection: 'row',
@@ -2882,7 +2882,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   stepperCircleActive: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   stepperLabel: {
     fontSize: 10,
@@ -2890,7 +2890,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   stepperLabelActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   stepperLine: {
@@ -2901,12 +2901,12 @@ const styles = StyleSheet.create({
     marginHorizontal: 2,
   },
   stepperLineActive: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   liveTrackAlert: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderRadius: 6,
     padding: 8,
     gap: 6,
@@ -2915,7 +2915,7 @@ const styles = StyleSheet.create({
   liveTrackAlertText: {
     flex: 1,
     fontSize: 11.5,
-    color: '#0369A1',
+    color: '#08267E',
     lineHeight: 16,
   },
   priceRow: {
@@ -2937,14 +2937,14 @@ const styles = StyleSheet.create({
   pvEarnedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
     gap: 4,
   },
   pvEarnedText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
     fontSize: 12,
   },
@@ -2960,15 +2960,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     height: 40,
     borderRadius: 8,
     gap: 6,
   },
   invoiceBtnText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -2977,7 +2977,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 9,
     borderRadius: 8,
     gap: 6,
@@ -3008,7 +3008,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   emptyExploreBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 8,
@@ -3051,15 +3051,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 3.5,
     borderRadius: 14,
     borderWidth: 0.5,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   fulfillmentBadgeText: {
-    color: '#0284C7',
+    color: '#08267E',
     fontSize: 10,
     fontWeight: '700',
   },
@@ -3095,7 +3095,7 @@ const styles = StyleSheet.create({
   trackerEyebrowText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
     letterSpacing: 0.6,
   },
   trackerOrderId: {
@@ -3136,12 +3136,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 0.5,
-    borderColor: '#E0F2FE',
+    borderColor: '#EEF2FF',
     marginTop: 8,
   },
   trackerAddressText: {
@@ -3200,8 +3200,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   historyFilterTabActive: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#00A3E0',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   historyFilterTabText: {
     fontSize: 11.5,
@@ -3236,28 +3236,28 @@ const styles = StyleSheet.create({
   // Order Card Tracked Highlight
   orderCardTracked: {
     borderColor: '#38BDF8',
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
   },
   trackOrderBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     height: 40,
     borderRadius: 8,
     gap: 5,
   },
   trackOrderBtnActive: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#0284C7',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   trackOrderBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   trackOrderBtnTextActive: {
     color: '#FFFFFF',
@@ -3291,7 +3291,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   stepperLiveTitle: {
     fontSize: 11,
@@ -3300,17 +3300,17 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   carrierBadgeWrap: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   carrierBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   currentStageStrip: {
     flexDirection: 'row',
@@ -3329,7 +3329,7 @@ const styles = StyleSheet.create({
   currentStageStripValue: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   verticalStagesList: {
     paddingLeft: 2,
@@ -3357,8 +3357,8 @@ const styles = StyleSheet.create({
     borderColor: '#059669',
   },
   stageCircleCurrent: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#0284C7',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   stageCircleFuture: {
     backgroundColor: '#F8FAFC',
@@ -3381,7 +3381,7 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     borderWidth: 2,
-    borderColor: 'rgba(0, 163, 224, 0.35)',
+    borderColor: 'rgba(8, 38, 126, 0.35)',
   },
   stageTextWrap: {
     flex: 1,
@@ -3398,7 +3398,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   stageTitleTextCurrent: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
     fontSize: 13.5,
   },
@@ -3413,23 +3413,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     borderWidth: 0.5,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   tinyPulseDot: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   activeStageTagText: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#08267E',
   },
   completedTag: {
     backgroundColor: '#F0FDF4',
@@ -3471,7 +3471,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     width: 2.5,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   verticalMoverWrap: {
     position: 'absolute',
@@ -3538,8 +3538,8 @@ const styles = StyleSheet.create({
     borderColor: '#059669',
   },
   hStageCircleCurrent: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#0284C7',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   hStageNumber: {
     fontSize: 13,
@@ -3555,7 +3555,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     borderWidth: 2,
-    borderColor: 'rgba(0, 163, 224, 0.4)',
+    borderColor: 'rgba(8, 38, 126, 0.4)',
   },
   hStageTitle: {
     fontSize: 11.5,
@@ -3564,7 +3564,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   hStageTitleCurrent: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
   },
   hStageSub: {
@@ -3574,7 +3574,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   hLiveBadge: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -3599,7 +3599,7 @@ const styles = StyleSheet.create({
   hFilledLine: {
     position: 'absolute',
     height: 3,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     top: 17.5,
   },
   hMoverWrap: {
@@ -3633,7 +3633,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3656,7 +3656,7 @@ const styles = StyleSheet.create({
   rulesBannerViewBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   rulesBannerPillarsRow: {
     flexDirection: 'row',
@@ -3739,13 +3739,13 @@ const styles = StyleSheet.create({
     color: '#16A34A',
   },
   mobileRulesBtn: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#C7D2FE',
   },
   mobileRulesBtnText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   mobileCancelledNotice: {
     flexDirection: 'row',
@@ -3798,14 +3798,14 @@ const styles = StyleSheet.create({
     color: '#DC2626',
   },
   rulesActionBtn: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#C7D2FE',
     flex: 1,
   },
   rulesActionBtnText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   replaceActionBtn: {
     backgroundColor: '#EEF2FF',
@@ -3837,7 +3837,7 @@ const styles = StyleSheet.create({
   },
   policyLinkText: {
     fontSize: 11,
-    color: '#0284C7',
+    color: '#08267E',
     fontWeight: '600',
   },
   cancelledStatusCard: {
@@ -3925,7 +3925,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3989,7 +3989,7 @@ const styles = StyleSheet.create({
     borderTopColor: '#E2E8F0',
   },
   modalCloseBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',
@@ -4080,8 +4080,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF5F5',
   },
   mobileReasonTileSelectedBlue: {
-    borderColor: '#00A3E0',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
   },
   mobileRadioCircle: {
     width: 20,
@@ -4262,7 +4262,7 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   mobileRulesTabBtnActive: {
-    borderBottomColor: '#00A3E0',
+    borderBottomColor: '#08267E',
   },
   mobileRulesTabText: {
     fontSize: 12,
@@ -4270,7 +4270,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   mobileRulesTabTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
   },
   // Inline Order Tracking Stepper inside Order Card
@@ -4322,12 +4322,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 0.5,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     marginTop: 8,
   },
   inlineTrackerDestText: {
@@ -4440,7 +4440,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   invoiceTagPill: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 2.5,
@@ -4450,7 +4450,7 @@ const styles = StyleSheet.create({
   invoiceTagText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#08267E',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
@@ -4498,9 +4498,9 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   invoiceShippingBox: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderRadius: 8,
     padding: 10,
     marginBottom: 12,
@@ -4508,7 +4508,7 @@ const styles = StyleSheet.create({
   invoiceShippingBoxLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
     marginBottom: 2,
   },
   invoiceShippingBoxText: {
@@ -4579,7 +4579,7 @@ const styles = StyleSheet.create({
   invoicePvHighlight: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   invoiceGrandTotalRow: {
     borderTopWidth: 1,
@@ -4595,7 +4595,7 @@ const styles = StyleSheet.create({
   invoiceGrandTotalValue: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   invoiceModalFooter: {
     flexDirection: 'row',
@@ -4624,7 +4624,7 @@ const styles = StyleSheet.create({
     flex: 1.6,
     height: 40,
     borderRadius: 8,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -4822,7 +4822,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 11,
     borderRadius: 8,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   reviewSubmitBtnText: {
     fontSize: 13,
@@ -4866,12 +4866,12 @@ const styles = StyleSheet.create({
   },
   // 2. Track (Brand Cyan Blue)
   webBtnTrack: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#00A3E0',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   webBtnTrackActive: {
-    backgroundColor: '#0084B4',
-    borderColor: '#0084B4',
+    backgroundColor: '#0C359E',
+    borderColor: '#0C359E',
   },
   webBtnTrackText: {
     fontSize: 12,

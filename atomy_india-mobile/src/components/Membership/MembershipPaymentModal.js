@@ -248,7 +248,7 @@ export default function MembershipPaymentModal({
 
               {/* Privilege summary banner */}
               <View style={styles.unlockedBox}>
-                <Ionicons name="sparkles" size={18} color="#0284C7" />
+                <Ionicons name="sparkles" size={18} color="#08267E" />
                 <Text style={styles.unlockedText}>
                   All catalog product cards now automatically display wholesale Distributor Price (DP) and credit Personal PV to your account.
                 </Text>
@@ -277,7 +277,7 @@ export default function MembershipPaymentModal({
                     <Ionicons
                       name={plan === 'ANNUAL' ? 'trophy' : 'calendar'}
                       size={20}
-                      color={plan === 'ANNUAL' ? '#D97706' : '#00A3E0'}
+                      color={plan === 'ANNUAL' ? '#D97706' : '#08267E'}
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
   planSummaryPrice: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   planSummaryInclusive: {
     fontSize: 10,
@@ -806,8 +806,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   upiAppBtnActive: {
-    borderColor: '#00A3E0',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
   },
   upiAppLogo: {
     width: 28,
@@ -829,7 +829,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   bankOptionRowActive: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderRadius: 6,
   },
   bankOptionText: {
@@ -838,7 +838,7 @@ const styles = StyleSheet.create({
   },
   bankOptionTextActive: {
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   radioCircle: {
     width: 16,
@@ -850,13 +850,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioCircleActive: {
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
   },
   radioDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   // Error Box
   errorBox: {
@@ -891,12 +891,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 14,
     borderRadius: 12,
     gap: 8,
     ...Platform.select({
-      ios: { shadowColor: '#00A3E0', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8 },
+      ios: { shadowColor: '#08267E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8 },
       android: { elevation: 4 },
     }),
   },
@@ -1017,9 +1017,9 @@ const styles = StyleSheet.create({
   unlockedBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderRadius: 10,
     padding: 12,
     gap: 8,
@@ -1028,7 +1028,7 @@ const styles = StyleSheet.create({
   },
   unlockedText: {
     fontSize: 12,
-    color: '#0369A1',
+    color: '#08267E',
     flex: 1,
     lineHeight: 17,
   },

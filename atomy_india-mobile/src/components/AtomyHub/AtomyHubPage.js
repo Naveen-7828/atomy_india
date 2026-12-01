@@ -17,7 +17,7 @@ import { COLORS } from '../../constants/theme';
 import AtomyFooter from '../Navigation/AtomyFooter';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const phoenixLogo = require('../../../assets/logo.png');
 
 // 5 Official Atomy Hub Portals exactly from https://in.atomy.com/atomy/hub
 const OFFICIAL_HUB_PORTALS = [
@@ -26,7 +26,7 @@ const OFFICIAL_HUB_PORTALS = [
     title: 'Atomy.com',
     logoSvg: 'https://image.atomy.com/IN/banner/90/562/251000000020562104816.svg',
     fallbackIcon: 'globe-outline',
-    brandColor: '#0082CD',
+    brandColor: '#08267E',
     desc: 'A company that exceeds customer satisfaction to achieve customer success.',
     url: 'https://global.atomy.com/index.es?sid=a2',
   },
@@ -35,7 +35,7 @@ const OFFICIAL_HUB_PORTALS = [
     title: 'CH.ATOMY',
     logoSvg: 'https://image.atomy.com/IN/banner/90/563/251000000020563104843.svg',
     fallbackIcon: 'videocam-outline',
-    brandColor: '#0082CD',
+    brandColor: '#08267E',
     desc: 'Videos, products, and various news content.',
     url: 'https://ch.atomy.com/in',
   },
@@ -44,7 +44,7 @@ const OFFICIAL_HUB_PORTALS = [
     title: 'Atomy Ticket',
     logoSvg: 'https://image.atomy.com/IN/banner/90/564/251000000020564104927.svg',
     fallbackIcon: 'ticket-outline',
-    brandColor: '#0082CD',
+    brandColor: '#08267E',
     desc: "Stay updated with Atomy's global seminars instantly and receive notifications.",
     url: 'https://ticket.atomy.com/h/main?jisa=in&ln=en',
   },
@@ -163,7 +163,7 @@ export default function AtomyHubPage({
 
         {/* 5. FOOTER NOTICE */}
         <View style={styles.officialFootnote}>
-          <Ionicons name="shield-checkmark-outline" size={16} color="#0082CD" />
+          <Ionicons name="shield-checkmark-outline" size={16} color="#08267E" />
           <Text style={styles.officialFootnoteText}>
             All portals are operated directly by Atomy Headquarters and protected under Atomy Global Network security protocols.
           </Text>

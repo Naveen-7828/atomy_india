@@ -72,14 +72,14 @@ export default function MembershipPage({
       icon: 'pricetag-outline',
       title: 'Wholesale DP Pricing',
       desc: 'Save ~18% to 20% on every order. Purchase all authentic Atomy products at direct wholesale distributor rates rather than retail MRP.',
-      color: '#00A3E0',
+      color: '#08267E',
     },
     {
       id: 'pv',
       icon: 'sparkles-outline',
       title: 'Personal PV Points',
       desc: 'Every purchase accumulates Point Value (PV) credited straight to your profile, unlocking distributor compensation advantages.',
-      color: '#0284C7',
+      color: '#08267E',
     },
     {
       id: 'dispatch',
@@ -357,19 +357,19 @@ export default function MembershipPage({
 
               <View style={styles.planFeatureList}>
                 <View style={styles.featureItem}>
-                  <Ionicons name="checkmark-circle" size={16} color="#00A3E0" />
+                  <Ionicons name="checkmark-circle" size={16} color="#08267E" />
                   <Text style={styles.featureItemText}>Instant access to Wholesale DP Price</Text>
                 </View>
                 <View style={styles.featureItem}>
-                  <Ionicons name="checkmark-circle" size={16} color="#00A3E0" />
+                  <Ionicons name="checkmark-circle" size={16} color="#08267E" />
                   <Text style={styles.featureItemText}>Personal PV point value credit</Text>
                 </View>
                 <View style={styles.featureItem}>
-                  <Ionicons name="checkmark-circle" size={16} color="#00A3E0" />
+                  <Ionicons name="checkmark-circle" size={16} color="#08267E" />
                   <Text style={styles.featureItemText}>30 days active distributor status</Text>
                 </View>
                 <View style={styles.featureItem}>
-                  <Ionicons name="checkmark-circle" size={16} color="#00A3E0" />
+                  <Ionicons name="checkmark-circle" size={16} color="#08267E" />
                   <Text style={styles.featureItemText}>Cancel or renew anytime</Text>
                 </View>
               </View>
@@ -514,7 +514,7 @@ export default function MembershipPage({
           <View style={styles.benefitsGrid}>
             {benefits.map((b) => (
               <View key={b.id} style={styles.benefitCard}>
-                <View style={[styles.benefitIconWrap, { backgroundColor: '#F0F9FF' }]}>
+                <View style={[styles.benefitIconWrap, { backgroundColor: '#EEF2FF' }]}>
                   <Ionicons name={b.icon} size={22} color={b.color} />
                 </View>
                 <Text style={styles.benefitTitle}>{b.title}</Text>
@@ -885,12 +885,12 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   planBoxFeatured: {
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     backgroundColor: '#F8FCFF',
   },
   planBoxActive: {
-    borderColor: '#00A3E0',
-    shadowColor: '#00A3E0',
+    borderColor: '#08267E',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 6,
@@ -933,13 +933,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioCircleChecked: {
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
   },
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   planName: {
     fontSize: 16,
@@ -953,7 +953,7 @@ const styles = StyleSheet.create({
   currency: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
     marginRight: 2,
   },
   amount: {
@@ -989,10 +989,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   planSelectBtnFeatured: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   planSelectBtnActive: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   planSelectBtnText: {
     fontSize: 13,
@@ -1008,14 +1008,14 @@ const styles = StyleSheet.create({
 
   // Main Subscribe CTA
   mainSubscribeBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
     borderRadius: 10,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,

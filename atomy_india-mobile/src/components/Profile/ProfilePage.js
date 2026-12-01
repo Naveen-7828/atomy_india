@@ -1129,7 +1129,7 @@ export default function ProfilePage({
                   </View>
 
                   <View style={styles.orderProductInfo}>
-                    <Ionicons name="cube-outline" size={20} color="#00A3E0" />
+                    <Ionicons name="cube-outline" size={20} color="#08267E" />
                     <Text style={styles.orderProductsText}>{ord.title}</Text>
                   </View>
 
@@ -1147,7 +1147,7 @@ export default function ProfilePage({
                     </View>
                     {ord.pv && (
                       <View style={styles.pvEarnedBadge}>
-                        <Ionicons name="sparkles" size={12} color="#00A3E0" />
+                        <Ionicons name="sparkles" size={12} color="#08267E" />
                         <Text style={styles.pvEarnedBadgeText}>+{ord.pv}</Text>
                       </View>
                     )}
@@ -1159,7 +1159,7 @@ export default function ProfilePage({
                       onPress={() => setSelectedTrackOrder(ord)}
                       activeOpacity={0.8}
                     >
-                      <Ionicons name="location-outline" size={15} color="#00A3E0" />
+                      <Ionicons name="location-outline" size={15} color="#08267E" />
                       <Text style={styles.orderTrackBtnText}>Track Order</Text>
                     </TouchableOpacity>
 
@@ -1203,7 +1203,7 @@ export default function ProfilePage({
             <View style={styles.modalContentCard}>
               <View style={styles.modalHeaderRow}>
                 <View style={styles.modalHeaderLeft}>
-                  <Ionicons name="navigate-circle" size={24} color="#00A3E0" />
+                  <Ionicons name="navigate-circle" size={24} color="#08267E" />
                   <View>
                     <Text style={styles.modalMainTitle}>Delivery Tracking</Text>
                     <Text style={styles.modalSubtitle}>Order #{selectedTrackOrder?.id}</Text>
@@ -1273,7 +1273,7 @@ export default function ProfilePage({
                               <Ionicons
                                 name={isCompleted ? 'checkmark' : st.icon}
                                 size={14}
-                                color={isCompleted ? '#FFFFFF' : isCurrent ? '#00A3E0' : '#94A3B8'}
+                                color={isCompleted ? '#FFFFFF' : isCurrent ? '#08267E' : '#94A3B8'}
                               />
                             </View>
                             {!isLast && (
@@ -1312,7 +1312,7 @@ export default function ProfilePage({
                 </View>
 
                 <View style={styles.trackingAddressCard}>
-                  <Ionicons name="location" size={18} color="#00A3E0" />
+                  <Ionicons name="location" size={18} color="#08267E" />
                   <View style={styles.trackingAddressInfo}>
                     <Text style={styles.trackingAddressTitle}>Shipping Destination</Text>
                     <Text style={styles.trackingAddressRecipient}>
@@ -1349,7 +1349,7 @@ export default function ProfilePage({
             <View style={styles.modalContentCard}>
               <View style={styles.modalHeaderRow}>
                 <View style={styles.modalHeaderLeft}>
-                  <Ionicons name="document-text" size={24} color="#00A3E0" />
+                  <Ionicons name="document-text" size={24} color="#08267E" />
                   <View>
                     <Text style={styles.modalMainTitle}>Official GST Tax Invoice</Text>
                     <Text style={styles.modalSubtitle}>Order #{selectedInvoiceOrder?.id}</Text>
@@ -1479,7 +1479,7 @@ export default function ProfilePage({
                       </View>
                       {selectedInvoiceOrder?.pv ? (
                         <View style={styles.invoicePvRow}>
-                          <Ionicons name="sparkles" size={13} color="#00A3E0" />
+                          <Ionicons name="sparkles" size={13} color="#08267E" />
                           <Text style={styles.invoicePvText}>PV Credited to Member: +{selectedInvoiceOrder.pv}</Text>
                         </View>
                       ) : null}
@@ -1508,7 +1508,7 @@ export default function ProfilePage({
                   }}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="share-outline" size={16} color="#00A3E0" />
+                  <Ionicons name="share-outline" size={16} color="#08267E" />
                   <Text style={styles.modalSecondaryBtnText}>Share / Save</Text>
                 </TouchableOpacity>
 
@@ -1599,7 +1599,7 @@ export default function ProfilePage({
               >
                 {isDetectingLocation ? (
                   <>
-                    <ActivityIndicator size="small" color="#00A3E0" />
+                    <ActivityIndicator size="small" color="#08267E" />
                     <Text style={styles.gpsLocationBtnText}>Detecting GPS Live Location...</Text>
                   </>
                 ) : isLocationDetected ? (
@@ -1611,7 +1611,7 @@ export default function ProfilePage({
                   </>
                 ) : (
                   <>
-                    <Ionicons name="navigate" size={16} color="#00A3E0" />
+                    <Ionicons name="navigate" size={16} color="#08267E" />
                     <Text style={styles.gpsLocationBtnText}>Use Current Location</Text>
                   </>
                 )}
@@ -1619,7 +1619,7 @@ export default function ProfilePage({
 
               {locationFeedback && !isLocationDetected ? (
                 <View style={styles.locationFeedbackBox}>
-                  <Ionicons name="information-circle-outline" size={14} color="#0284C7" />
+                  <Ionicons name="information-circle-outline" size={14} color="#08267E" />
                   <Text style={styles.locationFeedbackText}>{locationFeedback}</Text>
                 </View>
               ) : null}
@@ -1685,7 +1685,7 @@ export default function ProfilePage({
                     <Text style={styles.inputLabel}>Pincode *</Text>
                     {isLookingUpPincode && (
                       <View style={styles.inlineLookupIndicator}>
-                        <ActivityIndicator size="small" color="#00A3E0" />
+                        <ActivityIndicator size="small" color="#08267E" />
                         <Text style={styles.lookupText}>Finding...</Text>
                       </View>
                     )}
@@ -1728,7 +1728,7 @@ export default function ProfilePage({
               {availableAreas.length > 0 ? (
                 <View style={styles.detectedAreasContainer}>
                   <View style={styles.detectedAreasHeader}>
-                    <Ionicons name="location" size={13} color="#00A3E0" />
+                    <Ionicons name="location" size={13} color="#08267E" />
                     <Text style={styles.detectedAreasTitle}>
                       Areas / Post Offices in PIN {newAddr.pincode} (Tap to add):
                     </Text>
@@ -1749,7 +1749,7 @@ export default function ProfilePage({
                           <Ionicons
                             name="location-outline"
                             size={11}
-                            color={isSelected ? '#0284C7' : '#64748B'}
+                            color={isSelected ? '#08267E' : '#64748B'}
                           />
                           <Text
                             style={[
@@ -1849,7 +1849,7 @@ export default function ProfilePage({
                       <Ionicons
                         name={addr.type === 'Home' ? 'home-outline' : 'business-outline'}
                         size={14}
-                        color="#00A3E0"
+                        color="#08267E"
                       />
                       <Text style={styles.addressTypeBadgeText}>{addr.type}</Text>
                     </View>
@@ -1891,7 +1891,7 @@ export default function ProfilePage({
                       style={styles.editAddressBtn}
                       onPress={() => handleEditAddress(addr)}
                     >
-                      <Ionicons name="pencil-outline" size={15} color="#00A3E0" />
+                      <Ionicons name="pencil-outline" size={15} color="#08267E" />
                       <Text style={styles.editAddressBtnText}>Edit</Text>
                     </TouchableOpacity>
 
@@ -2042,7 +2042,7 @@ export default function ProfilePage({
                 productScopeBadge = 'All Orders Nationwide (Zero Shipping Cost)';
                 audienceBadge = (
                   <View style={styles.profileFreeshipPill}>
-                    <Ionicons name="car" size={10} color="#0284C7" />
+                    <Ionicons name="car" size={10} color="#08267E" />
                     <Text style={styles.profileFreeshipPillText}>Free Delivery</Text>
                   </View>
                 );
@@ -2065,7 +2065,7 @@ export default function ProfilePage({
                       }}
                       activeOpacity={0.8}
                     >
-                      <Ionicons name="copy-outline" size={14} color="#00A3E0" />
+                      <Ionicons name="copy-outline" size={14} color="#08267E" />
                       <Text style={styles.copyCouponBtnText}>Copy</Text>
                     </TouchableOpacity>
                   </View>
@@ -2197,7 +2197,7 @@ export default function ProfilePage({
                     activeOpacity={0.8}
                   >
                     <View style={styles.policyTitleRow}>
-                      <Ionicons name={p.icon} size={20} color="#00A3E0" />
+                      <Ionicons name={p.icon} size={20} color="#08267E" />
                       <Text style={styles.policyTitleText}>{p.title}</Text>
                     </View>
                     <Ionicons
@@ -2257,7 +2257,7 @@ export default function ProfilePage({
             <Text style={styles.infoSectionCardTitle}>Refund Modes & Timelines</Text>
 
             <View style={styles.timelineRow}>
-              <Ionicons name="flash-outline" size={20} color="#00A3E0" />
+              <Ionicons name="flash-outline" size={20} color="#08267E" />
               <View style={styles.timelineDetails}>
                 <Text style={styles.timelineHeading}>UPI & Instant Net Banking</Text>
                 <Text style={styles.timelineBody}>Credited within 24 hours of return approval.</Text>
@@ -2265,7 +2265,7 @@ export default function ProfilePage({
             </View>
 
             <View style={styles.timelineRow}>
-              <Ionicons name="card-outline" size={20} color="#00A3E0" />
+              <Ionicons name="card-outline" size={20} color="#08267E" />
               <View style={styles.timelineDetails}>
                 <Text style={styles.timelineHeading}>Credit / Debit Cards</Text>
                 <Text style={styles.timelineBody}>
@@ -2275,7 +2275,7 @@ export default function ProfilePage({
             </View>
 
             <View style={styles.timelineRow}>
-              <Ionicons name="business-outline" size={20} color="#00A3E0" />
+              <Ionicons name="business-outline" size={20} color="#08267E" />
               <View style={styles.timelineDetails}>
                 <Text style={styles.timelineHeading}>NEFT / RTGS Bank Transfer</Text>
                 <Text style={styles.timelineBody}>
@@ -2378,7 +2378,7 @@ export default function ProfilePage({
               </View>
             ) : linkedBank ? (
               <View style={styles.bankAccountRow}>
-                <Ionicons name="wallet-outline" size={24} color="#00A3E0" />
+                <Ionicons name="wallet-outline" size={24} color="#08267E" />
                 <View style={styles.bankAccountCol}>
                   <Text style={styles.bankName}>{linkedBank.bankName}</Text>
                   <Text style={styles.bankNumber}>
@@ -2441,8 +2441,8 @@ export default function ProfilePage({
               <Switch
                 value={settings.pushNotif}
                 onValueChange={(val) => setSettings({ ...settings, pushNotif: val })}
-                trackColor={{ false: '#CBD5E1', true: '#BAE6FD' }}
-                thumbColor={settings.pushNotif ? '#00A3E0' : '#F1F5F9'}
+                trackColor={{ false: '#CBD5E1', true: '#C7D2FE' }}
+                thumbColor={settings.pushNotif ? '#08267E' : '#F1F5F9'}
               />
             </View>
 
@@ -2454,8 +2454,8 @@ export default function ProfilePage({
               <Switch
                 value={settings.whatsappUpdates}
                 onValueChange={(val) => setSettings({ ...settings, whatsappUpdates: val })}
-                trackColor={{ false: '#CBD5E1', true: '#BAE6FD' }}
-                thumbColor={settings.whatsappUpdates ? '#00A3E0' : '#F1F5F9'}
+                trackColor={{ false: '#CBD5E1', true: '#C7D2FE' }}
+                thumbColor={settings.whatsappUpdates ? '#08267E' : '#F1F5F9'}
               />
             </View>
 
@@ -2467,8 +2467,8 @@ export default function ProfilePage({
               <Switch
                 value={settings.promoOffers}
                 onValueChange={(val) => setSettings({ ...settings, promoOffers: val })}
-                trackColor={{ false: '#CBD5E1', true: '#BAE6FD' }}
-                thumbColor={settings.promoOffers ? '#00A3E0' : '#F1F5F9'}
+                trackColor={{ false: '#CBD5E1', true: '#C7D2FE' }}
+                thumbColor={settings.promoOffers ? '#08267E' : '#F1F5F9'}
               />
             </View>
           </View>
@@ -2482,7 +2482,7 @@ export default function ProfilePage({
               activeOpacity={0.7}
             >
               <View style={styles.menuRowLeft}>
-                <Ionicons name="key-outline" size={20} color="#00A3E0" />
+                <Ionicons name="key-outline" size={20} color="#08267E" />
                 <Text style={styles.menuRowTitle}>Change Account Password</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -2538,7 +2538,7 @@ export default function ProfilePage({
           return { name: 'bag-check', color: '#15803D', bg: '#DCFCE7' };
         case 'order_shipped':
         case 'order_transit':
-          return { name: 'airplane', color: '#0284C7', bg: '#E0F2FE' };
+          return { name: 'airplane', color: '#08267E', bg: '#EEF2FF' };
         case 'order_out_for_delivery':
           return { name: 'bicycle', color: '#D97706', bg: '#FEF3C7' };
         case 'order_delivered':
@@ -2548,9 +2548,9 @@ export default function ProfilePage({
         case 'kyc':
           return { name: 'shield-checkmark', color: '#7C3AED', bg: '#EDE9FE' };
         case 'welcome':
-          return { name: 'sparkles', color: '#00A3E0', bg: '#E0F2FE' };
+          return { name: 'sparkles', color: '#08267E', bg: '#EEF2FF' };
         default:
-          return { name: 'notifications', color: '#00A3E0', bg: '#E0F2FE' };
+          return { name: 'notifications', color: '#08267E', bg: '#EEF2FF' };
       }
     };
 
@@ -2613,7 +2613,7 @@ export default function ProfilePage({
                     onPress={handleMarkAllRead}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="checkmark-done" size={14} color="#00A3E0" />
+                    <Ionicons name="checkmark-done" size={14} color="#08267E" />
                     <Text style={styles.notifToolBtnText}>Mark all as read</Text>
                   </TouchableOpacity>
                 )}
@@ -2933,7 +2933,7 @@ export default function ProfilePage({
     >
       {/* Left Icon with tailored background */}
       <View style={styles.menuItemIconWrap}>
-        <Ionicons name={item.icon} size={20} color="#00A3E0" />
+        <Ionicons name={item.icon} size={20} color="#08267E" />
       </View>
 
       {/* Title & Description */}
@@ -3026,7 +3026,7 @@ export default function ProfilePage({
           <View style={styles.guestLoginBox}>
             <View style={styles.guestLoginTextCol}>
               <View style={styles.guestLoginTitleRow}>
-                <Ionicons name="log-in-outline" size={18} color="#00A3E0" />
+                <Ionicons name="log-in-outline" size={18} color="#08267E" />
                 <Text style={styles.guestLoginTitle}>Sign In / Register</Text>
               </View>
               <Text style={styles.guestLoginDesc}>
@@ -3077,7 +3077,7 @@ export default function ProfilePage({
 
             {/* Right Edge Arrow to Edit Personal Details */}
             <View style={styles.rightArrowBtn}>
-              <Ionicons name="chevron-forward" size={22} color="#00A3E0" />
+              <Ionicons name="chevron-forward" size={22} color="#08267E" />
             </View>
           </View>
         </TouchableOpacity>
@@ -3215,7 +3215,7 @@ export default function ProfilePage({
         {/* SECTION 1: MY ORDERS, SAVED ADDRESS & WISHLIST */}
         <View style={styles.menuGroup}>
           <View style={styles.menuGroupHeaderRow}>
-            <Ionicons name="bag-check-outline" size={15} color="#00A3E0" />
+            <Ionicons name="bag-check-outline" size={15} color="#08267E" />
             <Text style={styles.menuGroupHeader}>My Orders & Wishlist</Text>
           </View>
           <View style={styles.menuButtonsCard}>
@@ -3231,7 +3231,7 @@ export default function ProfilePage({
         {/* SECTION 2: MEMBERSHIP & COUPONS */}
         <View style={styles.menuGroup}>
           <View style={styles.menuGroupHeaderRow}>
-            <Ionicons name="ribbon-outline" size={15} color="#0284C7" />
+            <Ionicons name="ribbon-outline" size={15} color="#08267E" />
             <Text style={styles.menuGroupHeader}>Membership & Coupons</Text>
           </View>
           <View style={styles.menuButtonsCard}>
@@ -3349,9 +3349,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderRadius: 14,
     padding: 14,
     marginBottom: 12,
@@ -3369,18 +3369,18 @@ const styles = StyleSheet.create({
   guestLoginTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#0369A1',
+    color: '#08267E',
   },
   guestLoginDesc: {
     fontSize: 11,
-    color: '#0284C7',
+    color: '#08267E',
     lineHeight: 15,
   },
   guestLoginBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 8,
@@ -3413,7 +3413,7 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
@@ -3445,7 +3445,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 8,
@@ -3576,7 +3576,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 8,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -3694,7 +3694,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 8,
@@ -3714,7 +3714,7 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -3789,8 +3789,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   genderPillActive: {
-    borderColor: '#00A3E0',
-    backgroundColor: '#E0F2FE',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
   },
   typePillDisabled: {
     backgroundColor: '#F1F5F9',
@@ -3802,10 +3802,10 @@ const styles = StyleSheet.create({
   },
   addressTypeLimitNote: {
     fontSize: 11,
-    color: '#0284C7',
-    backgroundColor: '#F0F9FF',
+    color: '#08267E',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 5,
@@ -3818,7 +3818,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   genderPillTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
   },
   readOnlyField: {
@@ -3855,7 +3855,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 12,
     borderRadius: 8,
     marginBottom: 10,
@@ -3969,7 +3969,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -3977,7 +3977,7 @@ const styles = StyleSheet.create({
   pvEarnedBadgeText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   orderCardBtnRow: {
     flexDirection: 'row',
@@ -3989,14 +3989,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingVertical: 8,
     borderRadius: 6,
   },
   orderTrackBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   orderInvoiceBtn: {
     flex: 1,
@@ -4021,7 +4021,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     padding: 16,
     marginBottom: 16,
   },
@@ -4030,9 +4030,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
@@ -4045,7 +4045,7 @@ const styles = StyleSheet.create({
   gpsLocationBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   gpsLocationBtnTextSuccess: {
     fontSize: 12.5,
@@ -4056,7 +4056,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 6,
@@ -4064,7 +4064,7 @@ const styles = StyleSheet.create({
   },
   locationFeedbackText: {
     fontSize: 12,
-    color: '#0369A1',
+    color: '#08267E',
     fontWeight: '600',
     flex: 1,
   },
@@ -4081,7 +4081,7 @@ const styles = StyleSheet.create({
   },
   lookupText: {
     fontSize: 11,
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '600',
   },
   detectedAreasContainer: {
@@ -4120,8 +4120,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   areaChipBtnActive: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#0284C7',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   areaChipText: {
     fontSize: 11,
@@ -4129,7 +4129,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   areaChipTextActive: {
-    color: '#0284C7',
+    color: '#08267E',
     fontWeight: '700',
   },
   twoColRow: {
@@ -4156,7 +4156,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -4164,7 +4164,7 @@ const styles = StyleSheet.create({
   addressTypeBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   defaultBadgePill: {
     backgroundColor: '#DCFCE7',
@@ -4208,7 +4208,7 @@ const styles = StyleSheet.create({
   setAsDefaultBtnText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   deleteAddressBtn: {
     flexDirection: 'row',
@@ -4240,7 +4240,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   promoApplyBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 18,
     justifyContent: 'center',
     borderRadius: 8,
@@ -4301,7 +4301,7 @@ const styles = StyleSheet.create({
   copyCouponBtnText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   couponCodeText: {
     fontSize: 15,
@@ -4449,15 +4449,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   profileFreeshipPillText: {
-    color: '#0284C7',
+    color: '#08267E',
     fontSize: 10,
     fontWeight: '700',
   },
@@ -4587,7 +4587,7 @@ const styles = StyleSheet.create({
   editBankActionText: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   bankFormBox: {
     marginTop: 10,
@@ -4764,7 +4764,7 @@ const styles = StyleSheet.create({
   },
   modalPrimaryBtn: {
     flex: 1,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 10,
     paddingVertical: 13,
     alignItems: 'center',
@@ -4781,24 +4781,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderRadius: 10,
     paddingVertical: 13,
   },
   modalSecondaryBtnText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 14,
     fontWeight: '800',
   },
 
   // Tracking Modal Styles
   trackingCourierCard: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     padding: 14,
     gap: 10,
   },
@@ -4810,7 +4810,7 @@ const styles = StyleSheet.create({
   courierName: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#0284C7',
+    color: '#08267E',
   },
   courierLivePill: {
     flexDirection: 'row',
@@ -4837,7 +4837,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 4,
     borderTopWidth: 1,
-    borderTopColor: '#E0F2FE',
+    borderTopColor: '#EEF2FF',
   },
   courierGridCol: {
     flex: 1,
@@ -4854,9 +4854,9 @@ const styles = StyleSheet.create({
   },
   courierStatusNotice: {
     fontSize: 12,
-    color: '#0369A1',
+    color: '#08267E',
     fontWeight: '600',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     padding: 8,
     borderRadius: 6,
   },
@@ -4895,9 +4895,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#16A34A',
   },
   stepperCircleCurrent: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderWidth: 2,
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
   },
   stepperCircleFuture: {
     backgroundColor: '#F1F5F9',
@@ -4930,13 +4930,13 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   stepperStepTitleCurrent: {
-    color: '#00A3E0',
+    color: '#08267E',
   },
   stepperStepTitleFuture: {
     color: '#94A3B8',
   },
   stepperActivePill: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 10,
@@ -4992,7 +4992,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     padding: 12,
     borderLeftWidth: 4,
-    borderLeftColor: '#00A3E0',
+    borderLeftColor: '#08267E',
   },
   invoiceCompanyName: {
     fontSize: 14,
@@ -5034,7 +5034,7 @@ const styles = StyleSheet.create({
   invoiceMetaValBold: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   invoiceSubMetaVal: {
     fontSize: 11.5,
@@ -5116,13 +5116,13 @@ const styles = StyleSheet.create({
   invoiceGrandTotalVal: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   invoicePvRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -5132,7 +5132,7 @@ const styles = StyleSheet.create({
   invoicePvText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#08267E',
   },
   invoiceStampCard: {
     flexDirection: 'row',
@@ -5177,7 +5177,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 3,
     borderWidth: 1.5,
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
   },
   notifBadgeText: {
     color: '#FFFFFF',
@@ -5194,7 +5194,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   unreadCountBadge: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 12,
@@ -5227,7 +5227,7 @@ const styles = StyleSheet.create({
   notifToolBtnText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   notifFilterRow: {
     flexDirection: 'row',
@@ -5243,8 +5243,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   notifFilterPillActive: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#00A3E0',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   notifFilterText: {
     fontSize: 11.5,
@@ -5271,10 +5271,10 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   notifCardUnread: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#C7D2FE',
     borderLeftWidth: 3.5,
-    borderLeftColor: '#00A3E0',
+    borderLeftColor: '#08267E',
   },
   notifCardTop: {
     flexDirection: 'row',
@@ -5306,7 +5306,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   notifCardTime: {
     fontSize: 11,
@@ -5335,7 +5335,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 7,
@@ -5380,14 +5380,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#00A3E0',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
     gap: 4,
   },
   editAddressBtnText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
 });
 

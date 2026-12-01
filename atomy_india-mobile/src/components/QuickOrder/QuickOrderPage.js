@@ -16,7 +16,7 @@ import { ALL_PRODUCTS } from '../../data/mockData';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
 import { getHighResImageUrl } from '../../utils/imageUtils';
 
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const phoenixLogo = require('../../../assets/logo.png');
 
 // Curated authentic popular & fast-selling Atomy India products
 const POPULAR_FAST_SELLING_METADATA = [
@@ -39,8 +39,8 @@ const POPULAR_FAST_SELLING_METADATA = [
   {
     id: 'D00003',
     tag: '🏆 TOP SELLER',
-    tagColor: '#0284C7',
-    tagBg: '#E0F2FE',
+    tagColor: '#08267E',
+    tagBg: '#EEF2FF',
     subtitle: 'The Fame 5-Piece Hydrating Daily Care',
     category: 'beauty',
   },
@@ -111,8 +111,8 @@ const POPULAR_FAST_SELLING_METADATA = [
   {
     id: 'D00693',
     tag: '💆 SCALP & HAIR',
-    tagColor: '#0284C7',
-    tagBg: '#E0F2FE',
+    tagColor: '#08267E',
+    tagBg: '#EEF2FF',
     subtitle: 'Scalpcare 2 Set (Shampoo & Treatment)',
     category: 'personal',
   },
@@ -349,7 +349,7 @@ export default function QuickOrderPage({
       <View style={styles.memberAddressCard}>
         <View style={styles.memberBadgeRow}>
           <View style={styles.memberGreetingBadge}>
-            <Ionicons name="shield-checkmark" size={13} color="#00A3E0" />
+            <Ionicons name="shield-checkmark" size={13} color="#08267E" />
             <Text style={styles.memberGreetingText}>
               {currentUser?.memberId
                 ? `★ DP Member: ${currentUser?.name || 'Member'} (ID: ${currentUser.memberId})`
@@ -376,7 +376,7 @@ export default function QuickOrderPage({
           Enter Product Code (e.g. D00101, D00207) or Name:
         </Text>
         <View style={styles.searchBar}>
-          <Ionicons name="barcode-outline" size={20} color="#00A3E0" />
+          <Ionicons name="barcode-outline" size={20} color="#08267E" />
           <TextInput
             style={styles.searchInput}
             placeholder="Type product code or keyword..."
@@ -414,7 +414,7 @@ export default function QuickOrderPage({
                   <View style={styles.suggestionPvBadge}>
                     <Text style={styles.suggestionPvText}>+{pv.toLocaleString('en-IN')} PV</Text>
                   </View>
-                  <Ionicons name="add-circle" size={22} color="#00A3E0" />
+                  <Ionicons name="add-circle" size={22} color="#08267E" />
                 </TouchableOpacity>
               );
             })}
@@ -436,7 +436,7 @@ export default function QuickOrderPage({
           <View style={styles.orderSheetSection}>
             <View style={styles.listHeaderRow}>
               <View style={styles.listHeaderTitleGroup}>
-                <Ionicons name="receipt-outline" size={18} color="#00A3E0" />
+                <Ionicons name="receipt-outline" size={18} color="#08267E" />
                 <Text style={styles.listHeaderTitle}>
                   Order Sheet Items ({orderRows.length})
                 </Text>
@@ -514,7 +514,7 @@ export default function QuickOrderPage({
         {orderRows.length === 0 && (
           <View style={styles.sheetEmptyPrompt}>
             <View style={styles.sheetEmptyIconCircle}>
-              <Ionicons name="flash" size={20} color="#00A3E0" />
+              <Ionicons name="flash" size={20} color="#08267E" />
             </View>
             <View style={styles.sheetEmptyTextWrap}>
               <Text style={styles.sheetEmptyTitle}>Quick Order Sheet Ready</Text>
@@ -636,7 +636,7 @@ export default function QuickOrderPage({
                       </View>
 
                       <View style={styles.popularPvBadge}>
-                        <Ionicons name="sparkles" size={11} color="#00A3E0" />
+                        <Ionicons name="sparkles" size={11} color="#08267E" />
                         <Text style={styles.popularPvText}>
                           +{pv.toLocaleString('en-IN')} PV
                         </Text>
@@ -696,7 +696,7 @@ export default function QuickOrderPage({
               <Text style={styles.bottomTotalText}>₹ {totalPrice.toLocaleString('en-IN')}</Text>
             </View>
             <View style={styles.bottomPvBadge}>
-              <Ionicons name="sparkles" size={13} color="#00A3E0" />
+              <Ionicons name="sparkles" size={13} color="#08267E" />
               <Text style={styles.bottomPvText}>+{totalPv.toLocaleString('en-IN')} PV</Text>
             </View>
           </View>
@@ -707,7 +707,7 @@ export default function QuickOrderPage({
               onPress={handleAddAllToCart}
               activeOpacity={0.8}
             >
-              <Ionicons name="cart-outline" size={16} color="#00A3E0" />
+              <Ionicons name="cart-outline" size={16} color="#08267E" />
               <Text style={styles.addToCartBtnText}>Add to Cart</Text>
             </TouchableOpacity>
 
@@ -813,13 +813,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   memberGreetingText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -894,7 +894,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   suggestionCodeBadge: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -902,7 +902,7 @@ const styles = StyleSheet.create({
   suggestionCodeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   suggestionName: {
     flex: 1,
@@ -943,16 +943,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E0F2FE',
+    borderColor: '#EEF2FF',
     borderLeftWidth: 4,
-    borderLeftColor: '#00A3E0',
+    borderLeftColor: '#08267E',
     gap: 12,
   },
   sheetEmptyIconCircle: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -971,7 +971,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   sheetEmptyHighlight: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   orderSheetSection: {
@@ -1026,8 +1026,8 @@ const styles = StyleSheet.create({
   productCodeBadge: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00A3E0',
-    backgroundColor: '#E0F2FE',
+    color: '#08267E',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 3,
@@ -1051,7 +1051,7 @@ const styles = StyleSheet.create({
   },
   rowPvText: {
     fontSize: 11,
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   qtyControlGroup: {
@@ -1121,8 +1121,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   popularTabChipActive: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#00A3E0',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   popularTabChipText: {
     fontSize: 12,
@@ -1170,7 +1170,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   popularCodeBadge: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
@@ -1178,7 +1178,7 @@ const styles = StyleSheet.create({
   popularCodeText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   popularTagPill: {
     paddingHorizontal: 6,
@@ -1226,7 +1226,7 @@ const styles = StyleSheet.create({
   popularPvBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1235,7 +1235,7 @@ const styles = StyleSheet.create({
   popularPvText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   popularActionCol: {
     alignItems: 'center',
@@ -1245,7 +1245,7 @@ const styles = StyleSheet.create({
   popularAddBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
@@ -1273,7 +1273,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   popularQtyStepperBtn: {
     paddingHorizontal: 7,
@@ -1321,14 +1321,14 @@ const styles = StyleSheet.create({
   bottomPvBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
     gap: 4,
   },
   bottomPvText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
     fontSize: 12.5,
   },
@@ -1341,15 +1341,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     paddingVertical: 11,
     borderRadius: 8,
     gap: 6,
   },
   addToCartBtnText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1357,7 +1357,7 @@ const styles = StyleSheet.create({
     flex: 1.2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 11,
     borderRadius: 8,
   },

@@ -4,10 +4,12 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
   Modal,
   TextInput,
   ActivityIndicator,
   ScrollView,
+  KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,14 +19,15 @@ import locationService, {
   detectCustomerLiveLocation,
   applyDetectedLocation,
   lookupPostalPincode,
+  lookupLocationByName,
   addLocationListener,
 } from '../../services/locationService';
 import storageService from '../../services/storageService';
 import { fetchHubDetails } from '../../services/api';
 
 export default function DeliveryLocationBar({ onLocationChange }) {
-  const [pincode, setPincode] = useState(() => storageService.getDeliveryPincode() || '635002');
-  const [city, setCity] = useState(() => storageService.getDeliveryCity() || 'Krishnagiri');
+  const [pincode, setPincode] = useState(() => storageService.getDeliveryPincode() || '');
+  const [city, setCity] = useState(() => storageService.getDeliveryCity() || '');
   const [hubDetails, setHubDetails] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
@@ -34,37 +37,39 @@ export default function DeliveryLocationBar({ onLocationChange }) {
 
   // Sync state on mount and listen to broadcasted location changes
   useEffect(() => {
-    let initialPin = storageService.getDeliveryPincode() || '635002';
-    let initialCity = storageService.getDeliveryCity() || 'Krishnagiri';
+    let initialPin = storageService.getDeliveryPincode() || '';
+    let initialCity = storageService.getDeliveryCity() || '';
 
-    // Clear misleading Chennai cellular telecom gateway IP if cached
-    if (initialPin === '600001') {
-      initialPin = '635002';
-      initialCity = 'Krishnagiri';
-      storageService.saveDeliveryLocation('635002', 'Krishnagiri', 'Tamil Nadu');
+    if (initialCity && /\(\d{6}\)\s*$/.test(initialCity)) {
+      initialCity = initialCity.replace(/\s*\(\d{6}\)\s*$/g, '').trim() || 'Local Area';
     }
 
     setPincode(initialPin);
     setCity(initialCity);
 
-    // Initial hub lookup
-    fetchHubDetails(initialPin).then((hub) => {
-      if (hub) setHubDetails(hub);
-    });
+    // Initial hub lookup only if customer has a pincode
+    if (initialPin) {
+      fetchHubDetails(initialPin).then((hub) => {
+        setHubDetails(hub || { found: false, pincode: initialPin });
+      });
+    }
 
     // Auto-detect live GPS location on initial mount in background
     detectCustomerLiveLocation({ force: false }).then((loc) => {
-      if (loc && loc.pincode && loc.pincode !== '600001') {
+      if (loc && loc.pincode) {
         setPincode(loc.pincode);
-        setCity(loc.city || 'Krishnagiri');
+        setCity(loc.city || 'Local Area');
+        fetchHubDetails(loc.pincode).then((hub) => {
+          setHubDetails(hub || { found: false, pincode: loc.pincode });
+        });
       }
     });
 
     const unsubscribe = addLocationListener((data) => {
       if (data?.pincode) {
         setPincode(data.pincode);
-        setCity(data.city || 'Krishnagiri');
-        if (data.hubDetails) setHubDetails(data.hubDetails);
+        setCity(data.city || 'Local Area');
+        setHubDetails(data.hubDetails || { found: false, pincode: data.pincode });
         if (onLocationChange) onLocationChange(data);
       }
     });
@@ -82,9 +87,9 @@ export default function DeliveryLocationBar({ onLocationChange }) {
       const loc = await detectCustomerLiveLocation({ force: true });
       if (loc && loc.pincode) {
         setPincode(loc.pincode);
-        setCity(loc.city || 'Krishnagiri');
+        setCity(loc.city || 'Local Area');
         const hub = await fetchHubDetails(loc.pincode);
-        if (hub) setHubDetails(hub);
+        setHubDetails(hub || { found: false, pincode: loc.pincode });
         setStatusMessage(`✓ Connected to ${loc.city || 'Area'} (${loc.pincode})`);
         setTimeout(() => {
           setStatusMessage('');
@@ -100,10 +105,16 @@ export default function DeliveryLocationBar({ onLocationChange }) {
     }
   };
 
-  // Apply PIN code from input or quick select chip
+  // Apply PIN code or city/area name from manual input
   const handleApplyPincode = async (targetPin) => {
-    const clean = String(targetPin || inputPin || '').trim();
-    if (!/^\d{6}$/.test(clean)) {
+    const raw = String(targetPin || inputPin || '').trim();
+    if (!raw) {
+      setLookupError('Please enter a 6-digit PIN code or city/area name.');
+      return;
+    }
+
+    const isPin = /^\d{6}$/.test(raw);
+    if (!isPin && /^\d+$/.test(raw)) {
       setLookupError('Please enter a valid 6-digit Indian PIN code.');
       return;
     }
@@ -113,29 +124,39 @@ export default function DeliveryLocationBar({ onLocationChange }) {
     setStatusMessage('Resolving postal area and regional hub...');
 
     try {
-      const postal = await lookupPostalPincode(clean);
-      const chosenCity = postal?.areaName || 'Krishnagiri';
-      const chosenState = postal?.state || 'Tamil Nadu';
+      const postal = isPin
+        ? await lookupPostalPincode(raw)
+        : await lookupLocationByName(raw);
+
+      if (!postal || !postal.pincode) {
+        setLookupError('Location not found. Please enter a valid 6-digit PIN code.');
+        setStatusMessage('');
+        return;
+      }
+
+      const resolvedPin = postal.pincode;
+      const chosenCity = postal.areaName || raw;
+      const chosenState = postal.state || 'Tamil Nadu';
 
       const res = await applyDetectedLocation({
-        pincode: clean,
+        pincode: resolvedPin,
         city: chosenCity,
         state: chosenState,
         method: 'manual',
       });
 
-      setPincode(clean);
+      setPincode(resolvedPin);
       setCity(chosenCity);
-      if (res?.hubDetails) setHubDetails(res.hubDetails);
+      setHubDetails(res?.hubDetails || { found: false, pincode: resolvedPin });
 
-      setStatusMessage(`✓ Connected to ${chosenCity} (${clean})`);
+      setStatusMessage(`✓ Connected to ${chosenCity} (${resolvedPin})`);
       setTimeout(() => {
         setStatusMessage('');
         setIsModalOpen(false);
         setInputPin('');
       }, 1000);
     } catch (err) {
-      setLookupError('Failed to resolve PIN code. Using regional fallback.');
+      setLookupError('Failed to resolve location. Please try a 6-digit PIN code.');
     } finally {
       setIsDetecting(false);
     }
@@ -153,7 +174,7 @@ export default function DeliveryLocationBar({ onLocationChange }) {
         onPress={() => setIsModalOpen(true)}
       >
         <View style={styles.stripLeft}>
-          <Ionicons name="location-sharp" size={14} color="#00a3e0" style={styles.stripIcon} />
+          <Ionicons name="location-sharp" size={14} color="#08267E" style={styles.stripIcon} />
           <Text style={styles.stripText} numberOfLines={1}>
             <Text style={styles.stripLabel}>Current Area: </Text>
             <Text style={styles.stripLocationBold}>{shortLabel}</Text>
@@ -162,7 +183,7 @@ export default function DeliveryLocationBar({ onLocationChange }) {
 
         <View style={styles.stripRight}>
           <Text style={styles.changeText}>Change</Text>
-          <Ionicons name="chevron-down" size={13} color="#0284c7" />
+          <Ionicons name="chevron-down" size={13} color="#08267E" />
         </View>
       </TouchableOpacity>
 
@@ -173,19 +194,21 @@ export default function DeliveryLocationBar({ onLocationChange }) {
         animationType="slide"
         onRequestClose={() => setIsModalOpen(false)}
       >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setIsModalOpen(false)}
-        >
-          <View
-            style={styles.modalContent}
-            onStartShouldSetResponder={() => true}
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setIsModalOpen(false)}
+          />
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={{ width: '100%' }}
+            pointerEvents="box-none"
           >
+            <View style={styles.modalContent}>
             {/* Modal Header */}
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderLeft}>
-                <Ionicons name="location" size={18} color="#00a3e0" />
+                <Ionicons name="location" size={18} color="#08267E" />
                 <Text style={styles.modalTitle}>Choose Current Delivery Area</Text>
               </View>
               <TouchableOpacity
@@ -196,7 +219,11 @@ export default function DeliveryLocationBar({ onLocationChange }) {
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={styles.modalScroll}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.modalScroll}
+            >
               <Text style={styles.modalSubtitle}>
                 Select your area to connect to the nearest Atomy India Regional Logistics Hub for 2-Day SLA delivery and authentic distributor wholesale pricing.
               </Text>
@@ -233,28 +260,31 @@ export default function DeliveryLocationBar({ onLocationChange }) {
                 </View>
               ) : null}
 
-              {/* 2. Manual PIN Code Input */}
+              {/* 2. Manual PIN Code or Area Input */}
               <View style={styles.pinInputSection}>
-                <Text style={styles.inputLabel}>Or Enter 6-Digit PIN Code</Text>
+                <Text style={styles.inputLabel}>Or Enter 6-Digit PIN Code / City</Text>
                 <View style={styles.inputRow}>
                   <TextInput
                     style={styles.pinInput}
-                    placeholder="e.g. 635002"
+                    placeholder="e.g. 635002 or Dharmapuri"
                     placeholderTextColor="#94A3B8"
-                    keyboardType="number-pad"
-                    maxLength={6}
+                    keyboardType="default"
+                    autoCapitalize="words"
+                    returnKeyType="done"
+                    maxLength={40}
                     value={inputPin}
                     onChangeText={(txt) => {
-                      setInputPin(txt.replace(/\D/g, ''));
+                      setInputPin(txt);
                       setLookupError('');
                     }}
+                    onSubmitEditing={() => handleApplyPincode()}
                   />
                   <TouchableOpacity
-                    style={styles.applyBtn}
+                    style={[styles.applyBtn, inputPin.trim().length > 0 && styles.applyBtnActive]}
                     onPress={() => handleApplyPincode()}
-                    disabled={isDetecting || inputPin.length !== 6}
+                    disabled={isDetecting}
                   >
-                    <Text style={[styles.applyBtnText, inputPin.length === 6 && styles.applyBtnTextActive]}>
+                    <Text style={[styles.applyBtnText, inputPin.trim().length > 0 && styles.applyBtnTextActive]}>
                       Apply
                     </Text>
                   </TouchableOpacity>
@@ -262,37 +292,48 @@ export default function DeliveryLocationBar({ onLocationChange }) {
               </View>
 
               {/* 3. Active Regional Hub Card */}
-              <View style={styles.hubInfoCard}>
-                <View style={styles.hubHeaderRow}>
-                  <View style={styles.hubStatusDot} />
-                  <Text style={styles.hubBadgeText}>CONNECTED REGIONAL LOGISTICS HUB</Text>
-                </View>
-                <Text style={styles.hubNameText}>
-                  {hubDetails?.hubName || (pincode === '635002' ? 'Selva Regional Logistics Hub' : 'Regional Logistics Hub')}
-                </Text>
-                <Text style={styles.hubAddressText}>
-                  📍 {hubDetails?.hubAddress || 'RK Tower, Rayakotta main road, bayanapalli, Krishnagiri - 635002'}
-                </Text>
-                <View style={styles.hubMetaRow}>
-                  <Text style={styles.hubMetaItem}>
-                    👤 Manager: <Text style={styles.hubMetaBold}>{hubDetails?.contactPerson || 'Selva Kumar'}</Text>
-                  </Text>
-                  <Text style={styles.hubMetaItem}>
-                    ⚡ SLA: <Text style={styles.hubMetaBold}>2-Day SLA (Nearby Hub)</Text>
-                  </Text>
-                </View>
-                {hubDetails?.coManagerName && (
-                  <View style={styles.coManagerRow}>
-                    <Ionicons name="shield-checkmark" size={12} color="#0284c7" />
-                    <Text style={styles.coManagerText}>
-                      Standby Hub Co-Manager: <Text style={styles.hubMetaBold}>{hubDetails.coManagerName}</Text>
+              {hubDetails?.found ? (
+                <View style={styles.hubInfoCard}>
+                  <View style={styles.hubHeaderRow}>
+                    <View style={styles.hubStatusDot} />
+                    <Text style={styles.hubBadgeText}>CONNECTED REGIONAL LOGISTICS HUB</Text>
+                  </View>
+                  <Text style={styles.hubNameText}>{hubDetails.hubName}</Text>
+                  <Text style={styles.hubAddressText}>📍 {hubDetails.hubAddress}</Text>
+                  <View style={styles.hubMetaRow}>
+                    <Text style={styles.hubMetaItem}>
+                      👤 Manager: <Text style={styles.hubMetaBold}>{hubDetails.contactPerson}</Text>
+                    </Text>
+                    <Text style={styles.hubMetaItem}>
+                      ⚡ SLA: <Text style={styles.hubMetaBold}>2-Day SLA (Nearby Hub)</Text>
                     </Text>
                   </View>
-                )}
-              </View>
+                  {hubDetails?.coManagerName && (
+                    <View style={styles.coManagerRow}>
+                      <Ionicons name="shield-checkmark" size={12} color="#08267E" />
+                      <Text style={styles.coManagerText}>
+                        Standby Hub Co-Manager: <Text style={styles.hubMetaBold}>{hubDetails.coManagerName}</Text>
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              ) : pincode ? (
+                <View style={[styles.hubInfoCard, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
+                  <View style={styles.hubHeaderRow}>
+                    <View style={[styles.hubStatusDot, { backgroundColor: '#D97706' }]} />
+                    <Text style={[styles.hubBadgeText, { color: '#B45309' }]}>
+                      NO REGIONAL HUB AT PIN {pincode}
+                    </Text>
+                  </View>
+                  <Text style={styles.hubAddressText}>
+                    No Atomy Regional Logistics Hub is currently assigned to PIN {pincode}. You can still browse or enter another PIN code above.
+                  </Text>
+                </View>
+              ) : null}
             </ScrollView>
           </View>
-        </TouchableOpacity>
+          </KeyboardAvoidingView>
+        </View>
       </Modal>
     </>
   );
@@ -303,9 +344,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#f0f9ff',
+    backgroundColor: '#EEF2FF',
     borderBottomWidth: 1,
-    borderBottomColor: '#bae6fd',
+    borderBottomColor: '#C7D2FE',
     paddingVertical: 7,
     paddingHorizontal: 12,
   },
@@ -323,11 +364,11 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   stripLabel: {
-    color: '#0369a1',
+    color: '#08267E',
     fontWeight: '500',
   },
   stripLocationBold: {
-    color: '#0284c7',
+    color: '#08267E',
     fontWeight: '700',
   },
   stripRight: {
@@ -339,7 +380,7 @@ const styles = StyleSheet.create({
   changeText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#0284c7',
+    color: '#08267E',
   },
 
   // Modal Styles
@@ -393,19 +434,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00a3e0',
+    backgroundColor: '#08267E',
     borderRadius: 9,
     paddingVertical: 11,
     paddingHorizontal: 16,
     marginBottom: 12,
-    shadowColor: '#00a3e0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 3,
     elevation: 2,
   },
   detectBtnDisabled: {
-    backgroundColor: '#7dd3fc',
+    backgroundColor: '#94A3B8',
   },
   detectBtnText: {
     color: '#FFFFFF',
@@ -476,13 +517,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  applyBtnActive: {
+    backgroundColor: '#08267E',
+  },
   applyBtnText: {
     fontSize: 13,
     fontWeight: '700',
     color: '#94A3B8',
   },
   applyBtnTextActive: {
-    color: '#00a3e0',
+    color: '#FFFFFF',
   },
   hubInfoCard: {
     backgroundColor: '#F8FAFC',
@@ -549,7 +593,7 @@ const styles = StyleSheet.create({
   },
   coManagerText: {
     fontSize: 11,
-    color: '#0369A1',
+    color: '#08267E',
   },
 });
 

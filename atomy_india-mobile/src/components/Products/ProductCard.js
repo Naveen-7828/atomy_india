@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   },
   pvBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,

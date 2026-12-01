@@ -602,7 +602,7 @@ export default function ProductDetailPage({
           {/* 5. PV Value & Membership DP Hint right below the price row */}
           <View style={styles.pvAndMemberSection}>
             <View style={styles.pvBadgePill}>
-              <Ionicons name="sparkles" size={13} color="#00A3E0" />
+              <Ionicons name="sparkles" size={13} color="#08267E" />
               <Text style={styles.pvBadgePillText}>{pv.toLocaleString('en-IN')} PV</Text>
             </View>
 
@@ -646,7 +646,7 @@ export default function ProductDetailPage({
 
                 <View style={styles.verticalStatRow}>
                   <View style={styles.statIconWrap}>
-                    <Ionicons name="document-text" size={17} color="#00A3E0" />
+                    <Ionicons name="document-text" size={17} color="#08267E" />
                   </View>
                   <Text style={styles.verticalStatLabel}>
                     <Text style={styles.verticalStatBold}>{stats.purchased.toLocaleString('en-IN')}</Text> Purchased
@@ -655,7 +655,7 @@ export default function ProductDetailPage({
 
                 <View style={styles.verticalStatRow}>
                   <View style={styles.statIconWrap}>
-                    <Ionicons name="bag" size={17} color="#00A3E0" />
+                    <Ionicons name="bag" size={17} color="#08267E" />
                   </View>
                   <Text style={styles.verticalStatLabel}>
                     <Text style={styles.verticalStatBold}>{stats.addedToCart.toLocaleString('en-IN')}</Text> Added to cart
@@ -687,31 +687,6 @@ export default function ProductDetailPage({
           </View>
 
           {/* Quantity Selector */}
-          <View style={styles.qtySectionWrapper}>
-            <Text style={styles.qtyLabel}>Quantity</Text>
-            <View style={styles.officialStepper}>
-              <TouchableOpacity
-                style={styles.stepperBtn}
-                onPress={() => setQty((prev) => Math.max(1, prev - 1))}
-                disabled={qty <= 1}
-              >
-                <Ionicons
-                  name="remove"
-                  size={16}
-                  color={qty <= 1 ? '#CBD5E1' : '#334155'}
-                />
-              </TouchableOpacity>
-
-              <Text style={styles.stepperValBox}>{qty}</Text>
-
-              <TouchableOpacity
-                style={styles.stepperBtn}
-                onPress={() => setQty((prev) => prev + 1)}
-              >
-                <Ionicons name="add" size={16} color="#334155" />
-              </TouchableOpacity>
-            </View>
-          </View>
         </View>
 
         {/* 7. 4-Tab Navigation Bar (Equal Spacing between all sections) */}
@@ -996,7 +971,7 @@ export default function ProductDetailPage({
                                 </Text>
                               )}
                             </View>
-                            <Ionicons name="open-outline" size={14} color="#0284C7" style={{ marginLeft: 6 }} />
+                            <Ionicons name="open-outline" size={14} color="#08267E" style={{ marginLeft: 6 }} />
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -1023,7 +998,7 @@ export default function ProductDetailPage({
                     return displayImages && displayImages.length > 0 ? (
                       <View style={styles.brochureImagesContainer}>
                         <View style={styles.brochureZoomHint}>
-                          <Ionicons name="search-outline" size={14} color="#0284C7" />
+                          <Ionicons name="search-outline" size={14} color="#08267E" />
                           <Text style={styles.brochureZoomHintText}>
                             Tap any brochure section to view in High-Definition Zoom
                           </Text>
@@ -1278,7 +1253,34 @@ export default function ProductDetailPage({
       {/* 10. Official Sticky Bottom Purchase Bar */}
       <View style={styles.stickyBottomBar}>
         <View style={styles.bottomPriceCol}>
-          <Text style={styles.bottomPriceLabel}>{qty} Unit(s)</Text>
+          <View style={styles.bottomQtyStepper}>
+            <TouchableOpacity
+              style={styles.bottomStepperBtn}
+              onPress={() => setQty((prev) => Math.max(1, prev - 1))}
+              disabled={qty <= 1}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 4 }}
+              accessibilityLabel="Decrease quantity"
+            >
+              <Ionicons
+                name="remove"
+                size={14}
+                color={qty <= 1 ? '#CBD5E1' : '#08267E'}
+              />
+            </TouchableOpacity>
+
+            <Text style={styles.bottomQtyText}>
+              {qty} {qty === 1 ? 'Unit' : 'Units'}
+            </Text>
+
+            <TouchableOpacity
+              style={styles.bottomStepperBtn}
+              onPress={() => setQty((prev) => prev + 1)}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 6 }}
+              accessibilityLabel="Increase quantity"
+            >
+              <Ionicons name="add" size={14} color="#08267E" />
+            </TouchableOpacity>
+          </View>
           <Text style={styles.bottomPriceVal}>₹ {formatInr(totalPrice)}</Text>
           <Text style={styles.bottomPvVal}>+{totalPv.toLocaleString('en-IN')} PV</Text>
         </View>
@@ -1298,7 +1300,7 @@ export default function ProductDetailPage({
             }}
             activeOpacity={0.85}
           >
-            <Ionicons name="cart-outline" size={18} color={isOutOfDelivery ? '#94A3B8' : '#00A3E0'} />
+            <Ionicons name="cart-outline" size={18} color={isOutOfDelivery ? '#94A3B8' : '#08267E'} />
             <Text style={[styles.bottomCartBtnText, isOutOfDelivery && styles.bottomBtnTextDisabled]}>Cart</Text>
           </TouchableOpacity>
 
@@ -1335,7 +1337,7 @@ export default function ProductDetailPage({
           <View style={styles.taxModalCard} onStartShouldSetResponder={() => true}>
             <View style={styles.taxModalHeader}>
               <View style={styles.taxModalHeaderLeft}>
-                <Ionicons name="receipt-outline" size={20} color="#00A3E0" />
+                <Ionicons name="receipt-outline" size={20} color="#08267E" />
                 <Text style={styles.taxModalTitle}>Price & Tax Breakdown</Text>
               </View>
               <TouchableOpacity
@@ -1598,7 +1600,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 14,
     left: 16,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 8,
     paddingVertical: 3.5,
     borderRadius: 4,
@@ -1704,8 +1706,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   thumbItemActive: {
-    borderColor: '#00A3E0',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
     borderWidth: 2,
   },
   thumbImg: {
@@ -1741,7 +1743,7 @@ const styles = StyleSheet.create({
   },
   reviewUnderline: {
     textDecorationLine: 'underline',
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '600',
   },
   actionIconsRight: {
@@ -1765,8 +1767,8 @@ const styles = StyleSheet.create({
   },
   freeDelivPillWrap: {
     borderWidth: 1,
-    borderColor: '#BAE6FD',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#C7D2FE',
+    backgroundColor: '#EEF2FF',
     borderRadius: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -1774,12 +1776,12 @@ const styles = StyleSheet.create({
   freeDelivPill: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   hashtagPillWrap: {
     borderWidth: 1,
-    borderColor: '#BAE6FD',
-    backgroundColor: '#E0F2FE',
+    borderColor: '#C7D2FE',
+    backgroundColor: '#EEF2FF',
     borderRadius: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -1787,14 +1789,14 @@ const styles = StyleSheet.create({
   hashtagPillText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   gstHashtagPillWrap: {
-    borderColor: '#BAE6FD',
-    backgroundColor: '#E0F2FE',
+    borderColor: '#C7D2FE',
+    backgroundColor: '#EEF2FF',
   },
   gstHashtagPillText: {
-    color: '#0369A1',
+    color: '#08267E',
   },
   regionalStockBanner: {
     flexDirection: 'row',
@@ -1921,9 +1923,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -1931,7 +1933,7 @@ const styles = StyleSheet.create({
   pvBadgePillText: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   joinMemberHintWrap: {
     flexDirection: 'row',
@@ -2063,7 +2065,7 @@ const styles = StyleSheet.create({
   },
   tabNavBtnActive: {
     borderBottomWidth: 2.5,
-    borderBottomColor: '#00A3E0',
+    borderBottomColor: '#08267E',
   },
   tabNavBtnText: {
     fontSize: 11,
@@ -2072,7 +2074,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   tabNavBtnTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '900',
   },
 
@@ -2166,15 +2168,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#BAE6FD',
+    borderBottomColor: '#C7D2FE',
   },
   brochureZoomHintText: {
     fontSize: 11,
-    color: '#0369A1',
+    color: '#08267E',
     fontWeight: '600',
   },
   brochureImageWrapper: {
@@ -2255,7 +2257,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontStyle: 'italic',
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   // Video Link in Product Information
   specVideoTh: {
@@ -2271,7 +2273,7 @@ const styles = StyleSheet.create({
   specVideoLinkUrl: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
     textDecorationLine: 'underline',
   },
   specVideoLinkSub: {
@@ -2309,7 +2311,7 @@ const styles = StyleSheet.create({
   videoInfoFooterUrl: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
     textDecorationLine: 'underline',
   },
   videoInfoFooterTitle: {
@@ -2461,7 +2463,7 @@ const styles = StyleSheet.create({
   },
   zoneTableRowHeader: {
     flexDirection: 'row',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingVertical: 6,
     paddingHorizontal: 8,
   },
@@ -2559,11 +2561,36 @@ const styles = StyleSheet.create({
   },
   bottomPriceCol: {
     justifyContent: 'center',
+    flexShrink: 1,
+    marginRight: 8,
   },
-  bottomPriceLabel: {
-    fontSize: 10.5,
-    color: '#64748B',
-    fontWeight: '600',
+  bottomQtyStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 6,
+    marginBottom: 4,
+    overflow: 'hidden',
+  },
+  bottomStepperBtn: {
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bottomQtyText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0F172A',
+    paddingHorizontal: 6,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 2,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: '#E2E8F0',
   },
   bottomPriceVal: {
     fontSize: 17,
@@ -2573,7 +2600,7 @@ const styles = StyleSheet.create({
   bottomPvVal: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   bottomBtnsRow: {
     flexDirection: 'row',
@@ -2586,20 +2613,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
   },
   bottomCartBtnText: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   bottomBuyBtn: {
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2694,7 +2721,7 @@ const styles = StyleSheet.create({
   modalTotalValue: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   taxModalNoteWrap: {
     flexDirection: 'row',
@@ -2712,7 +2739,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   taxModalCloseBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
@@ -2796,7 +2823,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   modalThumbItemActive: {
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
     borderWidth: 2,
     backgroundColor: '#0F172A',
   },

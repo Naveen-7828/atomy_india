@@ -25,6 +25,7 @@ function LandingProductCard({
   product,
   onPress,
   onAddToCart,
+  isInCart = false,
   isFavorite = false,
   onToggleFavorite,
   cardWidth = 176,
@@ -102,13 +103,6 @@ function LandingProductCard({
     >
       {/* Product Image Area */}
       <View style={styles.imageWrapper}>
-        {/* Rank Badge (#1, #2, etc.) matching authentic website style */}
-        {product.rank ? (
-          <View style={styles.rankBadge}>
-            <Text style={styles.rankText}>{product.rank}</Text>
-          </View>
-        ) : null}
-
         {/* GST Reduced Flag */}
         {isGstReduced && GST_BADGE_IMAGE ? (
           <Image
@@ -154,21 +148,25 @@ function LandingProductCard({
           </View>
         )}
 
-        {/* Floating Cart Button on Product Image (disabled when out of stock) matching website */}
+        {/* Floating Cart Button on Product Image (matches website: outline when not in cart, filled when in cart) */}
         <TouchableOpacity
-          style={[styles.imageCartBtn, isOutOfStock && styles.imageCartBtnDisabled]}
+          style={[
+            styles.imageCartBtn,
+            isInCart && !isOutOfStock && styles.imageCartBtnInCart,
+            isOutOfStock && styles.imageCartBtnDisabled,
+          ]}
           activeOpacity={isOutOfStock ? 1 : 0.8}
           onPress={() => {
             if (isOutOfStock) return;
             onAddToCart && onAddToCart(product);
           }}
           disabled={isOutOfStock}
-          accessibilityLabel={isOutOfStock ? "Out of stock" : "Add to cart"}
+          accessibilityLabel={isOutOfStock ? "Out of stock" : isInCart ? "Already in cart" : "Add to cart"}
         >
           <Ionicons
-            name={isOutOfStock ? "ban-outline" : "cart"}
+            name={isOutOfStock ? "ban-outline" : isInCart ? "cart" : "cart-outline"}
             size={18}
-            color={isOutOfStock ? "#64748B" : "#FFFFFF"}
+            color={isOutOfStock ? "#64748B" : isInCart ? "#FFFFFF" : COLORS.primary}
           />
         </TouchableOpacity>
       </View>
@@ -353,16 +351,21 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: COLORS.primary,
-    borderWidth: 0,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.16,
     shadowRadius: 4,
     elevation: 3,
     zIndex: 10,
+  },
+  imageCartBtnInCart: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   gstBadge: {
     position: 'absolute',

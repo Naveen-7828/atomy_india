@@ -24,7 +24,7 @@ import {
 } from '../../services/api';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const phoenixLogo = require('../../../assets/logo.png');
 
 const INQUIRY_CATEGORIES = [
   'Order & Delivery',
@@ -318,7 +318,7 @@ export default function CustomerSupportPage({
           activeOpacity={0.75}
         >
           <View style={styles.hotlineIconBox}>
-            <Ionicons name="call" size={18} color="#00A3E0" />
+            <Ionicons name="call" size={18} color="#08267E" />
           </View>
           <View style={styles.hotlineTextCol}>
             <Text style={styles.hotlineLabel}>Toll-Free Helpline</Text>
@@ -355,7 +355,7 @@ export default function CustomerSupportPage({
           <Ionicons
             name="create-outline"
             size={18}
-            color={activeSubTab === 'new' ? '#00A3E0' : '#64748B'}
+            color={activeSubTab === 'new' ? '#08267E' : '#64748B'}
           />
           <Text
             style={[styles.subTabBtnText, activeSubTab === 'new' && styles.subTabBtnTextActive]}
@@ -375,7 +375,7 @@ export default function CustomerSupportPage({
           <Ionicons
             name="chatbubbles-outline"
             size={18}
-            color={activeSubTab === 'track' ? '#00A3E0' : '#64748B'}
+            color={activeSubTab === 'track' ? '#08267E' : '#64748B'}
           />
           <Text
             style={[styles.subTabBtnText, activeSubTab === 'track' && styles.subTabBtnTextActive]}
@@ -444,7 +444,7 @@ export default function CustomerSupportPage({
             /* INQUIRY FORM */
             <View style={styles.formCard}>
               <View style={styles.formBanner}>
-                <Ionicons name="information-circle" size={20} color="#00A3E0" />
+                <Ionicons name="information-circle" size={20} color="#08267E" />
                 <Text style={styles.formBannerText}>
                   Submit 1:1 inquiries regarding orders, products, verification, or delivery.
                 </Text>
@@ -607,7 +607,7 @@ export default function CustomerSupportPage({
                                 st === 'RESOLVED' || st === 'CLOSED'
                                   ? '#10B981'
                                   : st === 'IN_PROGRESS'
-                                  ? '#0284C7'
+                                  ? '#08267E'
                                   : '#F59E0B',
                             },
                           ]}
@@ -673,7 +673,7 @@ export default function CustomerSupportPage({
                             trackedTicket.status === 'RESOLVED'
                               ? '#D1FAE5'
                               : trackedTicket.status === 'IN_PROGRESS'
-                              ? '#E0F2FE'
+                              ? '#EEF2FF'
                               : '#FEF3C7',
                         },
                       ]}
@@ -686,7 +686,7 @@ export default function CustomerSupportPage({
                               trackedTicket.status === 'RESOLVED'
                                 ? '#065F46'
                                 : trackedTicket.status === 'IN_PROGRESS'
-                                ? '#0369A1'
+                                ? '#08267E'
                                 : '#92400E',
                           },
                         ]}
@@ -715,7 +715,7 @@ export default function CustomerSupportPage({
                       onPress={() => handleSearchTicket(trackedTicket.ticketId)}
                       activeOpacity={0.8}
                     >
-                      <Ionicons name="refresh" size={14} color="#00A3E0" />
+                      <Ionicons name="refresh" size={14} color="#08267E" />
                       <Text style={styles.refreshChatBtnText}>Refresh Chat</Text>
                     </TouchableOpacity>
 
@@ -763,12 +763,12 @@ export default function CustomerSupportPage({
                               <Ionicons
                                 name={isAgent ? 'headset' : 'person-circle'}
                                 size={13}
-                                color={isAgent ? '#00A3E0' : '#475569'}
+                                color={isAgent ? '#08267E' : '#475569'}
                               />
                               <Text
                                 style={[
                                   styles.msgSenderName,
-                                  isAgent && { color: '#0284C7', fontWeight: '700' },
+                                  isAgent && { color: '#08267E', fontWeight: '700' },
                                 ]}
                               >
                                 {isAgent
@@ -851,8 +851,8 @@ export default function CustomerSupportPage({
             onPress={() => handleCallHotline('01246959000')}
             activeOpacity={0.8}
           >
-            <View style={[styles.contactHqIconBox, { backgroundColor: '#E0F2FE' }]}>
-              <Ionicons name="call" size={20} color="#00A3E0" />
+            <View style={[styles.contactHqIconBox, { backgroundColor: '#EEF2FF' }]}>
+              <Ionicons name="call" size={20} color="#08267E" />
             </View>
             <View style={styles.contactHqContent}>
               <Text style={styles.contactHqLabel}>Customer Support Hotline</Text>
@@ -951,7 +951,7 @@ export default function CustomerSupportPage({
                     {cat}
                   </Text>
                   {inquiryCategory === cat && (
-                    <Ionicons name="checkmark" size={18} color="#00A3E0" />
+                    <Ionicons name="checkmark" size={18} color="#08267E" />
                   )}
                 </TouchableOpacity>
               ))}
@@ -970,7 +970,7 @@ const styles = StyleSheet.create({
   },
   topNavBar: {
     height: 56,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1006,7 +1006,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   brandingSubtitle: {
-    color: '#E0F2FE',
+    color: '#EEF2FF',
     fontSize: 10,
     fontWeight: '500',
   },
@@ -1046,7 +1046,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 8,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 8,
@@ -1093,7 +1093,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   subTabBtnActive: {
-    borderBottomColor: '#00A3E0',
+    borderBottomColor: '#08267E',
   },
   subTabBtnText: {
     fontSize: 13,
@@ -1101,11 +1101,11 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   subTabBtnTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   tabCountBadge: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 10,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -1139,9 +1139,9 @@ const styles = StyleSheet.create({
   formBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderLeftWidth: 3,
-    borderLeftColor: '#00A3E0',
+    borderLeftColor: '#08267E',
     padding: 10,
     borderRadius: 6,
     marginBottom: 16,
@@ -1150,7 +1150,7 @@ const styles = StyleSheet.create({
   formBannerText: {
     flex: 1,
     fontSize: 11,
-    color: '#0369A1',
+    color: '#08267E',
     lineHeight: 16,
   },
   fieldGroup: {
@@ -1195,7 +1195,7 @@ const styles = StyleSheet.create({
     height: 90,
   },
   submitButton: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1204,7 +1204,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     gap: 8,
     elevation: 2,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 3,
@@ -1268,7 +1268,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   trackChatNowBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1327,8 +1327,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   ticketChipSelected: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#00A3E0',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   ticketChipId: {
     fontSize: 12,
@@ -1336,7 +1336,7 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   ticketChipIdSelected: {
-    color: '#0369A1',
+    color: '#08267E',
   },
   chipStatusDot: {
     width: 7,
@@ -1366,7 +1366,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   searchTicketBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 8,
     paddingHorizontal: 16,
     justifyContent: 'center',
@@ -1458,13 +1458,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
   },
   refreshChatBtnText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -1514,9 +1514,9 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 2,
   },
   msgBubbleAgent: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderBottomLeftRadius: 2,
   },
   msgSenderRow: {
@@ -1577,7 +1577,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   sendReplyBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 8,
     width: 38,
     height: 38,
@@ -1712,7 +1712,7 @@ const styles = StyleSheet.create({
     borderColor: '#F8FAFC',
   },
   catOptionRowSelected: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderRadius: 6,
   },
   catOptionText: {
@@ -1721,7 +1721,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   catOptionTextSelected: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
 });

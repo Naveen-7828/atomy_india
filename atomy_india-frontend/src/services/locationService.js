@@ -100,7 +100,7 @@ export async function lookupPostalPincode(pin) {
 
   return {
     pincode: clean,
-    areaName: `Area (${clean})`,
+    areaName: 'Local Area',
     district: 'Local Zone',
     state: 'India',
     postAreas: [],
@@ -117,15 +117,15 @@ export function getShortLocationLabel(pin, explicitCity = '') {
 
   if (explicitCity && explicitCity.trim() && explicitCity !== 'India') {
     // If city is long (e.g. "Kambainallore, Dharmapuri"), take the main city/district
-    const shortCity = explicitCity.split(',')[0].trim();
-    return `${shortCity} (${p})`;
+    const shortCity = explicitCity.split(',')[0].replace(/\s*\(\d{6}\)\s*$/g, '').trim();
+    if (shortCity) return `${shortCity} (${p})`;
   }
 
   try {
     const cached = localStorage.getItem('atomy_customer_delivery_city');
     if (cached && cached.trim() && cached !== 'India') {
-      const shortCity = cached.split(',')[0].trim();
-      return `${shortCity} (${p})`;
+      const shortCity = cached.split(',')[0].replace(/\s*\(\d{6}\)\s*$/g, '').trim();
+      if (shortCity) return `${shortCity} (${p})`;
     }
   } catch {}
 
@@ -146,7 +146,8 @@ export function getHubLabel(pin, explicitCity = '') {
   })();
 
   if (city && city.trim() && city !== 'India') {
-    return `${city.trim()} (${p})`;
+    const cleanCity = city.replace(/\s*\(\d{6}\)\s*$/g, '').trim();
+    if (cleanCity) return `${cleanCity} (${p})`;
   }
 
   return p ? `Area (${p})` : 'Select Area';

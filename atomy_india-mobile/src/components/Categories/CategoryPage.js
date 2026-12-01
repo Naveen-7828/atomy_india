@@ -27,7 +27,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const BANNER_HEIGHT = Math.round(SCREEN_WIDTH * (360 / 720));
 
 // Authentic Brand Logo asset
-const ficLogo = require('../../../assets/fic-symbol.png');
+const ficLogo = require('../../../assets/logo.png');
 
 export default function CategoryPage({
   categoryId = 'personal_care',
@@ -649,7 +649,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   topBlueRow: {
-    backgroundColor: COLORS.primary, // Solid Atomy Cyan Blue #00A3E0
+    backgroundColor: COLORS.primary, // Solid Atomy Cyan Blue #08267E
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -729,7 +729,7 @@ const styles = StyleSheet.create({
   phoenixSub: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#E0F2FE',
+    color: '#EEF2FF',
     lineHeight: 12,
   },
   rightActions: {
@@ -1071,7 +1071,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   pickerItemActive: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
   },
   pickerItemLeft: {
     flexDirection: 'row',

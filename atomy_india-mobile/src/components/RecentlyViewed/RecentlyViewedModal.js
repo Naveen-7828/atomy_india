@@ -109,7 +109,7 @@ export default function RecentlyViewedModal({
             <View style={styles.headerRow}>
               <View style={styles.titleGroup}>
                 <View style={styles.clockIconCircle}>
-                  <Ionicons name="time" size={18} color="#00A3E0" />
+                  <Ionicons name="time" size={18} color="#08267E" />
                 </View>
                 <View>
                   <Text style={styles.headerTitle}>
@@ -147,7 +147,7 @@ export default function RecentlyViewedModal({
             {/* Member Wholesale Pricing Banner */}
             {items.length > 0 && (
               <View style={styles.memberPillStrip}>
-                <Ionicons name="pricetag" size={12} color="#0284C7" />
+                <Ionicons name="pricetag" size={12} color="#08267E" />
                 <Text style={styles.memberPillText}>
                   {isMember ? 'Wholesale Distributor Prices active ★' : 'Member wholesale savings available'}
                 </Text>
@@ -257,7 +257,7 @@ export default function RecentlyViewedModal({
 
                           {/* PV Points */}
                           <View style={styles.pvPill}>
-                            <Ionicons name="sparkles" size={10} color="#00A3E0" />
+                            <Ionicons name="sparkles" size={10} color="#08267E" />
                             <Text style={styles.pvText}>{Number(pv).toLocaleString('en-IN')} PV</Text>
                           </View>
                         </View>
@@ -269,7 +269,7 @@ export default function RecentlyViewedModal({
                         activeOpacity={0.85}
                         onPress={() => onAddToCart && onAddToCart(prod)}
                       >
-                        <Ionicons name="cart-outline" size={15} color="#00A3E0" />
+                        <Ionicons name="cart-outline" size={15} color="#08267E" />
                         <Text style={styles.quickAddBtnText}>Add to Cart</Text>
                       </TouchableOpacity>
                     </View>
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -381,16 +381,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 16,
     paddingVertical: 7,
     borderBottomWidth: 1,
-    borderBottomColor: '#E0F2FE',
+    borderBottomColor: '#EEF2FF',
   },
   memberPillText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   itemsScroll: {
     flex: 1,
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
   pvText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   quickAddBtn: {
     flexDirection: 'row',
@@ -515,7 +515,7 @@ const styles = StyleSheet.create({
   quickAddBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   emptyContainer: {
     alignItems: 'center',
@@ -546,11 +546,11 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   exploreBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 22,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOpacity: 0.2,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 4,

@@ -267,7 +267,7 @@ export default function FavoritesPage({
                         onPress={() => onAddToCart && onAddToCart(prod)}
                         activeOpacity={0.85}
                       >
-                        <Ionicons name="cart-outline" size={16} color="#00A3E0" />
+                        <Ionicons name="cart-outline" size={16} color="#08267E" />
                         <Text style={styles.cartBtnText}>Add</Text>
                       </TouchableOpacity>
 
@@ -366,18 +366,18 @@ const styles = StyleSheet.create({
   },
   breadcrumbCurrent: {
     fontSize: 11,
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '700',
   },
   countBadge: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 2.5,
     borderRadius: 10,
   },
   countBadgeText: {
     fontSize: 11,
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
   },
   scrollView: {
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 22,
     paddingVertical: 12,
     borderRadius: 8,
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 4,
     left: 4,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 3,
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   pvText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
     marginTop: 1,
   },
   cardActionsRow: {
@@ -571,22 +571,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     paddingVertical: 7,
     borderRadius: 6,
   },
   cartBtnText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   buyBtn: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 7,
     borderRadius: 6,
   },

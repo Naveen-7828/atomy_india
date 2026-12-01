@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Rect, Circle, Line } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
+import BottomNavBar from '../Navigation/BottomNavBar';
 
 // Custom high-fidelity category icons matching the official website and user screenshot
 function MenuCategoryIcon({ type }) {
@@ -28,9 +29,9 @@ function MenuCategoryIcon({ type }) {
     case 'health':
       return (
         <Svg width={30} height={30} viewBox="0 0 32 32" fill="none">
-          <Rect x="10" y="4" width="12" height="4" rx="1.5" stroke="#0284C7" strokeWidth="2" fill="#E0F2FE" />
-          <Rect x="7" y="8" width="18" height="20" rx="3" stroke="#0284C7" strokeWidth="2" fill="#F0F9FF" />
-          <Path d="M16 13V23M11 18H21" stroke="#0284C7" strokeWidth="2.2" strokeLinecap="round" />
+          <Rect x="10" y="4" width="12" height="4" rx="1.5" stroke="#08267E" strokeWidth="2" fill="#EEF2FF" />
+          <Rect x="7" y="8" width="18" height="20" rx="3" stroke="#08267E" strokeWidth="2" fill="#EEF2FF" />
+          <Path d="M16 13V23M11 18H21" stroke="#08267E" strokeWidth="2.2" strokeLinecap="round" />
         </Svg>
       );
     case 'food':
@@ -120,8 +121,12 @@ export default function CategoryDrawerModal({
   onNavigateCompany,
   onNavigateOrderDelivery,
   onNavigateCustomerSupport,
+  favoritesCount = 0,
+  recentlyViewedCount = 0,
+  membershipExpiryState = null,
+  onBottomTabPress,
 }) {
-  const [activeTab, setActiveTab] = useState('shopping'); // 'shopping' | 'office'
+  if (!visible) return null;
 
   const handleSignIn = () => {
     onClose();
@@ -159,76 +164,62 @@ export default function CategoryDrawerModal({
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={false}
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalRoot}>
-        {/* Top Cyan Status Safe Area */}
-        <SafeAreaView edges={['top']} style={styles.cyanSafeArea} />
-
-        {/* 1. TOP CYAN BAR (#00A3E0) */}
-        <View style={styles.topCyanBar}>
-          <View style={styles.topAuthRow}>
-            <TouchableOpacity onPress={handleSignIn} activeOpacity={0.8} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Text style={styles.topAuthText}>{isMember ? 'Sign Out' : 'Sign in'}</Text>
-            </TouchableOpacity>
-            <Text style={styles.topAuthDivider}>|</Text>
-            <TouchableOpacity onPress={handleJoinUs} activeOpacity={0.8} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Text style={styles.topAuthText}>{isMember ? 'My Member ID' : 'Join Us'}</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.topActionIcons}>
-            <TouchableOpacity
-              style={styles.headerIconButton}
-              onPress={() => Alert.alert('App Settings', 'Atomy India Mobile v1.0.0\nLanguage: English (India)')}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="settings-outline" size={24} color="#FFFFFF" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.headerIconButton}
-              onPress={() => Alert.alert('Select Language / Region', 'English (India - Official)')}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="globe-outline" size={24} color="#FFFFFF" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.headerIconButton}
-              onPress={onClose}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="close" size={28} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
+    <View style={styles.modalRoot}>
+      {/* 1. TOP NAVY BAR (#08267E) */}
+      <View style={styles.topCyanBar}>
+        <View style={styles.topAuthRow}>
+          {isUserLoggedIn ? (
+            <Text style={styles.topAuthText}>Menu</Text>
+          ) : (
+            <>
+              <TouchableOpacity onPress={handleSignIn} activeOpacity={0.8} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Text style={styles.topAuthText}>Sign in</Text>
+              </TouchableOpacity>
+              <Text style={styles.topAuthDivider}>|</Text>
+              <TouchableOpacity onPress={handleJoinUs} activeOpacity={0.8} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Text style={styles.topAuthText}>Join Us</Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
 
-        {/* 2. SUB-BAR TABS: Shopping & My Office */}
-        <View style={styles.tabsBar}>
+        <View style={styles.topActionIcons}>
           <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'shopping' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('shopping')}
-            activeOpacity={0.85}
+            style={styles.headerIconButton}
+            onPress={() => Alert.alert('App Settings', 'Atomy India Mobile v1.0.0\nLanguage: English (India)')}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={[styles.tabText, activeTab === 'shopping' && styles.tabTextActive]}>
-              Shopping
-            </Text>
+            <Ionicons name="settings-outline" size={23} color="#FFFFFF" />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.tabButton, activeTab === 'office' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('office')}
-            activeOpacity={0.85}
+            style={styles.headerIconButton}
+            onPress={() => Alert.alert('Select Language / Region', 'English (India - Official)')}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={[styles.tabText, activeTab === 'office' && styles.tabTextActive]}>
-              My Office
-            </Text>
+            <Ionicons name="globe-outline" size={23} color="#FFFFFF" />
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.headerIconButton}
+            onPress={onClose}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="close" size={26} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+        {/* 2. SUB-BAR TAB: Shopping */}
+        <View style={styles.tabsBar}>
+          <View style={[styles.tabButton, styles.tabButtonActive]}>
+            <Text style={[styles.tabText, styles.tabTextActive]}>
+              Shopping
+            </Text>
+          </View>
         </View>
 
         {/* 3. SCROLLABLE CONTENT BODY */}
@@ -237,8 +228,7 @@ export default function CategoryDrawerModal({
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {activeTab === 'shopping' ? (
-            <>
+          <>
               {/* Category Grid (4 columns x 2 rows, exact landing page order) */}
               <View style={styles.categoryGrid}>
                 {MENU_CATEGORIES.map((cat, idx) => {
@@ -410,7 +400,7 @@ export default function CategoryDrawerModal({
                     activeOpacity={0.75}
                   >
                     <View style={styles.familyIconCircle}>
-                      <Ionicons name="ticket-outline" size={17} color="#00A3E0" />
+                      <Ionicons name="ticket-outline" size={17} color="#08267E" />
                     </View>
                     <Text style={styles.familyItemText}>Atomy Ticket</Text>
                   </TouchableOpacity>
@@ -434,165 +424,56 @@ export default function CategoryDrawerModal({
                     activeOpacity={0.75}
                   >
                     <View style={styles.familyIconCircle}>
-                      <Ionicons name="compass-outline" size={17} color="#00A3E0" />
+                      <Ionicons name="compass-outline" size={17} color="#08267E" />
                     </View>
                     <Text style={styles.familyItemText}>MASSTIGE TIMES</Text>
                   </TouchableOpacity>
                 </View>
               </View>
             </>
-          ) : (
-            /* MY OFFICE TAB VIEW: DISTRIBUTOR JOINING PORTAL & KEY BENEFITS */
-            <View style={styles.myOfficeContainer}>
-              {/* Top Distributor Hero Card */}
-              <View style={styles.distributorHeroCard}>
-                <View style={styles.distributorBadgeRow}>
-                  <View style={styles.distributorBadge}>
-                    <Ionicons name="sparkles" size={13} color="#00A3E0" />
-                    <Text style={styles.distributorBadgeText}>OFFICIAL ATOMY DISTRIBUTOR PORTAL</Text>
-                  </View>
-                </View>
 
-                <Text style={styles.distributorHeroTitle}>
-                  For distributors who are willing to join our distributor, please join here!
-                </Text>
-
-                <Text style={styles.distributorHeroDesc}>
-                  Start your journey with Atomy India. Register as an independent distributor to unlock wholesale distributor pricing, lifetime Point Value (PV) accumulation, and global business commissions.
-                </Text>
-
-                {/* Primary Official Link Action Button */}
-                <TouchableOpacity
-                  style={styles.distributorJoinBtn}
-                  activeOpacity={0.85}
-                  onPress={() => {
-                    Linking.openURL('https://in.atomy.com/main');
-                  }}
-                  accessibilityLabel="Join Atomy Distributor at in.atomy.com/main"
-                >
-                  <Ionicons name="person-add" size={18} color="#FFFFFF" />
-                  <Text style={styles.distributorJoinBtnText}>Join As Atomy Distributor</Text>
-                  <Ionicons name="open-outline" size={18} color="#FFFFFF" />
-                </TouchableOpacity>
-
-                {/* Official URL Pill */}
-                <TouchableOpacity
-                  style={styles.officialUrlPill}
-                  activeOpacity={0.7}
-                  onPress={() => {
-                    Linking.openURL('https://in.atomy.com/main');
-                  }}
-                  accessibilityLabel="Open in.atomy.com/main"
-                >
-                  <Ionicons name="link-outline" size={14} color="#00A3E0" />
-                  <Text style={styles.officialUrlText}>https://in.atomy.com/main</Text>
-                  <View style={styles.officialUrlTag}>
-                    <Text style={styles.officialUrlTagText}>Official Portal ↗</Text>
-                  </View>
-                </TouchableOpacity>
-              </View>
-
-              {/* Extra Points: Key Benefits of Joining as an Atomy Distributor */}
-              <View style={styles.benefitsHeaderRow}>
-                <Ionicons name="ribbon-outline" size={18} color="#00A3E0" />
-                <Text style={styles.benefitsSectionTitle}>Why Join As An Atomy Distributor?</Text>
-              </View>
-
-              <View style={styles.benefitsList}>
-                {[
-                  {
-                    icon: 'gift-outline',
-                    title: '100% Free Membership & Zero Risk',
-                    desc: 'No joining fees, no annual renewal charges, and zero mandatory starter kit purchases required.',
-                    highlight: 'Zero Registration Fee',
-                  },
-                  {
-                    icon: 'pricetag-outline',
-                    title: 'Wholesale Distributor (DP) Pricing',
-                    desc: 'Enjoy instant wholesale member discounts of 15% to 25% off retail MRP on all authentic Atomy products.',
-                    highlight: 'Save 15% - 25% Immediately',
-                  },
-                  {
-                    icon: 'trending-up-outline',
-                    title: 'Personal PV Never Expires',
-                    desc: 'Your personal Point Value (PV) accumulates for a lifetime and never resets to zero, qualifying you for higher ranks.',
-                    highlight: 'Lifetime PV Accumulation',
-                  },
-                  {
-                    icon: 'cash-outline',
-                    title: 'Binary Commissions & Mastership Bonus',
-                    desc: 'Earn daily matched general commissions and bi-monthly global mastership bonuses deposited directly to your bank.',
-                    highlight: 'Weekly Bank Payouts',
-                  },
-                  {
-                    icon: 'globe-outline',
-                    title: 'One Global ID for 27+ Countries',
-                    desc: 'Your distributor membership works seamlessly across India, Korea, USA, Canada, and global branches.',
-                    highlight: 'Global Business License',
-                  },
-                  {
-                    icon: 'people-outline',
-                    title: 'Team Phoenix Mentorship & Training',
-                    desc: 'Get full product webinars, marketing resources, leadership guidance, and dedicated local support to grow.',
-                    highlight: 'Free Dedicated Mentorship',
-                  },
-                ].map((item, index) => (
-                  <View key={index} style={styles.benefitCard}>
-                    <View style={styles.benefitIconBox}>
-                      <Ionicons name={item.icon} size={22} color="#00A3E0" />
-                    </View>
-                    <View style={styles.benefitContent}>
-                      <View style={styles.benefitTitleRow}>
-                        <Text style={styles.benefitTitle}>{item.title}</Text>
-                      </View>
-                      <View style={styles.benefitTag}>
-                        <Text style={styles.benefitTagText}>{item.highlight}</Text>
-                      </View>
-                      <Text style={styles.benefitDesc}>{item.desc}</Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-
-              {/* Bottom Join Footer CTA */}
-              <TouchableOpacity
-                style={styles.bottomJoinCta}
-                activeOpacity={0.85}
-                onPress={() => {
-                  Linking.openURL('https://in.atomy.com/main');
-                }}
-              >
-                <View style={styles.bottomJoinCtaLeft}>
-                  <Text style={styles.bottomJoinCtaTitle}>Ready to begin your journey?</Text>
-                  <Text style={styles.bottomJoinCtaSub}>Tap to register at in.atomy.com/main</Text>
-                </View>
-                <View style={styles.bottomJoinCtaArrow}>
-                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-                </View>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          <View style={{ height: 40 }} />
+          <View style={{ height: 24 }} />
         </ScrollView>
+
+        {/* Bottom Navigation Bar */}
+        <BottomNavBar
+          activeTab="menu"
+          onTabPress={(tabId) => {
+            onClose();
+            if (tabId !== 'menu' && onBottomTabPress) {
+              onBottomTabPress(tabId);
+            }
+          }}
+          favoritesCount={favoritesCount}
+          recentlyViewedCount={recentlyViewedCount}
+          isMember={isMember}
+          membershipExpiryState={membershipExpiryState}
+          isHomePage={false}
+        />
+        <SafeAreaView edges={['bottom']} style={{ backgroundColor: '#FFFFFF' }} />
       </View>
-    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   modalRoot: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: '#FFFFFF',
+    zIndex: 9000,
+    elevation: 20,
   },
   cyanSafeArea: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
 
   // 1. TOP CYAN BAR
   topCyanBar: {
     height: 54,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -639,7 +520,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabButtonActive: {
-    borderBottomColor: '#00A3E0',
+    borderBottomColor: '#08267E',
   },
   tabText: {
     fontSize: 16,
@@ -647,7 +528,7 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   tabTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
   },
 
   // 3. BODY & CATEGORY GRID
@@ -737,7 +618,7 @@ const styles = StyleSheet.create({
   },
   pillButton: {
     borderWidth: 1.5,
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
     borderRadius: 24,
     paddingVertical: 9,
     paddingHorizontal: 22,
@@ -810,13 +691,13 @@ const styles = StyleSheet.create({
   atomyLogoMini: {
     fontSize: 9,
     fontWeight: '900',
-    color: '#00A3E0',
+    color: '#08267E',
     letterSpacing: -0.5,
   },
   atGMini: {
     fontSize: 8,
     fontWeight: '900',
-    color: '#0284C7',
+    color: '#08267E',
   },
   familyItemText: {
     fontSize: 14,
@@ -850,12 +731,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(0, 163, 224, 0.15)',
+    backgroundColor: 'rgba(8, 38, 126, 0.15)',
     paddingHorizontal: 10,
     paddingVertical: 4.5,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(0, 163, 224, 0.35)',
+    borderColor: 'rgba(8, 38, 126, 0.35)',
   },
   distributorBadgeText: {
     color: '#38BDF8',
@@ -881,11 +762,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#00A3E0', // Official Atomy Cyan Blue
+    backgroundColor: '#08267E', // Official Atomy Cyan Blue
     paddingVertical: 13,
     paddingHorizontal: 16,
     borderRadius: 12,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.35,
     shadowRadius: 6,
@@ -916,7 +797,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   officialUrlTag: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#08267E',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -961,11 +842,11 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   benefitContent: {
     flex: 1,
@@ -991,7 +872,7 @@ const styles = StyleSheet.create({
   benefitTagText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   benefitDesc: {
     fontSize: 12,
@@ -1004,11 +885,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 14,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -1023,7 +904,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   bottomJoinCtaSub: {
-    color: '#E0F2FE',
+    color: '#EEF2FF',
     fontSize: 11.5,
     marginTop: 2,
     fontWeight: '600',

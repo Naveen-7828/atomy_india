@@ -72,7 +72,7 @@ export default function HairBodySection({
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel="Previous product"
             >
-              <Ionicons name="chevron-back" size={15} color={activeIndex === 0 ? "#CBD5E1" : "#00A3E0"} />
+              <Ionicons name="chevron-back" size={15} color={activeIndex === 0 ? "#CBD5E1" : "#08267E"} />
             </TouchableOpacity>
 
             <Text style={styles.counterBadgeText}>
@@ -87,7 +87,7 @@ export default function HairBodySection({
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel="Next product"
             >
-              <Ionicons name="chevron-forward" size={15} color={activeIndex >= HAIR_BODY_PRODUCTS.length - 1 ? "#CBD5E1" : "#00A3E0"} />
+              <Ionicons name="chevron-forward" size={15} color={activeIndex >= HAIR_BODY_PRODUCTS.length - 1 ? "#CBD5E1" : "#08267E"} />
             </TouchableOpacity>
           </View>
         </View>
@@ -147,7 +147,7 @@ export default function HairBodySection({
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityLabel="Scroll next"
           >
-            <Ionicons name="chevron-forward" size={18} color="#00A3E0" />
+            <Ionicons name="chevron-forward" size={18} color="#08267E" />
           </TouchableOpacity>
         )}
         {activeIndex > 0 && (
@@ -158,7 +158,7 @@ export default function HairBodySection({
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityLabel="Scroll previous"
           >
-            <Ionicons name="chevron-back" size={18} color="#00A3E0" />
+            <Ionicons name="chevron-back" size={18} color="#08267E" />
           </TouchableOpacity>
         )}
       </View>
@@ -241,12 +241,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     marginTop: 4,
   },
   arrowCircleBtn: {
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOpacity: 0.12,
     shadowOffset: { width: 0, height: 1 },
     shadowRadius: 2,
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   counterBadgeActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
   },
   sliderWrapper: {
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   scrollThumb: {
     height: '100%',
     borderRadius: 1.5,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   dotsRow: {
     flexDirection: 'row',
@@ -355,6 +355,6 @@ const styles = StyleSheet.create({
   },
   indicatorDotActive: {
     width: 18,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
 });

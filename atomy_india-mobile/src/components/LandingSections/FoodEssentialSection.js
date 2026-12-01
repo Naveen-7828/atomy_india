@@ -45,6 +45,9 @@ export default function FoodEssentialSection({
               key={product.id}
               style={[styles.productRowCard, isLast && styles.productRowCardLast]}
             >
+              {/* Website-matched #FFE4CC split background from circle equator down */}
+              <View style={styles.foodSplitBg} pointerEvents="none" />
+
               {/* Product Card Click Area */}
               <TouchableOpacity
                 activeOpacity={0.9}
@@ -167,22 +170,33 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   productsList: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
   },
   productRowCard: {
+    position: 'relative',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    paddingVertical: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    paddingTop: 20,
+    paddingBottom: 24,
+    paddingHorizontal: 16,
+    marginBottom: 12,
   },
   productRowCardLast: {
-    borderBottomWidth: 0,
-    paddingBottom: 4,
+    marginBottom: 0,
+    paddingBottom: 24,
+  },
+  foodSplitBg: {
+    position: 'absolute',
+    top: 130,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#FFE4CC',
   },
   cardContent: {
     alignItems: 'center',
     width: '100%',
+    zIndex: 2,
   },
   // Circular Image Presentation matching Image 2
   circleImageWrapper: {
@@ -275,7 +289,7 @@ const styles = StyleSheet.create({
   loginNoticeText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#0284C7',
+    color: '#08267E',
     textAlign: 'center',
     lineHeight: 18,
   },
@@ -295,7 +309,7 @@ const styles = StyleSheet.create({
   memberPvText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   // Add to cart action button
   btnCart: {
@@ -307,6 +321,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 24,
     borderRadius: 8,
+    zIndex: 2,
     shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,

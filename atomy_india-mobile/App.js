@@ -130,7 +130,7 @@ const loadInitialUser = () => {
         }
       }
     }
-  } catch (e) {}
+  } catch (e) { }
   return GUEST_USER;
 };
 
@@ -150,7 +150,7 @@ const loadInitialIsMember = () => {
       }
       return false;
     }
-  } catch (e) {}
+  } catch (e) { }
   return false;
 };
 
@@ -172,7 +172,7 @@ const loadInitialRecentlyViewed = () => {
         }
       }
     }
-  } catch (e) {}
+  } catch (e) { }
   return [];
 };
 
@@ -244,7 +244,7 @@ export default function App() {
         if (typeof window !== 'undefined' && window.localStorage) {
           window.localStorage.setItem('atomy_mobile_recently_viewed', JSON.stringify(nextList));
         }
-      } catch (e) {}
+      } catch (e) { }
       return nextList;
     });
   };
@@ -255,7 +255,7 @@ export default function App() {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem('atomy_mobile_recently_viewed');
       }
-    } catch (e) {}
+    } catch (e) { }
     showToast('Cleared recently viewed products');
   };
 
@@ -266,7 +266,7 @@ export default function App() {
         if (typeof window !== 'undefined' && window.localStorage) {
           window.localStorage.setItem('atomy_mobile_recently_viewed', JSON.stringify(nextList));
         }
-      } catch (e) {}
+      } catch (e) { }
       return nextList;
     });
   };
@@ -334,7 +334,7 @@ export default function App() {
 
     Linking.getInitialURL().then((url) => {
       if (url) handleDeepLink({ url });
-    }).catch(() => {});
+    }).catch(() => { });
 
     const sub = Linking.addEventListener('url', handleDeepLink);
     return () => {
@@ -356,7 +356,7 @@ export default function App() {
         const saved = window.localStorage.getItem(STORAGE_KEY_AD_DO_NOT_SHOW);
         return saved === today;
       }
-    } catch (e) {}
+    } catch (e) { }
     return false;
   };
 
@@ -366,7 +366,7 @@ export default function App() {
         const today = new Date().toISOString().split('T')[0];
         window.localStorage.setItem(STORAGE_KEY_AD_DO_NOT_SHOW, today);
       }
-    } catch (e) {}
+    } catch (e) { }
   };
 
   // Once cancelled, it doesn't show up again until they remain in the app
@@ -452,7 +452,7 @@ export default function App() {
                 }
               }
             }
-          }).catch(() => {});
+          }).catch(() => { });
         }
       } catch (err) {
         console.warn('[App] Session restoration error:', err);
@@ -679,9 +679,9 @@ export default function App() {
               courier: o.courier || 'Blue Dart Express (Assigned)',
               paymentMethod: o.paymentMethod === 'ONLINE_UPI' ? 'UPI (Google Pay / PhonePe)'
                 : o.paymentMethod === 'CREDIT_DEBIT_CARD' ? 'Credit / Debit Card'
-                : o.paymentMethod === 'NET_BANKING' ? 'Net Banking'
-                : o.paymentMethod === 'CASH_ON_DELIVERY' ? 'Cash on Delivery'
-                : (o.paymentMethod || 'Online Payment'),
+                  : o.paymentMethod === 'NET_BANKING' ? 'Net Banking'
+                    : o.paymentMethod === 'CASH_ON_DELIVERY' ? 'Cash on Delivery'
+                      : (o.paymentMethod || 'Online Payment'),
               eta: 'Within 48 Hours',
               trackStatus: `Order ${o.orderStatus} • Synced with Central Database`,
               image: (items[0]?.image || items[0]?.img) || o.productImage,
@@ -950,7 +950,7 @@ export default function App() {
         window.localStorage.removeItem('atomy_mobile_saved_addresses');
         window.localStorage.removeItem('atomy_customer_addresses');
       }
-    } catch (e) {}
+    } catch (e) { }
     setCurrentUser(GUEST_USER);
     setIsMember(false);
     setMembershipData(null);
@@ -971,7 +971,7 @@ export default function App() {
         window.localStorage.setItem('atomy_user_session', JSON.stringify(updated));
         window.localStorage.removeItem('atomy_user_logged_out');
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // Synchronize customer profile update with Backend database
     if (updated?.email && updated?.name && updated.name !== 'Guest User') {
@@ -1228,6 +1228,8 @@ export default function App() {
               : styles.topSafeArea
           }
         />
+
+        <View style={{ flex: 1, position: 'relative' }}>
 
         {currentScreen === 'product_detail' && selectedProduct ? (
           /* PRODUCT DETAIL PAGE (Authentic Official Product Details) */
@@ -1529,7 +1531,7 @@ export default function App() {
                   window.localStorage.setItem('atomy_is_member', 'true');
                   window.localStorage.removeItem('atomy_user_logged_out');
                 }
-              } catch (e) {}
+              } catch (e) { }
 
               // Update user profile with membership details if member has email
               const memberEmail = member?.customerEmail || member?.email || currentUser.email;
@@ -2032,6 +2034,7 @@ export default function App() {
                 key={`best-${catalogVersion}`}
                 onAddToCart={handleAddToCart}
                 onProductClick={handleOpenProductDetail}
+                cartItems={cart}
                 favorites={favorites}
                 onToggleFavorite={handleToggleFavorite}
                 isMember={isMember}
@@ -2160,180 +2163,185 @@ export default function App() {
           </>
         )}
 
-      {/* 4. Category / Menu Drawer Modal */}
-      <CategoryDrawerModal
-        visible={isCategoryModalOpen}
-        onClose={() => setIsCategoryModalOpen(false)}
-        isMember={isMember}
-        isUserLoggedIn={isUserLoggedIn}
-        onOpenSignIn={(mode, notice) => {
-          setAuthInitialMode(mode || 'signin');
-          setAuthNotice(notice || null);
-          setCurrentScreen('profile');
-          setActiveBottomTab('profile');
-          setSelectedCategory(null);
-        }}
-        onSelectCategory={(catId) => {
-          setSelectedCategory(catId);
-          navigateTo('home', { category: catId });
-          showToast(`Browsing category: ${catId.toUpperCase()}`);
-        }}
-        onNavigateQuickOrder={() => {
-          navigateTo('quick_order');
-        }}
-        onNavigateOrderDelivery={() => {
-          navigateTo('order_delivery');
-        }}
-        onNavigateAboutUs={() => {
-          navigateTo('about_us');
-        }}
-        onNavigateFindCentre={() => {
-          navigateTo('find_centre');
-        }}
-        onNavigateCustomerSupport={() => {
-          navigateTo('customer_support');
-        }}
-        onNavigateFavorites={() => {
-          navigateTo('favorites');
-        }}
-        onNavigateFaq={() => {
-          navigateTo('faq');
-        }}
-        onNavigateNotice={() => {
-          navigateTo('notice');
-        }}
-        onNavigateCompany={() => {
-          Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
-        }}
-        onOpenMembership={() => {
-          navigateTo('membership');
-        }}
-      />
-
-      {/* 6. Promotional Floating Ad (Card & Modal, syncs live with MySQL / Admin) */}
-      <FloatingAdModal
-        visible={isAdOpen}
-        showFloatingCard={currentScreen === 'home' && !selectedCategory}
-        scrollAnim={bottomBarAnim}
-        adConfig={adConfig}
-        onOpenModal={() => setIsAdOpen(true)}
-        onClose={handleCloseAd}
-        onAddToCart={(item) => {
-          handleAddToCart(item);
-          handleCloseAd(false);
-        }}
-        onOrderNow={(item) => {
-          const buyItem = {
-            ...item,
-            image: item.image || item.img,
-            qty: 1,
-          };
-          if (!isUserLoggedIn) {
-            setPendingOrderAction({ type: 'buynow', items: [buyItem] });
-            setAuthNotice('Please sign in or register to place your order with Atomy India.');
-            setAuthInitialMode('signin');
-            navigateTo('signin');
-            handleCloseAd(false);
-            return;
-          }
-          setCheckoutItems([buyItem]);
-          navigateTo('payment_summary');
-          handleCloseAd(false);
-        }}
-      />
-
-      {/* 8. Recently Viewed Products Drawer Modal */}
-      <RecentlyViewedModal
-        visible={isRecentlyViewedModalOpen}
-        onClose={() => setIsRecentlyViewedModalOpen(false)}
-        items={recentlyViewed}
-        onProductClick={(prod) => {
-          setIsRecentlyViewedModalOpen(false);
-          handleOpenProductDetail(prod);
-        }}
-        onAddToCart={(prod) => {
-          handleAddToCart(prod);
-        }}
-        onRemoveItem={handleRemoveRecentlyViewedItem}
-        onClearAll={handleClearRecentlyViewed}
-        isMember={isMember}
-      />
-      {/* Modern Interactive Toast Notification (Matching Web View) */}
-      {toast && (
-        <View style={styles.webStyleToastCard}>
-          <View style={styles.toastLeftGroup}>
-            <View
-              style={[
-                styles.toastIconBadge,
-                toast.type === 'cart'
-                  ? styles.toastBadgeCart
-                  : toast.type === 'favorite'
-                  ? styles.toastBadgeFavorite
-                  : toast.type === 'auth'
-                  ? styles.toastBadgeAuth
-                  : toast.type === 'order' || toast.type === 'success'
-                  ? styles.toastBadgeSuccess
-                  : styles.toastBadgeInfo,
-              ]}
-            >
-              <Ionicons
-                name={
-                  toast.type === 'cart'
-                    ? 'cart'
-                    : toast.type === 'favorite'
-                    ? 'heart'
-                    : toast.type === 'auth'
-                    ? 'person'
-                    : toast.type === 'order' || toast.type === 'success'
-                    ? 'checkmark'
-                    : 'information-circle'
-                }
-                size={18}
-                color="#FFFFFF"
-              />
-            </View>
-
-            <View style={styles.toastTextGroup}>
-              <Text style={styles.toastTitleText} numberOfLines={1}>
-                {toast.title || 'Notification'}
-              </Text>
-              {toast.message ? (
-                <Text style={styles.toastMessageText} numberOfLines={1}>
-                  {toast.message}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-
-          <View style={styles.toastRightGroup}>
-            {toast.actionLabel && toast.onAction && (
-              <TouchableOpacity
-                style={styles.toastActionBtn}
-                activeOpacity={0.8}
-                onPress={() => {
-                  const action = toast.onAction;
-                  setToast(null);
-                  action();
-                }}
-              >
-                <Text style={styles.toastActionText}>{toast.actionLabel}</Text>
-                <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity
-              style={styles.toastCloseBtn}
-              activeOpacity={0.7}
-              onPress={() => setToast(null)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Ionicons name="close" size={15} color="#94A3B8" />
-            </TouchableOpacity>
-          </View>
+        {/* 4. Category / Menu Drawer Modal */}
+        <CategoryDrawerModal
+          visible={isCategoryModalOpen}
+          onClose={() => setIsCategoryModalOpen(false)}
+          isMember={isMember}
+          isUserLoggedIn={isUserLoggedIn}
+          onOpenSignIn={(mode, notice) => {
+            setAuthInitialMode(mode || 'signin');
+            setAuthNotice(notice || null);
+            setCurrentScreen('profile');
+            setActiveBottomTab('profile');
+            setSelectedCategory(null);
+          }}
+          onSelectCategory={(catId) => {
+            setSelectedCategory(catId);
+            navigateTo('home', { category: catId });
+            showToast(`Browsing category: ${catId.toUpperCase()}`);
+          }}
+          onNavigateQuickOrder={() => {
+            navigateTo('quick_order');
+          }}
+          onNavigateOrderDelivery={() => {
+            navigateTo('order_delivery');
+          }}
+          onNavigateAboutUs={() => {
+            navigateTo('about_us');
+          }}
+          onNavigateFindCentre={() => {
+            navigateTo('find_centre');
+          }}
+          onNavigateCustomerSupport={() => {
+            navigateTo('customer_support');
+          }}
+          onNavigateFavorites={() => {
+            navigateTo('favorites');
+          }}
+          onNavigateFaq={() => {
+            navigateTo('faq');
+          }}
+          onNavigateNotice={() => {
+            navigateTo('notice');
+          }}
+          onNavigateCompany={() => {
+            Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
+          }}
+          onOpenMembership={() => {
+            navigateTo('membership');
+          }}
+          favoritesCount={favorites.length}
+          recentlyViewedCount={recentlyViewed.length}
+          membershipExpiryState={membershipExpiryInfo?.status}
+          onBottomTabPress={handleTabPress}
+        />
         </View>
-      )}
-    </View>
-  </SafeAreaProvider>
+
+        {/* 6. Promotional Floating Ad (Card & Modal, syncs live with MySQL / Admin) */}
+        <FloatingAdModal
+          visible={isAdOpen}
+          showFloatingCard={currentScreen === 'home' && !selectedCategory}
+          scrollAnim={bottomBarAnim}
+          adConfig={adConfig}
+          onOpenModal={() => setIsAdOpen(true)}
+          onClose={handleCloseAd}
+          onAddToCart={(item) => {
+            handleAddToCart(item);
+            handleCloseAd(false);
+          }}
+          onOrderNow={(item) => {
+            const buyItem = {
+              ...item,
+              image: item.image || item.img,
+              qty: 1,
+            };
+            if (!isUserLoggedIn) {
+              setPendingOrderAction({ type: 'buynow', items: [buyItem] });
+              setAuthNotice('Please sign in or register to place your order with Atomy India.');
+              setAuthInitialMode('signin');
+              navigateTo('signin');
+              handleCloseAd(false);
+              return;
+            }
+            setCheckoutItems([buyItem]);
+            navigateTo('payment_summary');
+            handleCloseAd(false);
+          }}
+        />
+
+        {/* 8. Recently Viewed Products Drawer Modal */}
+        <RecentlyViewedModal
+          visible={isRecentlyViewedModalOpen}
+          onClose={() => setIsRecentlyViewedModalOpen(false)}
+          items={recentlyViewed}
+          onProductClick={(prod) => {
+            setIsRecentlyViewedModalOpen(false);
+            handleOpenProductDetail(prod);
+          }}
+          onAddToCart={(prod) => {
+            handleAddToCart(prod);
+          }}
+          onRemoveItem={handleRemoveRecentlyViewedItem}
+          onClearAll={handleClearRecentlyViewed}
+          isMember={isMember}
+        />
+        {/* Modern Interactive Toast Notification (Matching Web View) */}
+        {toast && (
+          <View style={styles.webStyleToastCard}>
+            <View style={styles.toastLeftGroup}>
+              <View
+                style={[
+                  styles.toastIconBadge,
+                  toast.type === 'cart'
+                    ? styles.toastBadgeCart
+                    : toast.type === 'favorite'
+                      ? styles.toastBadgeFavorite
+                      : toast.type === 'auth'
+                        ? styles.toastBadgeAuth
+                        : toast.type === 'order' || toast.type === 'success'
+                          ? styles.toastBadgeSuccess
+                          : styles.toastBadgeInfo,
+                ]}
+              >
+                <Ionicons
+                  name={
+                    toast.type === 'cart'
+                      ? 'cart'
+                      : toast.type === 'favorite'
+                        ? 'heart'
+                        : toast.type === 'auth'
+                          ? 'person'
+                          : toast.type === 'order' || toast.type === 'success'
+                            ? 'checkmark'
+                            : 'information-circle'
+                  }
+                  size={15}
+                  color="#FFFFFF"
+                />
+              </View>
+
+              <View style={styles.toastTextGroup}>
+                <Text style={styles.toastTitleText} numberOfLines={1}>
+                  {toast.title || 'Notification'}
+                </Text>
+                {toast.message ? (
+                  <Text style={styles.toastMessageText} numberOfLines={1}>
+                    {toast.message}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={styles.toastRightGroup}>
+              {toast.actionLabel && toast.onAction && (
+                <TouchableOpacity
+                  style={styles.toastActionBtn}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    const action = toast.onAction;
+                    setToast(null);
+                    action();
+                  }}
+                >
+                  <Text style={styles.toastActionText}>{toast.actionLabel}</Text>
+                  <Ionicons name="arrow-forward" size={11} color="#FFFFFF" />
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                style={styles.toastCloseBtn}
+                activeOpacity={0.7}
+                onPress={() => setToast(null)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="close" size={13} color="#475569" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
+    </SafeAreaProvider>
   );
 }
 
@@ -2422,107 +2430,108 @@ const styles = StyleSheet.create({
   gridItemWrapper: {
     width: '48.5%',
   },
-  // Modern Interactive Web-Style Toast Notification Styles
+  // Modern Interactive Web-Style Toast Notification Styles (Compact & Theme-Aligned)
   webStyleToastCard: {
     position: 'absolute',
     bottom: 76,
-    left: 14,
-    right: 14,
-    backgroundColor: 'rgba(18, 24, 38, 0.96)',
-    borderRadius: 14,
+    alignSelf: 'center',
+    minWidth: 230,
+    maxWidth: 310,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    borderColor: '#E2E8F0',
+    paddingVertical: 7,
+    paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.38,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.16,
     shadowRadius: 12,
-    elevation: 12,
+    elevation: 10,
     zIndex: 999999,
   },
   toastLeftGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    flex: 1,
+    gap: 8,
+    flexShrink: 1,
     minWidth: 0,
     marginRight: 8,
   },
   toastIconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 28,
+    height: 28,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   toastBadgeCart: {
-    backgroundColor: '#10B981', // Emerald green (matches web toast-badge-cart)
+    backgroundColor: '#10B981',
   },
   toastBadgeFavorite: {
-    backgroundColor: '#F43F5E', // Rose pink (matches web toast-badge-favorite)
+    backgroundColor: '#F43F5E',
   },
   toastBadgeAuth: {
-    backgroundColor: '#0284C7', // Ocean cyan/blue (matches web toast-badge-auth)
+    backgroundColor: '#08267E',
   },
   toastBadgeSuccess: {
     backgroundColor: '#10B981',
   },
   toastBadgeInfo: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#08267E',
   },
   toastTextGroup: {
-    flex: 1,
+    flexShrink: 1,
     minWidth: 0,
     justifyContent: 'center',
   },
   toastTitleText: {
-    fontSize: 13.5,
+    fontSize: 12.5,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#0F172A',
     letterSpacing: -0.2,
-    lineHeight: 17,
+    lineHeight: 16,
   },
   toastMessageText: {
-    fontSize: 12,
-    color: '#94A3B8',
+    fontSize: 11,
+    color: '#475569',
     marginTop: 1,
-    lineHeight: 15,
+    lineHeight: 14,
   },
   toastRightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     flexShrink: 0,
   },
   toastActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#0284C7',
-    paddingVertical: 6,
-    paddingHorizontal: 11,
-    borderRadius: 16,
-    shadowColor: '#0284C7',
+    backgroundColor: '#08267E',
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: 14,
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.28,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 2,
   },
   toastActionText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   toastCloseBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },

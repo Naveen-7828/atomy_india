@@ -111,7 +111,7 @@ export const CATEGORIES = [
     name: "PERSONAL CARE",
     icon: "https://image.atomy.com/IN/banner/90/790/251000000020790143920.svg",
     fallbackIcon: "water-outline",
-    color: "#0284C7"
+    color: "#08267E"
   },
   {
     id: "beauty",
@@ -160,7 +160,7 @@ export const CATEGORIES = [
     name: "ALL PRODUCTS",
     icon: "https://image.atomy.com/IN/banner/90/802/251000000020802144045.svg",
     fallbackIcon: "grid-outline",
-    color: "#00A3E0"
+    color: "#08267E"
   }
 ];
 

@@ -10,13 +10,25 @@ import {
   Animated,
   Easing,
 } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, SvgXml } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { CATEGORIES } from '../../data/mockData';
 import { COLORS } from '../../constants/theme';
 import SafeSvgUri from '../Common/SafeSvgUri';
+import { CATEGORY_SVG_XML_MAP } from '../../assets/category_icons/categoryIcons';
 
-function CategoryIcon({ item, size = 32 }) {
+function CategoryIcon({ item, size = 34 }) {
+  const localSvgXml = CATEGORY_SVG_XML_MAP[item.id];
+  if (localSvgXml) {
+    return (
+      <SvgXml
+        xml={localSvgXml}
+        width={item.id === 'hemohim' ? size + 10 : size}
+        height={size}
+      />
+    );
+  }
+
   const fallback = (
     <Ionicons
       name={item.fallbackIcon || 'grid-outline'}
@@ -244,23 +256,17 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 52,
     height: 52,
-    borderRadius: 26,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
-    elevation: 1,
   },
   iconCircleSelected: {
     borderColor: COLORS.primary,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1.8,
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1.5,
   },
   categoryName: {
     fontSize: 11.5,

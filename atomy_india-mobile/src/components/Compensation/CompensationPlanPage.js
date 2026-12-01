@@ -18,7 +18,7 @@ import { COLORS } from '../../constants/theme';
 import AtomyFooter from '../Navigation/AtomyFooter';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const phoenixLogo = require('../../../assets/fic-symbol.png');
+const phoenixLogo = require('../../../assets/logo.png');
 const heroBannerImg = require('../../../assets/bn_compensation_mobile.jpg');
 
 // Authentic Atomy Mastership Hexagon Badges matching Website
@@ -27,7 +27,7 @@ function MastershipHexBadge({ type, size = 36 }) {
     case 'sales':
       return (
         <Svg width={size} height={size * 1.12} viewBox="0 0 34 38" fill="none">
-          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#0096E6" />
+          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#08267E" />
           <SvgText x="17" y="26" textAnchor="middle" fill="#FFFFFF" fontSize="21" fontWeight="700" fontFamily="sans-serif">
             $
           </SvgText>
@@ -36,7 +36,7 @@ function MastershipHexBadge({ type, size = 36 }) {
     case 'diamond':
       return (
         <Svg width={size} height={size * 1.12} viewBox="0 0 34 38" fill="none">
-          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#0096E6" />
+          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#08267E" />
           <Path d="M17 10L24.5 16.5L17 28L9.5 16.5L17 10Z" stroke="#FFFFFF" strokeWidth="1.5" fill="none" strokeLinejoin="round" />
           <Path d="M9.5 16.5H24.5M17 10V28M12.5 16.5L17 28M21.5 16.5L17 28" stroke="#FFFFFF" strokeWidth="1" strokeLinejoin="round" />
         </Svg>
@@ -44,7 +44,7 @@ function MastershipHexBadge({ type, size = 36 }) {
     case 'sharon':
       return (
         <Svg width={size} height={size * 1.12} viewBox="0 0 34 38" fill="none">
-          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#0096E6" />
+          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#08267E" />
           <Circle cx="17" cy="16.5" r="3" fill="#FFFFFF" />
           <Path d="M17 11.5C15 11.5 13.5 13 13.5 15C13.5 17.5 17 22 17 22C17 22 20.5 17.5 20.5 15C20.5 13 19 11.5 17 11.5Z" stroke="#FFFFFF" strokeWidth="1.3" fill="none" />
           <Path d="M14 20C11.5 21.5 11 24.5 11 26" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
@@ -54,14 +54,14 @@ function MastershipHexBadge({ type, size = 36 }) {
     case 'star':
       return (
         <Svg width={size} height={size * 1.12} viewBox="0 0 34 38" fill="none">
-          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#0096E6" />
+          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#08267E" />
           <Polygon points="17,9 19.5,15 26,15.5 21.2,19.5 22.8,26 17,22.5 11.2,26 12.8,19.5 8,15.5 14.5,15" fill="#FFFFFF" />
         </Svg>
       );
     case 'royal':
       return (
         <Svg width={size} height={size * 1.12} viewBox="0 0 34 38" fill="none">
-          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#0096E6" />
+          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#08267E" />
           <Path d="M9 25H25M9 25L11 15.5L14 19.5L17 13L20 19.5L23 15.5L25 25H9Z" stroke="#FFFFFF" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
           <Circle cx="11" cy="14" r="1.2" fill="#FFFFFF" />
           <Circle cx="17" cy="11.5" r="1.2" fill="#FFFFFF" />
@@ -71,7 +71,7 @@ function MastershipHexBadge({ type, size = 36 }) {
     case 'crown':
       return (
         <Svg width={size} height={size * 1.12} viewBox="0 0 34 38" fill="none">
-          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#0096E6" />
+          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#08267E" />
           <Path d="M9 25H25L26 16.5L20.5 20L17 12L13.5 20L8 16.5L9 25Z" fill="#FFFFFF" />
           <Circle cx="8" cy="15" r="1.3" fill="#FFFFFF" />
           <Circle cx="17" cy="10.5" r="1.3" fill="#FFFFFF" />
@@ -81,7 +81,7 @@ function MastershipHexBadge({ type, size = 36 }) {
     case 'imperial':
       return (
         <Svg width={size} height={size * 1.12} viewBox="0 0 34 38" fill="none">
-          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#0096E6" />
+          <Path d="M17 1L33 9.5V28.5L17 37L1 28.5V9.5L17 1Z" fill="#08267E" />
           <Path d="M8 25H26M10.5 25L10.5 18C10.5 15 13.5 13 17 13C20.5 13 23.5 15 23.5 18L23.5 25M17 13V8.5M14.5 10.5H19.5" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Circle cx="17" cy="17" r="1.6" fill="#FFFFFF" />
         </Svg>
@@ -140,7 +140,7 @@ export default function CompensationPlanPage({
               activeOpacity={0.7}
               title="Download PDF"
             >
-              <Ionicons name="document-text-outline" size={14} color="#0082CD" />
+              <Ionicons name="document-text-outline" size={14} color="#08267E" />
               <Text style={styles.inlinePdfText}>PDF</Text>
             </TouchableOpacity>
           </View>
@@ -214,7 +214,7 @@ export default function CompensationPlanPage({
               {/* 1. SALES REP */}
               <View style={styles.classCard}>
                 <View style={styles.classCardHeader}>
-                  <Ionicons name="person-outline" size={22} color="#0082CD" />
+                  <Ionicons name="person-outline" size={22} color="#08267E" />
                   <Text style={styles.classCardTitle}>SALES REP</Text>
                 </View>
                 <View style={styles.classCardBody}>
@@ -232,7 +232,7 @@ export default function CompensationPlanPage({
               {/* 2. AGENT */}
               <View style={styles.classCard}>
                 <View style={styles.classCardHeader}>
-                  <Ionicons name="people-outline" size={22} color="#0082CD" />
+                  <Ionicons name="people-outline" size={22} color="#08267E" />
                   <Text style={styles.classCardTitle}>AGENT</Text>
                 </View>
                 <View style={styles.classCardBody}>
@@ -249,7 +249,7 @@ export default function CompensationPlanPage({
               {/* 3. SPECIAL AGENT */}
               <View style={styles.classCard}>
                 <View style={styles.classCardHeader}>
-                  <Ionicons name="clipboard-outline" size={22} color="#0082CD" />
+                  <Ionicons name="clipboard-outline" size={22} color="#08267E" />
                   <Text style={styles.classCardTitle}>SPECIAL AGENT</Text>
                 </View>
                 <View style={styles.classCardBody}>
@@ -266,7 +266,7 @@ export default function CompensationPlanPage({
               {/* 4. DEALER */}
               <View style={styles.classCard}>
                 <View style={styles.classCardHeader}>
-                  <Ionicons name="storefront-outline" size={22} color="#0082CD" />
+                  <Ionicons name="storefront-outline" size={22} color="#08267E" />
                   <Text style={styles.classCardTitle}>DEALER</Text>
                 </View>
                 <View style={styles.classCardBody}>
@@ -283,8 +283,8 @@ export default function CompensationPlanPage({
               {/* 5. EXCLUSIVE DISTRIBUTOR */}
               <View style={[styles.classCard, styles.classCardED]}>
                 <View style={styles.classCardHeader}>
-                  <Ionicons name="business-outline" size={22} color="#0082CD" />
-                  <Text style={[styles.classCardTitle, { color: '#0082CD' }]}>EXCLUSIVE DISTRIBUTOR</Text>
+                  <Ionicons name="business-outline" size={22} color="#08267E" />
+                  <Text style={[styles.classCardTitle, { color: '#08267E' }]}>EXCLUSIVE DISTRIBUTOR</Text>
                 </View>
                 <View style={styles.classCardBody}>
                   <Text style={styles.classCardDesc}>
@@ -438,7 +438,7 @@ export default function CompensationPlanPage({
                       <Text style={styles.mastershipNameText}>{item.name}</Text>
                     </View>
                     <Text style={[styles.tableCellText, { flex: 1.6, fontSize: 11 }]}>{item.cond}</Text>
-                    <Text style={[styles.tableCellBold, { flex: 1, textAlign: 'right', color: '#0082CD' }]}>
+                    <Text style={[styles.tableCellBold, { flex: 1, textAlign: 'right', color: '#08267E' }]}>
                       {item.bonus}
                     </Text>
                   </View>
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
   breadActive: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0082CD',
+    color: '#08267E',
   },
   inlinePdfBtn: {
     flexDirection: 'row',
@@ -727,13 +727,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#0082CD',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
   },
   inlinePdfText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0082CD',
+    color: '#08267E',
   },
 
   /* Hero Banner with Chairman Park prominently framed */
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   tabBtnActive: {
-    backgroundColor: '#0082CD',
+    backgroundColor: '#08267E',
   },
   tabBtnText: {
     fontSize: 12,
@@ -851,8 +851,8 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   classCardED: {
-    borderColor: '#0082CD',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
   },
   classCardHeader: {
     flexDirection: 'row',

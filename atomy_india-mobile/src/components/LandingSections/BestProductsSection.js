@@ -24,6 +24,7 @@ const TABS = ['ALL', 'BEST', 'NEW', 'RECOMMENDATION'];
 function BestProductsSection({
   onAddToCart,
   onProductClick,
+  cartItems = [],
   favorites = [],
   onToggleFavorite,
   isMember = false,
@@ -227,10 +228,7 @@ function BestProductsSection({
     }
   };
 
-  const targetList = (activeTab === 'BEST' ? shuffledBestProducts : filteredProducts).map((p, idx) => ({
-    ...p,
-    rank: idx + 1,
-  }));
+  const targetList = activeTab === 'BEST' ? shuffledBestProducts : filteredProducts;
   const displayedProducts = targetList.slice(0, visibleLimit);
   const hasMore = targetList.length > visibleLimit;
   const isExpanded = visibleLimit > 10;
@@ -243,19 +241,9 @@ function BestProductsSection({
         <Text style={styles.subTitle}>Absolute Quality Absolute Price</Text>
       </View>
 
-      {/* Filter Tabs matching website (Scrollable with ALL, BEST, NEW, RECOMMENDATION, HEALTH, BEAUTY, LIVING, FOOD) */}
+      {/* Compact Filter Tabs matching website (ALL, BEST, NEW, RECOMMENDATION) */}
       <View style={styles.tabsWrapper}>
-        <View style={styles.swipeHintRow}>
-          <Text style={styles.swipeHintText}>Scroll sections</Text>
-          <Ionicons name="chevron-forward" size={13} color="#00A3E0" />
-        </View>
-
-        <ScrollView
-          ref={tabsScrollRef}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabsRow}
-        >
+        <View style={styles.tabsRow}>
           {TABS.map((tab, idx) => {
             const isActive = activeTab === tab;
             return (
@@ -271,17 +259,19 @@ function BestProductsSection({
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
       </View>
 
       {/* 2-Column Product Grid (1 row = 2 products, limit 5 rows = 10 products) */}
       <View style={styles.productsGrid}>
         {displayedProducts.map((product) => {
           const isFav = favorites.includes(product.id);
+          const isInCart = cartItems.some((c) => c.id === product.id);
           return (
             <View key={product.id} style={styles.gridItem}>
               <LandingProductCard
                 product={product}
+                isInCart={isInCart}
                 isFavorite={isFav}
                 onToggleFavorite={onToggleFavorite}
                 onAddToCart={onAddToCart}
@@ -374,49 +364,38 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   tabsWrapper: {
-    marginBottom: 16,
-  },
-  swipeHintRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 6,
-    gap: 3,
-  },
-  swipeHintText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#00A3E0',
-    letterSpacing: 0.2,
+    marginBottom: 14,
   },
   tabsRow: {
-    paddingHorizontal: 16,
-    gap: 8,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    gap: 6,
     alignItems: 'center',
   },
   tabPill: {
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 24,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
     backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
   tabPillActive: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#00A3E0',
-    shadowColor: '#00A3E0',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.35,
     shadowRadius: 6,
     elevation: 4,
   },
   tabText: {
-    fontSize: 13,
+    fontSize: 11.5,
     fontWeight: '700',
     color: '#475569',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   tabTextActive: {
     color: '#FFFFFF',
@@ -439,7 +418,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     borderWidth: 1.2,
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -447,7 +426,7 @@ const styles = StyleSheet.create({
   moreBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
     letterSpacing: 0.3,
   },
   moreLessBtnRow: {

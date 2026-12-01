@@ -90,7 +90,7 @@ export async function lookupPostalPincode(pin) {
 
   return {
     pincode: clean,
-    areaName: `Area (${clean})`,
+    areaName: 'Local Area',
     district: 'Local Zone',
     state: 'India',
     valid: true,
@@ -98,15 +98,74 @@ export async function lookupPostalPincode(pin) {
 }
 
 /**
+ * Lookup Indian PIN code by city / post office name
+ */
+export async function lookupLocationByName(query) {
+  const clean = String(query || '').trim();
+  if (!clean || clean.length < 2) return null;
+
+  const lower = clean.toLowerCase();
+  for (const [pin, info] of Object.entries(KNOWN_AREAS)) {
+    if (
+      info.areaName.toLowerCase().includes(lower) ||
+      info.district.toLowerCase().includes(lower)
+    ) {
+      return {
+        pincode: pin,
+        areaName: info.areaName,
+        district: info.district,
+        state: info.state,
+        valid: true,
+      };
+    }
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch(`https://api.postalpincode.in/postoffice/${encodeURIComponent(clean)}`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data[0]?.Status === 'Success' && Array.isArray(data[0].PostOffice) && data[0].PostOffice.length > 0) {
+        const office = data[0].PostOffice.find((o) => /^\d{6}$/.test(String(o?.Pincode || '').trim()));
+        if (office) {
+          const pin = String(office.Pincode).trim();
+          const district = office.District || office.Division || '';
+          const state = office.State || 'India';
+          const areaName = district || office.Name || clean;
+          return {
+            pincode: pin,
+            areaName,
+            district,
+            state,
+            valid: true,
+          };
+        }
+      }
+    }
+  } catch (err) {}
+
+  return null;
+}
+
+/**
  * Returns formatted short location label: e.g. "Krishnagiri (635002)" or "Dharmapuri (635202)"
  */
 export function getShortLocationLabel(pin, explicitCity = '') {
-  const p = String(pin || '').trim() || storageService.getDeliveryPincode() || '635002';
+  const p = String(pin || '').trim() || storageService.getDeliveryPincode() || '';
+  if (!p) return 'Select Area';
+
   const c = explicitCity || storageService.getDeliveryCity() || '';
 
   if (c && c.trim() && c !== 'India') {
-    const shortCity = c.split(',')[0].trim();
-    return `${shortCity} (${p})`;
+    const shortCity = c.split(',')[0].replace(/\s*\(\d{6}\)\s*$/g, '').trim();
+    if (shortCity) {
+      return `${shortCity} (${p})`;
+    }
   }
 
   if (KNOWN_AREAS[p]) {
@@ -360,9 +419,9 @@ export async function applyDetectedLocation(loc) {
   if (!city && KNOWN_AREAS[pin]) {
     city = KNOWN_AREAS[pin].areaName;
   }
-  if (!city) city = 'Krishnagiri';
+  if (!city) city = 'Local Area';
 
-  const state = loc.state || (KNOWN_AREAS[pin] ? KNOWN_AREAS[pin].state : 'Tamil Nadu');
+  const state = loc.state || (KNOWN_AREAS[pin] ? KNOWN_AREAS[pin].state : 'India');
 
   await storageService.saveDeliveryLocation(pin, city, state);
   await setCustomerDeliveryPincode(pin);
@@ -391,13 +450,21 @@ export async function applyDetectedLocation(loc) {
  * Detect customer's current/live location (Native GPS via expo-location -> Web GPS -> Storage -> Fallback)
  */
 export async function detectCustomerLiveLocation({ force = false } = {}) {
-  const fallbackLoc = {
-    pincode: '635002',
-    city: 'Krishnagiri',
-    district: 'Krishnagiri',
-    state: 'Tamil Nadu',
-    method: 'default',
-  };
+  // 0. If not forced and user already has a saved/manual pincode, keep customer's pincode
+  if (!force) {
+    const savedPin = storageService.getDeliveryPincode();
+    const savedCity = storageService.getDeliveryCity();
+    if (savedPin && /^\d{6}$/.test(savedPin)) {
+      const loc = {
+        pincode: savedPin,
+        city: savedCity || (KNOWN_AREAS[savedPin] ? KNOWN_AREAS[savedPin].areaName : 'Local Area'),
+        district: KNOWN_AREAS[savedPin]?.district || savedCity || 'Local Area',
+        state: storageService.getDeliveryState() || 'India',
+        method: 'saved',
+      };
+      return loc;
+    }
+  }
 
   // 1. High-Precision Native Device GPS via expo-location (Android / iOS / Web)
   try {
@@ -482,25 +549,31 @@ export async function detectCustomerLiveLocation({ force = false } = {}) {
   // 3. User Saved / Selected Location
   const savedPin = storageService.getDeliveryPincode();
   const savedCity = storageService.getDeliveryCity();
-  if (savedPin && savedPin !== '600001' && savedPin !== '600009' && /^\d{6}$/.test(savedPin)) {
+  if (savedPin && /^\d{6}$/.test(savedPin)) {
     const loc = {
       pincode: savedPin,
-      city: savedCity || (KNOWN_AREAS[savedPin] ? KNOWN_AREAS[savedPin].areaName : 'Krishnagiri'),
-      district: KNOWN_AREAS[savedPin]?.district || 'Krishnagiri',
-      state: storageService.getDeliveryState() || 'Tamil Nadu',
+      city: savedCity || (KNOWN_AREAS[savedPin] ? KNOWN_AREAS[savedPin].areaName : 'Local Area'),
+      district: KNOWN_AREAS[savedPin]?.district || savedCity || 'Local Area',
+      state: storageService.getDeliveryState() || 'India',
       method: 'saved',
     };
     await applyDetectedLocation(loc);
     return loc;
   }
 
-  // 4. Default fallback: Krishnagiri (635002) - Selva Atomy Regional Hub
-  await applyDetectedLocation(fallbackLoc);
-  return fallbackLoc;
+  // 4. IP-based location fallback (only if no GPS and no saved pincode)
+  const ipLoc = await detectLocationViaIP();
+  if (ipLoc && ipLoc.pincode) {
+    await applyDetectedLocation(ipLoc);
+    return ipLoc;
+  }
+
+  return null;
 }
 
 const locationService = {
   lookupPostalPincode,
+  lookupLocationByName,
   getShortLocationLabel,
   detectCustomerLiveLocation,
   applyDetectedLocation,

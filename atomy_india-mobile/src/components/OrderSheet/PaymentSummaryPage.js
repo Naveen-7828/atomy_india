@@ -1405,10 +1405,10 @@ export default function PaymentSummaryPage({
 
             {/* PV Celebration Banner */}
             <View style={styles.pvCelebrationBanner}>
-              <Ionicons name="sparkles" size={18} color="#00A3E0" />
+              <Ionicons name="sparkles" size={18} color="#08267E" />
               <Text style={styles.pvCelebrationText}>
                 Congratulations! You earned{' '}
-                <Text style={{ fontWeight: '800', color: '#00A3E0' }}>
+                <Text style={{ fontWeight: '800', color: '#08267E' }}>
                   +{confirmedOrder.totalPV.toLocaleString('en-IN')} PV
                 </Text>{' '}
                 for your Atomy member account!
@@ -1417,7 +1417,7 @@ export default function PaymentSummaryPage({
 
             {/* Delivery Destination */}
             <View style={styles.confirmedAddressBox}>
-              <Ionicons name="location" size={18} color="#00A3E0" />
+              <Ionicons name="location" size={18} color="#08267E" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.confirmedAddressHeader}>Delivery Destination:</Text>
                 <Text style={styles.confirmedAddressLine}>{confirmedOrder.address}</Text>
@@ -1429,7 +1429,7 @@ export default function PaymentSummaryPage({
 
             {/* Express Delivery Box */}
             <View style={styles.expressEtaBox}>
-              <Ionicons name="cube" size={20} color="#00A3E0" />
+              <Ionicons name="cube" size={20} color="#08267E" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.expressEtaTitle}>Blue Dart Doorstep Express</Text>
                 <Text style={styles.expressEtaDate}>
@@ -1535,7 +1535,7 @@ export default function PaymentSummaryPage({
                 </View>
                 <View style={styles.fkDetailRow}>
                   <Text style={styles.fkDetailLabel}>Point Value (PV) Earned</Text>
-                  <Text style={[styles.fkDetailVal, { color: '#00A3E0', fontWeight: '700' }]}>
+                  <Text style={[styles.fkDetailVal, { color: '#08267E', fontWeight: '700' }]}>
                     +{totalPV.toLocaleString()} PV
                   </Text>
                 </View>
@@ -1638,7 +1638,7 @@ export default function PaymentSummaryPage({
                     <Ionicons
                       name={showOtherUpiApps ? 'chevron-up-circle' : 'add-circle-outline'}
                       size={20}
-                      color="#00A3E0"
+                      color="#08267E"
                     />
                     <Text style={styles.otherUpiToggleText}>
                       {showOtherUpiApps ? 'Hide other UPI apps' : 'Pay with other UPI apps'}
@@ -1874,7 +1874,7 @@ export default function PaymentSummaryPage({
                   <Ionicons
                     name={saveCardRbi ? 'checkbox' : 'square-outline'}
                     size={19}
-                    color={saveCardRbi ? '#00A3E0' : '#94A3B8'}
+                    color={saveCardRbi ? '#08267E' : '#94A3B8'}
                   />
                   <Text style={styles.rbiCheckboxText}>Securely tokenize & save this card as per RBI guidelines</Text>
                 </TouchableOpacity>
@@ -2074,7 +2074,7 @@ export default function PaymentSummaryPage({
           {/* Destination Snapshot Box */}
           <View style={styles.miniDestinationCard}>
             <View style={styles.miniDestHeader}>
-              <Ionicons name="cube-outline" size={15} color="#00A3E0" />
+              <Ionicons name="cube-outline" size={15} color="#08267E" />
               <Text style={styles.miniDestHeaderText}>
                 {hasValidAddress
                   ? `Shipping to: ${selectedAddress.recipientName}`
@@ -2145,7 +2145,7 @@ export default function PaymentSummaryPage({
             activeOpacity={0.8}
           >
             <View style={styles.sectionHeaderLeft}>
-              <Ionicons name="bag-check-outline" size={20} color="#00A3E0" />
+              <Ionicons name="bag-check-outline" size={20} color="#08267E" />
               <Text style={styles.sectionCardTitle}>Ordered Items ({checkoutItems.length})</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -2298,7 +2298,7 @@ export default function PaymentSummaryPage({
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="add-circle-outline" size={18} color="#00A3E0" />
+                <Ionicons name="add-circle-outline" size={18} color="#08267E" />
                 <Text style={styles.addMoreItemsCardBtnText}>+ Add More Products to Order</Text>
               </TouchableOpacity>
             </View>
@@ -2311,7 +2311,7 @@ export default function PaymentSummaryPage({
         <View style={styles.sectionCard}>
           <View style={styles.sectionCardHeader}>
             <View style={styles.sectionHeaderLeft}>
-              <Ionicons name="car-outline" size={20} color="#00A3E0" />
+              <Ionicons name="car-outline" size={20} color="#08267E" />
               <Text style={styles.sectionCardTitle}>Delivery / Collection Option</Text>
             </View>
           </View>
@@ -2334,14 +2334,14 @@ export default function PaymentSummaryPage({
                 <Ionicons
                   name={(!isStorePickup && !isNoHubAvailable) ? 'radio-button-on' : 'radio-button-off'}
                   size={19}
-                  color={(!isStorePickup && !isNoHubAvailable) ? '#00A3E0' : '#94A3B8'}
+                  color={(!isStorePickup && !isNoHubAvailable) ? '#08267E' : '#94A3B8'}
                 />
               </View>
               <View style={styles.fulfillmentIconWrap}>
                 <Ionicons
                   name="bicycle-outline"
                   size={20}
-                  color={(!isStorePickup && !isNoHubAvailable) ? '#00A3E0' : '#64748B'}
+                  color={(!isStorePickup && !isNoHubAvailable) ? '#08267E' : '#64748B'}
                 />
               </View>
               <View style={styles.fulfillmentInfoCol}>
@@ -2503,7 +2503,7 @@ export default function PaymentSummaryPage({
           <View style={styles.sectionCard}>
             <View style={styles.sectionCardHeader}>
               <View style={[styles.sectionHeaderLeft, { flex: 1, minWidth: 0, marginRight: 8 }]}>
-                <Ionicons name="location-outline" size={18} color="#00A3E0" />
+                <Ionicons name="location-outline" size={18} color="#08267E" />
                 <Text style={[styles.sectionCardTitle, { flexShrink: 1, fontSize: 14 }]} numberOfLines={1}>
                   Delivery Address
                 </Text>
@@ -2520,7 +2520,7 @@ export default function PaymentSummaryPage({
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="add" size={14} color="#00A3E0" />
+                <Ionicons name="add" size={14} color="#08267E" />
                 <Text style={styles.addNewAddressBtnText}>Add Address</Text>
               </TouchableOpacity>
             </View>
@@ -2542,7 +2542,7 @@ export default function PaymentSummaryPage({
                           <Ionicons
                             name={isSelected ? 'radio-button-on' : 'radio-button-off'}
                             size={18}
-                            color={isSelected ? '#00A3E0' : '#CBD5E1'}
+                            color={isSelected ? '#08267E' : '#CBD5E1'}
                           />
                           <View style={styles.addressTagBadge}>
                             <Text style={styles.addressTagText}>{addr.tag || addr.type || 'Home'}</Text>
@@ -2555,7 +2555,7 @@ export default function PaymentSummaryPage({
                         </View>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                           <TouchableOpacity onPress={() => handleOpenEditAddress(addr)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-                            <Ionicons name="pencil-outline" size={15} color="#0284C7" />
+                            <Ionicons name="pencil-outline" size={15} color="#08267E" />
                           </TouchableOpacity>
                           <TouchableOpacity onPress={() => handleDeleteAddress(addr.id)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
                             <Ionicons name="trash-outline" size={15} color="#EF4444" />
@@ -2589,7 +2589,7 @@ export default function PaymentSummaryPage({
                     <Text style={styles.addressTagText}>{selectedAddress.tag || 'Home'}</Text>
                   </View>
                   <TouchableOpacity onPress={() => handleOpenEditAddress(selectedAddress)}>
-                    <Text style={{ fontSize: 13, color: '#00A3E0', fontWeight: '700' }}>Edit</Text>
+                    <Text style={{ fontSize: 13, color: '#08267E', fontWeight: '700' }}>Edit</Text>
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.savedRecipientText}>
@@ -2605,7 +2605,7 @@ export default function PaymentSummaryPage({
               </View>
             ) : (
               <View style={styles.noAddressPromptBox}>
-                <Ionicons name="location-outline" size={32} color="#00A3E0" style={{ marginBottom: 6 }} />
+                <Ionicons name="location-outline" size={32} color="#08267E" style={{ marginBottom: 6 }} />
                 <Text style={styles.noAddressTitle}>No Delivery Address Added</Text>
                 <Text style={styles.noAddressSub}>
                   Please add your shipping address to calculate express delivery.
@@ -2648,7 +2648,7 @@ export default function PaymentSummaryPage({
           <View style={styles.sectionCard}>
             <View style={styles.sectionCardHeader}>
               <View style={styles.sectionHeaderLeft}>
-                <Ionicons name="person-circle-outline" size={20} color="#00A3E0" />
+                <Ionicons name="person-circle-outline" size={20} color="#08267E" />
                 <Text style={styles.sectionCardTitle}>Customer Pickup Verification Contact</Text>
               </View>
             </View>
@@ -2672,7 +2672,7 @@ export default function PaymentSummaryPage({
         <View style={styles.sectionCard}>
           <View style={styles.couponSectionHeader}>
             <View style={styles.couponSectionHeaderLeft}>
-              <Ionicons name="pricetag-outline" size={17} color="#00A3E0" />
+              <Ionicons name="pricetag-outline" size={17} color="#08267E" />
               <Text style={styles.couponSectionTitle} numberOfLines={1}>
                 Apply Coupon / Voucher
               </Text>
@@ -2688,7 +2688,7 @@ export default function PaymentSummaryPage({
               <Ionicons
                 name={isCouponDropdownOpen ? 'chevron-up' : 'chevron-down'}
                 size={13}
-                color="#00A3E0"
+                color="#08267E"
               />
             </TouchableOpacity>
           </View>
@@ -2805,7 +2805,7 @@ export default function PaymentSummaryPage({
                 <Ionicons
                   name={isTaxBreakdownOpen ? 'chevron-up' : 'chevron-down'}
                   size={15}
-                  color="#00A3E0"
+                  color="#08267E"
                 />
               </View>
               <Text style={styles.summaryLineValue}>₹ {formatInr(subtotal)}</Text>
@@ -2882,7 +2882,7 @@ export default function PaymentSummaryPage({
             {/* Estimated Delivery Row in Summary */}
             <View style={[styles.summaryLine, styles.estimatedDeliverySummaryRow]}>
               <View style={styles.estimatedDeliveryLabelCol}>
-                <Ionicons name="cube-outline" size={14} color="#00A3E0" />
+                <Ionicons name="cube-outline" size={14} color="#08267E" />
                 <Text style={styles.summaryLineLabel}>Estimated Delivery</Text>
               </View>
               <Text style={styles.etaDateHighlight}>{estimatedDelivery.range}</Text>
@@ -2899,7 +2899,7 @@ export default function PaymentSummaryPage({
             <Ionicons
               name={agreedTerms ? 'checkbox' : 'square-outline'}
               size={19}
-              color={agreedTerms ? '#00A3E0' : '#94A3B8'}
+              color={agreedTerms ? '#08267E' : '#94A3B8'}
             />
             <Text style={styles.consentText}>I confirm the items and delivery destination details.</Text>
           </TouchableOpacity>
@@ -2921,7 +2921,7 @@ export default function PaymentSummaryPage({
 
           {/* Trust & Guarantee Banner */}
           <View style={styles.trustBanner}>
-            <Ionicons name="shield-checkmark" size={16} color="#00A3E0" />
+            <Ionicons name="shield-checkmark" size={16} color="#08267E" />
             <Text style={styles.trustBannerText}>Safe and Secure Payments • 100% Authentic Atomy Guarantee</Text>
           </View>
         </View>
@@ -2958,7 +2958,7 @@ export default function PaymentSummaryPage({
             activeOpacity={0.8}
             accessibilityLabel="Add More Items"
           >
-            <Ionicons name="add" size={17} color="#00A3E0" />
+            <Ionicons name="add" size={17} color="#08267E" />
             <Text style={styles.stickyAddMoreBtnText}>+ Add More</Text>
           </TouchableOpacity>
 
@@ -3004,7 +3004,7 @@ export default function PaymentSummaryPage({
               >
                 {isDetectingLocation ? (
                   <>
-                    <ActivityIndicator size="small" color="#00A3E0" />
+                    <ActivityIndicator size="small" color="#08267E" />
                     <Text style={styles.gpsLocationBtnText}>Detecting GPS Live Location...</Text>
                   </>
                 ) : isLocationDetected ? (
@@ -3016,7 +3016,7 @@ export default function PaymentSummaryPage({
                   </>
                 ) : (
                   <>
-                    <Ionicons name="navigate" size={16} color="#00A3E0" />
+                    <Ionicons name="navigate" size={16} color="#08267E" />
                     <Text style={styles.gpsLocationBtnText}>Use Current Location</Text>
                   </>
                 )}
@@ -3024,7 +3024,7 @@ export default function PaymentSummaryPage({
 
               {locationFeedback && !isLocationDetected ? (
                 <View style={styles.locationFeedbackBox}>
-                  <Ionicons name="information-circle-outline" size={14} color="#0284C7" />
+                  <Ionicons name="information-circle-outline" size={14} color="#08267E" />
                   <Text style={styles.locationFeedbackText}>{locationFeedback}</Text>
                 </View>
               ) : null}
@@ -3103,8 +3103,8 @@ export default function PaymentSummaryPage({
                 <Text style={styles.inputLabel}>6-Digit PIN Code *</Text>
                 {isLookingUpPin && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <ActivityIndicator size="small" color="#00A3E0" />
-                    <Text style={{ fontSize: 11, color: '#00A3E0', fontWeight: '600' }}>Finding District & Area...</Text>
+                    <ActivityIndicator size="small" color="#08267E" />
+                    <Text style={{ fontSize: 11, color: '#08267E', fontWeight: '600' }}>Finding District & Area...</Text>
                   </View>
                 )}
               </View>
@@ -3121,7 +3121,7 @@ export default function PaymentSummaryPage({
               {availableAreas.length > 0 ? (
                 <View style={styles.detectedAreasContainer}>
                   <View style={styles.detectedAreasHeader}>
-                    <Ionicons name="location" size={13} color="#00A3E0" />
+                    <Ionicons name="location" size={13} color="#08267E" />
                     <Text style={styles.detectedAreasTitle}>
                       Areas / Post Offices in PIN {addressForm.pincode} (Tap to select):
                     </Text>
@@ -3142,7 +3142,7 @@ export default function PaymentSummaryPage({
                           <Ionicons
                             name="location-outline"
                             size={11}
-                            color={isSelected ? '#0284C7' : '#64748B'}
+                            color={isSelected ? '#08267E' : '#64748B'}
                           />
                           <Text
                             style={[
@@ -3255,17 +3255,17 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   stickyPayPvBadge: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 7,
     paddingVertical: 2.5,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   stickyPayPvValue: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#08267E',
   },
   stickyPayTotalValue: {
     fontSize: 20,
@@ -3284,16 +3284,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1.5,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     paddingVertical: 12,
     borderRadius: 10,
   },
   stickyAddMoreBtnText: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   stickyProceedBtn: {
     flex: 2,
@@ -3301,10 +3301,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 12,
     borderRadius: 10,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.28,
     shadowRadius: 5,
@@ -3336,7 +3336,7 @@ const styles = StyleSheet.create({
   addMoreItemsCardBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   topHeader: {
     backgroundColor: COLORS.primary,
@@ -3391,7 +3391,7 @@ const styles = StyleSheet.create({
     color: '#10B981',
   },
   stepItemActive: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 12,
@@ -3399,7 +3399,7 @@ const styles = StyleSheet.create({
   stepTextActive: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   stepItemPending: {
     paddingHorizontal: 6,
@@ -3446,13 +3446,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
   },
   editAddressBtnText: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -3470,7 +3470,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   addressTagBadge: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 4,
@@ -3504,7 +3504,7 @@ const styles = StyleSheet.create({
   },
   deliveryNoteText: {
     fontSize: 11.5,
-    color: '#0284C7',
+    color: '#08267E',
     fontStyle: 'italic',
     marginTop: 6,
   },
@@ -3601,17 +3601,17 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   itemPvBadgeWrap: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     borderWidth: 0.8,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   itemPvText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   itemBadgesRow: {
     flexDirection: 'row',
@@ -3669,11 +3669,11 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   expressTransitCard: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     marginBottom: 12,
   },
   expressTransitRow: {
@@ -3684,7 +3684,7 @@ const styles = StyleSheet.create({
   expressTransitTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0369A1',
+    color: '#08267E',
   },
   expressTransitSub: {
     fontSize: 12,
@@ -3743,7 +3743,7 @@ const styles = StyleSheet.create({
   taxBreakdownPanel: {
     backgroundColor: '#F8FAFC',
     borderLeftWidth: 3,
-    borderLeftColor: '#00A3E0',
+    borderLeftColor: '#08267E',
     padding: 8,
     borderRadius: 6,
     gap: 4,
@@ -3765,7 +3765,7 @@ const styles = StyleSheet.create({
   pvPointValue: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   freeDeliveryValue: {
     fontSize: 14,
@@ -3808,7 +3808,7 @@ const styles = StyleSheet.create({
   etaDateHighlight: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
     flex: 1,
     textAlign: 'right',
     lineHeight: 18,
@@ -3824,7 +3824,7 @@ const styles = StyleSheet.create({
   destSnapshotTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
     textTransform: 'uppercase',
   },
   destSnapshotName: {
@@ -3861,7 +3861,7 @@ const styles = StyleSheet.create({
   grandTotalAmount: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   consentRow: {
     flexDirection: 'row',
@@ -3875,7 +3875,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   proceedToPaymentBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -3883,7 +3883,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     marginTop: 16,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
     shadowRadius: 5,
@@ -3935,8 +3935,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   paymentMethodTabActive: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#00A3E0',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   paymentMethodTabText: {
     fontSize: 11.5,
@@ -3944,7 +3944,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   paymentMethodTabTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
   },
   upiRedirectContainer: {
     backgroundColor: '#FFFFFF',
@@ -3972,22 +3972,22 @@ const styles = StyleSheet.create({
   amountPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   amountPillLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#0369A1',
+    color: '#08267E',
   },
   amountPillVal: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   upiSelectLabel: {
     fontSize: 11.5,
@@ -4011,8 +4011,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   upiAppCardSelected: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#00A3E0',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   upiAppIconBox: {
     width: 34,
@@ -4052,8 +4052,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   otherUpiToggleBtnActive: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#00A3E0',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   otherUpiToggleLeft: {
     flexDirection: 'row',
@@ -4063,7 +4063,7 @@ const styles = StyleSheet.create({
   otherUpiToggleText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   upiAppCardInfo: {
     flex: 1,
@@ -4074,7 +4074,7 @@ const styles = StyleSheet.create({
     color: '#1E293B',
   },
   upiAppCardNameSelected: {
-    color: '#00A3E0',
+    color: '#08267E',
   },
   upiAppCardDesc: {
     fontSize: 10.5,
@@ -4091,16 +4091,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   upiRadioCircleSelected: {
-    borderColor: '#00A3E0',
+    borderColor: '#08267E',
   },
   upiRadioInner: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
   },
   openUpiBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 13,
     borderRadius: 10,
     flexDirection: 'row',
@@ -4108,7 +4108,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     marginBottom: 10,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -4152,7 +4152,7 @@ const styles = StyleSheet.create({
   vpaToggleText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   vpaInputBox: {
     width: '100%',
@@ -4171,7 +4171,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   vpaPayBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 14,
     justifyContent: 'center',
     borderRadius: 8,
@@ -4272,8 +4272,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bankTileActive: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#00A3E0',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   bankTileCode: {
     fontSize: 13,
@@ -4281,7 +4281,7 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   bankTileCodeActive: {
-    color: '#00A3E0',
+    color: '#08267E',
   },
 
   // MINI DESTINATION STYLES
@@ -4301,7 +4301,7 @@ const styles = StyleSheet.create({
   miniDestHeaderText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   miniDestAddress: {
     fontSize: 12,
@@ -4368,29 +4368,29 @@ const styles = StyleSheet.create({
   confirmedMetaValHighlight: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
     marginTop: 2,
   },
   confirmedMetaPrice: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#00A3E0',
+    color: '#08267E',
     marginTop: 2,
   },
   pvCelebrationBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     marginVertical: 10,
   },
   pvCelebrationText: {
     fontSize: 12,
-    color: '#0369A1',
+    color: '#08267E',
     flex: 1,
     lineHeight: 16,
   },
@@ -4407,7 +4407,7 @@ const styles = StyleSheet.create({
   confirmedAddressHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   confirmedAddressLine: {
     fontSize: 12,
@@ -4482,7 +4482,7 @@ const styles = StyleSheet.create({
   },
   continueShoppingBtn: {
     width: '100%',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -4547,7 +4547,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   saveAddressBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
@@ -4564,9 +4564,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 8,
@@ -4579,7 +4579,7 @@ const styles = StyleSheet.create({
   gpsLocationBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   gpsLocationBtnTextSuccess: {
     fontSize: 12.5,
@@ -4590,7 +4590,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 6,
@@ -4598,7 +4598,7 @@ const styles = StyleSheet.create({
   },
   locationFeedbackText: {
     fontSize: 12,
-    color: '#0369A1',
+    color: '#08267E',
     fontWeight: '600',
     flex: 1,
   },
@@ -4639,8 +4639,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   areaChipBtnActive: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#0284C7',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   areaChipText: {
     fontSize: 11,
@@ -4648,7 +4648,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   areaChipTextActive: {
-    color: '#0284C7',
+    color: '#08267E',
     fontWeight: '700',
   },
 
@@ -4760,8 +4760,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   accordionCardActive: {
-    borderColor: '#00A3E0',
-    shadowColor: '#00A3E0',
+    borderColor: '#08267E',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
@@ -4874,7 +4874,7 @@ const styles = StyleSheet.create({
   applyCouponBtn: {
     height: 42,
     paddingHorizontal: 18,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
@@ -4967,7 +4967,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 16,
@@ -5031,7 +5031,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   couponTileDiscountBadge: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 4,
@@ -5089,7 +5089,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   couponTileApplyBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 6,
@@ -5238,8 +5238,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   genderPillActive: {
-    borderColor: '#00A3E0',
-    backgroundColor: '#E0F2FE',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
   },
   genderPillText: {
     fontSize: 11.5,
@@ -5247,7 +5247,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   genderPillTextActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
   },
   typePillDisabled: {
@@ -5260,10 +5260,10 @@ const styles = StyleSheet.create({
   },
   addressTypeLimitNote: {
     fontSize: 11,
-    color: '#0284C7',
-    backgroundColor: '#F0F9FF',
+    color: '#08267E',
+    backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 5,
@@ -5325,8 +5325,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fulfillmentOptionCardActive: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#00A3E0',
+    backgroundColor: '#EEF2FF',
+    borderColor: '#08267E',
   },
   fulfillmentOptionCardActiveGreen: {
     backgroundColor: '#F0FDF4',
@@ -5338,7 +5338,7 @@ const styles = StyleSheet.create({
     color: '#1E293B',
   },
   fulfillmentOptionTitleActive: {
-    color: '#00A3E0',
+    color: '#08267E',
     fontWeight: '800',
   },
   fulfillmentOptionSubtitle: {
@@ -5387,13 +5387,13 @@ const styles = StyleSheet.create({
   headerPvPreview: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#00A3E0',
-    backgroundColor: '#F0F9FF',
+    color: '#08267E',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   itemBadgesRow: {
     flexDirection: 'row',
@@ -5478,11 +5478,11 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   distributorMemberName: {
     fontSize: 14.5,
@@ -5492,13 +5492,13 @@ const styles = StyleSheet.create({
   distributorIdTag: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
     borderWidth: 0.8,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   distributorContactText: {
     fontSize: 12,
@@ -5538,23 +5538,23 @@ const styles = StyleSheet.create({
   coManagerSectionTitle: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#08267E',
   },
   coManagerActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 4,
     borderWidth: 0.8,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   coManagerActionBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   coManagerBadgeCard: {
     flexDirection: 'row',
@@ -5572,7 +5572,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   coManagerRolePill: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
@@ -5580,7 +5580,7 @@ const styles = StyleSheet.create({
   coManagerRolePillText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   coManagerSubText: {
     fontSize: 11,
@@ -5677,7 +5677,7 @@ const styles = StyleSheet.create({
   hubManagerLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#08267E',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -5748,18 +5748,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     flexShrink: 0,
   },
   addNewAddressBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   savedAddressesList: {
     gap: 8,
@@ -5773,8 +5773,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   savedAddressCardSelected: {
-    borderColor: '#00A3E0',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#08267E',
+    backgroundColor: '#EEF2FF',
   },
   savedAddressTopRow: {
     flexDirection: 'row',
@@ -5864,19 +5864,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 8,
     paddingVertical: 3.5,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     flexShrink: 0,
     alignSelf: 'center',
   },
   couponDropdownToggleText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00A3E0',
+    color: '#08267E',
   },
   appliedCouponBanner: {
     flexDirection: 'row',
@@ -5952,13 +5952,13 @@ const styles = StyleSheet.create({
   compactCode: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#0284C7',
-    backgroundColor: '#F0F9FF',
+    color: '#08267E',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
     borderWidth: 0.8,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
   },
   compactDiscountTag: {
     backgroundColor: '#DCFCE7',
@@ -5977,7 +5977,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   compactApplyBtn: {
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
@@ -6002,16 +6002,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     marginBottom: 12,
   },
   coManagerModalNoticeText: {
     fontSize: 11.5,
-    color: '#0369A1',
+    color: '#08267E',
     lineHeight: 16,
     flex: 1,
   },

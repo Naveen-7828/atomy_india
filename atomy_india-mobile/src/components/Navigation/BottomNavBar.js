@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#00A3E0', // Cyan indicator dot below active button
+    backgroundColor: '#08267E', // Cyan indicator dot below active button
     marginTop: 2,
   },
 

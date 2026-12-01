@@ -66,21 +66,19 @@ export default function ProductRatingRow({ product, onPress, style }) {
       <View style={styles.starsRow}>
         {[1, 2, 3, 4, 5].map((starIdx) => {
           let iconName = 'star-outline';
-          let starColor = hasReviews ? '#DE7921' : '#CBD5E1';
+          const starColor = '#DE7921';
 
           if (hasReviews && score >= starIdx) {
             iconName = 'star';
-            starColor = '#DE7921';
           } else if (hasReviews && score >= starIdx - 0.5) {
             iconName = 'star-half';
-            starColor = '#DE7921';
           }
 
           return (
             <Ionicons
               key={starIdx}
               name={iconName}
-              size={12}
+              size={13}
               color={starColor}
               style={styles.starIcon}
             />

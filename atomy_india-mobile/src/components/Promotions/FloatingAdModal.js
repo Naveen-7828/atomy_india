@@ -360,7 +360,7 @@ export default function FloatingAdModal({
                   onPress={handleCart}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="cart-outline" size={17} color="#00A3E0" />
+                  <Ionicons name="cart-outline" size={17} color="#08267E" />
                   <Text style={styles.btnCartText}>Add to Cart</Text>
                 </TouchableOpacity>
 
@@ -388,7 +388,7 @@ export default function FloatingAdModal({
                   <Text style={styles.btnPromoActionText}>
                     {currentAd.actionText || 'View Details'}
                   </Text>
-                  <Ionicons name="arrow-forward" size={15} color="#00A3E0" />
+                  <Ionicons name="arrow-forward" size={15} color="#08267E" />
                 </TouchableOpacity>
               </View>
             )}
@@ -447,8 +447,8 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     borderWidth: 2,
-    borderColor: '#00A3E0',
-    backgroundColor: 'rgba(0, 163, 224, 0.12)',
+    borderColor: '#08267E',
+    backgroundColor: 'rgba(8, 38, 126, 0.12)',
     zIndex: -1,
   },
   floatingBubbleBtn: {
@@ -458,8 +458,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#FFFFFF',
     borderWidth: 2.5,
-    borderColor: '#00A3E0',
-    shadowColor: '#00A3E0',
+    borderColor: '#08267E',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.45,
     shadowRadius: 10,
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -558,16 +558,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 44,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EEF2FF',
     borderRadius: 10,
     borderWidth: 1.2,
-    borderColor: '#BAE6FD',
+    borderColor: '#C7D2FE',
     gap: 6,
   },
   btnCartText: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
   btnBuy: {
     flex: 1.4,
@@ -575,10 +575,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 44,
-    backgroundColor: '#00A3E0',
+    backgroundColor: '#08267E',
     borderRadius: 10,
     gap: 6,
-    shadowColor: '#00A3E0',
+    shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -615,8 +615,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxBoxActive: {
-    backgroundColor: '#00A3E0',
-    borderColor: '#00A3E0',
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
   },
   checkboxLabel: {
     fontSize: 12,
@@ -707,7 +707,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EEF2FF',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -716,6 +716,6 @@ const styles = StyleSheet.create({
   btnPromoActionText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#08267E',
   },
 });
