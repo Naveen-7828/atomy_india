@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -15,7 +15,7 @@ import {
   Zap,
   HelpCircle
 } from 'lucide-react';
-import { enrollMembership, getMembershipSettings } from '../../services/membershipService';
+import { enrollMembership, getMembershipSettings, fetchUpgradePreview } from '../../services/membershipService';
 import './MembershipPaymentPage.css';
 
 export default function MembershipPaymentPage({
@@ -46,17 +46,35 @@ export default function MembershipPaymentPage({
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [completedMember, setCompletedMember] = useState(null);
+  const [upgradePreview, setUpgradePreview] = useState(null);
+  const [paymentError, setPaymentError] = useState('');
+  const idempotencyKeyRef = useRef(`idemp_mem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
 
-  const planAmount = selectedPlan === 'ANNUAL' ? (settings.annualFee || 2499) : (settings.monthlyFee || 299);
+  useEffect(() => {
+    let active = true;
+    if (selectedPlan === 'ANNUAL' && currentUser?.email) {
+      fetchUpgradePreview(currentUser.email, currentUser?.membership).then((data) => {
+        if (active && data) setUpgradePreview(data);
+      });
+    } else {
+      setUpgradePreview(null);
+    }
+    return () => { active = false; };
+  }, [selectedPlan, currentUser?.email, currentUser?.membership]);
+
+  const isUpgradeMode = selectedPlan === 'ANNUAL' && Boolean(upgradePreview?.eligible);
+  const standardPlanAmount = selectedPlan === 'ANNUAL' ? (settings.annualFee || 2499) : (settings.monthlyFee || 299);
+  const planAmount = isUpgradeMode ? Number(upgradePreview.finalPayableAmount) : standardPlanAmount;
   const basePrice = Math.round(planAmount / 1.18);
-  const gstAmount = planAmount - basePrice;
+  const gstAmount = Math.max(0, planAmount - basePrice);
 
   const handlePayNow = async (e) => {
     e.preventDefault();
     if (isProcessing) return;
+    setPaymentError('');
 
     if (paymentMethod === 'NETBANKING' && !selectedBank) {
-      alert('Please choose your bank for Net Banking.');
+      setPaymentError('Please choose your bank for Net Banking.');
       return;
     }
 
@@ -66,6 +84,8 @@ export default function MembershipPaymentPage({
     const paymentDetails = {
       method: paymentMethod,
       id: paymentId,
+      idempotencyKey: idempotencyKeyRef.current,
+      actionType: isUpgradeMode ? 'UPGRADE' : '',
       amount: planAmount
     };
 
@@ -79,16 +99,11 @@ export default function MembershipPaymentPage({
         if (onMembershipActivated) {
           onMembershipActivated(finalMember);
         }
-      }, 700);
+      }, 600);
     } catch (err) {
       console.error('Membership payment processing error:', err);
-      const fallbackMember = await enrollMembership(currentUser, selectedPlan, paymentDetails);
       setIsProcessing(false);
-      setCompletedMember(fallbackMember);
-      setIsCompleted(true);
-      if (onMembershipActivated) {
-        onMembershipActivated(fallbackMember);
-      }
+      setPaymentError(err?.message || 'Unable to process membership payment. Please check and try again.');
     }
   };
 
@@ -275,6 +290,58 @@ export default function MembershipPaymentPage({
                     </div>
                   </div>
                 </div>
+
+                {/* Prorated Monthly -> Yearly Upgrade Breakdown */}
+                {isUpgradeMode && upgradePreview && (
+                  <div style={{
+                    background: '#f0fdf4',
+                    border: '1px solid #bbf7d0',
+                    borderRadius: '10px',
+                    padding: '14px 18px',
+                    marginBottom: '18px',
+                    fontSize: '13px',
+                    color: '#1e293b'
+                  }}>
+                    <div style={{ fontWeight: 800, color: '#15803d', marginBottom: '8px', fontSize: '13.5px' }}>
+                      Prorated Monthly → Yearly Upgrade Breakdown
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                      <span>Current Membership:</span>
+                      <strong>Monthly (Expires {upgradePreview.expiryDate ? new Date(upgradePreview.expiryDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'})</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                      <span>Remaining Unused Days:</span>
+                      <strong>{upgradePreview.remainingDays} days</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                      <span>New Yearly Plan Price:</span>
+                      <strong>₹ {Number(upgradePreview.yearlyPlanPrice).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#15803d' }}>
+                      <span>Existing Monthly Plan Credit Applied:</span>
+                      <strong>- ₹ {Number(upgradePreview.discountApplied).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px dashed #86efac', fontSize: '14.5px', fontWeight: 800, color: '#08267e' }}>
+                      <span>Final Payable Amount:</span>
+                      <span>₹ {Number(upgradePreview.finalPayableAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                  </div>
+                )}
+
+                {paymentError && (
+                  <div style={{
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#b91c1c',
+                    borderRadius: '8px',
+                    padding: '10px 14px',
+                    marginBottom: '14px',
+                    fontSize: '13px',
+                    fontWeight: 600
+                  }}>
+                    {paymentError}
+                  </div>
+                )}
 
                 {/* Form Body */}
                 <form onSubmit={handlePayNow} className="checkout-payment-form">

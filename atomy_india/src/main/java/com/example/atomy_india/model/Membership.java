@@ -67,6 +67,15 @@ public class Membership {
     @Field("purchase_history")
     private java.util.List<java.util.Map<String, Object>> purchaseHistory = new java.util.ArrayList<>();
 
+    @Field("processed_transaction_ids")
+    private java.util.List<String> processedTransactionIds = new java.util.ArrayList<>();
+
+    @Field("upgraded_from_plan")
+    private String upgradedFromPlan;
+
+    @Field("credit_applied")
+    private BigDecimal creditApplied;
+
     public Membership() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
@@ -256,5 +265,32 @@ public class Membership {
 
     public void setPurchaseHistory(java.util.List<java.util.Map<String, Object>> purchaseHistory) {
         this.purchaseHistory = purchaseHistory;
+    }
+
+    public java.util.List<String> getProcessedTransactionIds() {
+        if (processedTransactionIds == null) {
+            processedTransactionIds = new java.util.ArrayList<>();
+        }
+        return processedTransactionIds;
+    }
+
+    public void setProcessedTransactionIds(java.util.List<String> processedTransactionIds) {
+        this.processedTransactionIds = processedTransactionIds;
+    }
+
+    public String getUpgradedFromPlan() {
+        return upgradedFromPlan;
+    }
+
+    public void setUpgradedFromPlan(String upgradedFromPlan) {
+        this.upgradedFromPlan = upgradedFromPlan;
+    }
+
+    public BigDecimal getCreditApplied() {
+        return creditApplied;
+    }
+
+    public void setCreditApplied(BigDecimal creditApplied) {
+        this.creditApplied = creditApplied;
     }
 }

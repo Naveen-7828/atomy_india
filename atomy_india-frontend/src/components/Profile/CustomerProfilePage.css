@@ -2646,6 +2646,13 @@
   }
 }
 
+@media (max-width: 375px) {
+  .wishlist-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+}
+
 /* =========================================================================
    LIVE GPS LOCATION & PIN CODE DISCOVERY STYLES FOR PROFILE ADDRESS FORM
    ========================================================================= */
@@ -2861,6 +2868,10 @@
 
 @media (min-width: 993px) {
   .profile-mobile-menu-toggle-bar {
+    display: none !important;
+  }
+
+  .profile-signout-card {
     display: none !important;
   }
 

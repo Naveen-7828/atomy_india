@@ -4,9 +4,11 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Rect } from 'react-native-svg';
 
 export default function BottomNavBar({
   activeTab = 'home',
@@ -127,59 +129,84 @@ export default function BottomNavBar({
 
           // Normal button for all tabs (including Home when on other pages)
           return (
-            <TouchableOpacity
+            <Pressable
               key={tab.id}
               style={styles.tabItem}
-              activeOpacity={0.7}
               onPress={() => onTabPress && onTabPress(tab.id)}
               accessibilityLabel={tab.label}
             >
-              <View style={styles.iconContainer}>
-                <Ionicons
-                  name={isActive ? tab.activeIcon : tab.icon}
-                  size={24}
-                  color={isActive ? '#000000' : '#0F172A'}
-                />
-                {tab.badge > 0 && (
-                  <View style={styles.badgePill}>
-                    <Text style={styles.badgeText}>
-                      {tab.badge > 99 ? '99+' : tab.badge}
+              {({ pressed, hovered }) => {
+                const isMenuColored = tab.id === 'menu' && (isActive || pressed || hovered);
+                const isThemeBlueColored = (tab.id === 'profile' || tab.id === 'recent') && (isActive || pressed || hovered);
+                const iconColor = isThemeBlueColored
+                  ? '#08267E'
+                  : isActive
+                  ? tab.id === 'favorites'
+                    ? '#EF4444'
+                    : '#000000'
+                  : '#0F172A';
+                return (
+                  <>
+                    <View style={styles.iconContainer}>
+                      {isMenuColored ? (
+                        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                          <Rect x="3" y="3" width="8" height="8" rx="2" fill="#08267E" />
+                          <Rect x="13" y="3" width="8" height="8" rx="2" fill="#F5B400" />
+                          <Rect x="3" y="13" width="8" height="8" rx="2" fill="#F5B400" />
+                          <Rect x="13" y="13" width="8" height="8" rx="2" fill="#08267E" />
+                        </Svg>
+                      ) : (
+                        <Ionicons
+                          name={isActive || isThemeBlueColored ? tab.activeIcon : tab.icon}
+                          size={24}
+                          color={iconColor}
+                        />
+                      )}
+                      {tab.badge > 0 && (
+                        <View style={styles.badgePill}>
+                          <Text style={styles.badgeText}>
+                            {tab.badge > 99 ? '99+' : tab.badge}
+                          </Text>
+                        </View>
+                      )}
+                      {tab.id === 'profile' && isMember && (
+                        <View
+                          style={[
+                            styles.profileMemberBadge,
+                            membershipExpiryState === 'EXPIRING_SOON' && styles.profileMemberBadgeWarning,
+                            membershipExpiryState === 'EXPIRED' && styles.profileMemberBadgeExpired,
+                          ]}
+                        >
+                          <Ionicons
+                            name={
+                              membershipExpiryState === 'EXPIRED'
+                                ? 'alert'
+                                : membershipExpiryState === 'EXPIRING_SOON'
+                                ? 'time'
+                                : 'star'
+                            }
+                            size={8.5}
+                            color="#FFFFFF"
+                          />
+                        </View>
+                      )}
+                    </View>
+                    <Text
+                      style={[
+                        styles.tabLabel,
+                        isActive && styles.tabLabelActive,
+                      ]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.85}
+                    >
+                      {tab.label}
                     </Text>
-                  </View>
-                )}
-                {tab.id === 'profile' && isMember && (
-                  <View
-                    style={[
-                      styles.profileMemberBadge,
-                      membershipExpiryState === 'EXPIRING_SOON' && styles.profileMemberBadgeWarning,
-                      membershipExpiryState === 'EXPIRED' && styles.profileMemberBadgeExpired,
-                    ]}
-                  >
-                    <Ionicons
-                      name={
-                        membershipExpiryState === 'EXPIRED'
-                          ? 'alert'
-                          : membershipExpiryState === 'EXPIRING_SOON'
-                          ? 'time'
-                          : 'star'
-                      }
-                      size={8.5}
-                      color="#FFFFFF"
-                    />
-                  </View>
-                )}
-              </View>
-              <Text
-                style={[
-                  styles.tabLabel,
-                  isActive && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {tab.label}
-              </Text>
-              {isActive && <View style={styles.activeDot} />}
-            </TouchableOpacity>
+                    {isActive && <View style={styles.activeDot} />}
+                  </>
+                );
+              }}
+            </Pressable>
           );
         })}
       </View>

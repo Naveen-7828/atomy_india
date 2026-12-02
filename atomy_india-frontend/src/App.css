@@ -226,9 +226,9 @@ input, textarea, select, [contenteditable="true"] {
 
 @media (max-width: 768px) {
   .toast-notification-card {
-    min-width: calc(100vw - 32px);
+    min-width: 0;
     max-width: 440px;
-    width: calc(100vw - 32px);
+    width: min(440px, calc(100vw - 24px));
     bottom: 85px !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
@@ -239,6 +239,23 @@ input, textarea, select, [contenteditable="true"] {
 
   .toast-message-text {
     max-width: 220px;
+  }
+}
+
+@media (max-width: 375px) {
+  .toast-notification-card {
+    gap: 8px;
+    padding: 9px 10px 11px 10px;
+  }
+
+  .toast-message-text {
+    max-width: 145px;
+    font-size: 12px;
+  }
+
+  .toast-action-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
   }
 }
 

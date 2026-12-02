@@ -391,6 +391,7 @@
   padding: 6px 12px;
   width: 320px;
   max-width: 100%;
+  min-width: 0;
 }
 
 .filter-search-box .search-icon {
@@ -840,6 +841,7 @@
   width: 100%;
   max-width: 680px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
   border: 1px solid #e2e8f0;
@@ -1867,6 +1869,7 @@
   width: 100%;
   max-width: 580px;
   max-height: 90vh;
+  max-height: 90dvh;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
   overflow: hidden;
   display: flex;

@@ -323,3 +323,17 @@
   }
 }
 
+@media (max-width: 375px) {
+  .promo-banner-text-link {
+    font-size: 13px;
+  }
+
+  .is-user-guide-strip .promo-banner-img {
+    object-position: right -115px center !important;
+  }
+
+  .is-resource-strip .promo-banner-img {
+    object-position: right -150px center !important;
+  }
+}
+

@@ -945,12 +945,13 @@ export default function InviteDistributorsPage({ showToast }) {
                             Linked Hub: <strong>{dist.parentHubId}</strong>
                           </span>
                         )}
-                        <span className="dist-biz-city">{dist.city}, {dist.state}</span>
-                        {dist.hubAddress && (
+                        {dist.hubAddress ? (
                           <span style={{ fontSize: '11.5px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.35 }}>
                             <MapPin size={12} color="#0284c7" style={{ flexShrink: 0, marginTop: '2px' }} />
                             <span>{dist.hubAddress}</span>
                           </span>
+                        ) : (
+                          <span className="dist-biz-city">{dist.city}, {dist.state}</span>
                         )}
                       </div>
                     </td>

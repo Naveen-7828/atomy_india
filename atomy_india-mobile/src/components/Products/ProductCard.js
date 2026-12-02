@@ -5,7 +5,6 @@ import {
   Image,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
@@ -13,9 +12,7 @@ import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrice
 import { getHighResImageUrl } from '../../utils/imageUtils';
 import ProductRatingRow from './ProductRatingRow';
 import { getProductStats } from '../../services/productStatsService';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = (SCREEN_WIDTH - 36) / 2; // 2 products per row with 12px margin
+import { useResponsiveLayout } from '../../utils/responsive';
 
 function formatInr(val) {
   return Number(val || 0).toLocaleString('en-IN', {
@@ -34,6 +31,7 @@ export default function ProductCard({
   onJoinMemberPress,
   onReviewClick,
 }) {
+  const { twoColCardWidth } = useResponsiveLayout();
   const [imgError, setImgError] = useState(false);
 
   if (!product) return null;
@@ -86,7 +84,7 @@ export default function ProductCard({
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, { width: twoColCardWidth }]}
       activeOpacity={0.88}
       onPress={() => onPress && onPress(product)}
     >
@@ -266,7 +264,6 @@ export default function ProductCard({
 
 const styles = StyleSheet.create({
   card: {
-    width: CARD_WIDTH,
     backgroundColor: COLORS.cardBg,
     borderRadius: 12,
     borderWidth: 1,
@@ -281,7 +278,7 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     width: '100%',
-    height: CARD_WIDTH * 0.95,
+    aspectRatio: 1.05,
     backgroundColor: '#FFFFFF',
     position: 'relative',
     alignItems: 'center',

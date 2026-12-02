@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Crown,
   ShieldCheck,
@@ -20,7 +20,8 @@ import {
   getMembersRegistry,
   enrollMembership,
   isUserMember,
-  cancelMembership
+  cancelMembership,
+  fetchUpgradePreview
 } from '../../services/membershipService';
 import { getMembershipExpiryInfo } from './MembershipExpiryBanner';
 import './MembershipPage.css';
@@ -64,22 +65,39 @@ export default function MembershipPage({
         if (found) return found;
       }
     } catch {}
-    if (hasActiveMembership) {
-      return {
-        plan: currentUser?.membership?.plan || 'MONTHLY',
-        status: 'ACTIVE',
-        startDate: '2026-10-24T12:32:55',
-        expiryDate: '2026-11-24T12:32:55'
-      };
-    }
     return currentUser?.membership || membershipData || null;
-  }, [membershipData, currentUser, hasActiveMembership]);
+  }, [membershipData, currentUser]);
 
   const expiry = membershipExpiryInfo || getMembershipExpiryInfo(memberObj);
   const isExpiringSoon = expiry?.status === 'EXPIRING_SOON';
   const isExpired = expiry?.status === 'EXPIRED';
+  const activePlanType = useMemo(() => {
+    const rawPlan = String(memberObj?.plan || currentUser?.membership?.plan || '').toUpperCase();
+    const remDays = expiry?.remainingDays || 0;
+    const hist = Array.isArray(memberObj?.purchaseHistory) ? memberObj.purchaseHistory : [];
+    const hasAnnualHist = hist.some(h => String(h.plan || '').toUpperCase() === 'ANNUAL');
+    if (rawPlan === 'MONTHLY' && remDays > 45 && hasAnnualHist) {
+      return 'ANNUAL';
+    }
+    return rawPlan;
+  }, [memberObj, currentUser?.membership?.plan, expiry?.remainingDays]);
+  const isCurrentlyActive = hasActiveMembership && !isExpired;
+  const canUpgradeToYearly = isCurrentlyActive && activePlanType === 'MONTHLY' && (expiry?.remainingDays || 0) > 0;
+  const [upgradePreview, setUpgradePreview] = useState(null);
 
-  const enrolledRaw = memberObj?.startDate || memberObj?.joinedAt || memberObj?.enrolledAt || memberObj?.createdAt || (hasActiveMembership ? '2026-10-24T12:32:55' : null);
+  useEffect(() => {
+    let active = true;
+    if (canUpgradeToYearly && currentUser?.email) {
+      fetchUpgradePreview(currentUser.email, memberObj).then((data) => {
+        if (active && data) setUpgradePreview(data);
+      });
+    } else {
+      setUpgradePreview(null);
+    }
+    return () => { active = false; };
+  }, [canUpgradeToYearly, currentUser?.email, memberObj]);
+
+  const enrolledRaw = memberObj?.startDate || memberObj?.joinedAt || memberObj?.enrolledAt || memberObj?.createdAt || null;
   let enrolledDateStr = '';
   if (enrolledRaw) {
     try {
@@ -204,7 +222,7 @@ export default function MembershipPage({
                   <div className="meta-chip">
                     <span className="chip-label">Plan:</span>
                     <span className="chip-val">
-                      {(memberObj?.plan || currentUser?.membership?.plan) === 'MONTHLY' ? 'Monthly (₹299)' : 'Annual (₹2,499)'}
+                      {activePlanType === 'MONTHLY' ? `Monthly (₹${settings.monthlyFee})` : `Annual (₹${settings.annualFee})`}
                     </span>
                   </div>
                   <div className={`meta-chip ${isExpiringSoon ? 'chip-warning' : ''} ${isExpired ? 'chip-expired' : ''}`}>
@@ -229,17 +247,34 @@ export default function MembershipPage({
                       <span className="chip-val">{expiry.expiryDateStr}</span>
                     </div>
                   )}
+                  {isCurrentlyActive && typeof expiry?.remainingDays === 'number' && (
+                    <div className="meta-chip">
+                      <span className="chip-label">Remaining:</span>
+                      <span className="chip-val">{expiry.remainingDays} Day{expiry.remainingDays === 1 ? '' : 's'}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
               <div className="active-status-actions">
+                {canUpgradeToYearly && (
+                  <button
+                    type="button"
+                    className="btn-renew-membership"
+                    onClick={() => handleSubscribe('ANNUAL')}
+                  >
+                    Upgrade to Yearly (₹ {Number(upgradePreview?.finalPayableAmount ?? settings.annualFee).toLocaleString('en-IN')})
+                  </button>
+                )}
                 {(isExpiringSoon || isExpired) && (
                   <button
                     type="button"
                     className="btn-renew-membership"
-                    onClick={() => handleSubscribe('MONTHLY')}
+                    onClick={() => handleSubscribe(activePlanType === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY')}
                   >
-                    {isExpired ? 'Reactivate Plan Now (₹299)' : 'Renew Plan Now (₹299)'}
+                    {isExpired
+                      ? 'Reactivate Plan Now'
+                      : `Renew ${activePlanType === 'ANNUAL' ? 'Annual' : 'Monthly'} Plan`}
                   </button>
                 )}
                 <button
@@ -307,13 +342,20 @@ export default function MembershipPage({
               <button
                 type="button"
                 className={`plan-select-btn ${selectedPlan === 'MONTHLY' ? 'btn-active' : ''}`}
+                disabled={isCurrentlyActive && !isExpiringSoon}
+                style={isCurrentlyActive && !isExpiringSoon ? { opacity: 0.65, cursor: 'not-allowed' } : undefined}
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (isCurrentlyActive && !isExpiringSoon) return;
                   setSelectedPlan('MONTHLY');
                   handleSubscribe('MONTHLY');
                 }}
               >
-                {hasActiveMembership ? 'Renew Monthly' : 'Continue with Monthly Plan'}
+                {isCurrentlyActive
+                  ? activePlanType === 'MONTHLY'
+                    ? (isExpiringSoon ? 'Renew Monthly Plan' : 'Current Active Plan')
+                    : 'Included in Annual Plan'
+                  : 'Continue with Monthly Plan'}
               </button>
             </div>
 
@@ -349,13 +391,20 @@ export default function MembershipPage({
               <button
                 type="button"
                 className={`plan-select-btn featured-btn ${selectedPlan === 'ANNUAL' ? 'btn-active' : ''}`}
+                disabled={isCurrentlyActive && activePlanType === 'ANNUAL' && !isExpiringSoon}
+                style={isCurrentlyActive && activePlanType === 'ANNUAL' && !isExpiringSoon ? { opacity: 0.65, cursor: 'not-allowed' } : undefined}
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (isCurrentlyActive && activePlanType === 'ANNUAL' && !isExpiringSoon) return;
                   setSelectedPlan('ANNUAL');
                   handleSubscribe('ANNUAL');
                 }}
               >
-                {hasActiveMembership ? 'Renew Annual Plan' : 'Continue with Annual Plan (Recommended)'}
+                {canUpgradeToYearly
+                  ? `Upgrade to Annual (Pay ₹${Number(upgradePreview?.finalPayableAmount ?? settings.annualFee).toLocaleString('en-IN')})`
+                  : isCurrentlyActive && activePlanType === 'ANNUAL'
+                    ? (isExpiringSoon ? 'Renew Annual Plan' : 'Current Active Plan')
+                    : 'Continue with Annual Plan (Recommended)'}
               </button>
             </div>
           </div>

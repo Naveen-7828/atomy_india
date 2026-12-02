@@ -6,7 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Dimensions,
+  useWindowDimensions,
   Share,
   Modal,
   Linking,
@@ -25,8 +25,6 @@ import { getProductYoutubeVideo } from '../../data/productYoutubeVideos';
 import { getHighResImageUrl } from '../../utils/imageUtils';
 import { fetchProductReviewsApi } from '../../services/api';
 import { getProductStats } from '../../services/productStatsService';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 function formatInr(val) {
   return Number(val || 0).toLocaleString('en-IN', {
@@ -140,6 +138,9 @@ export default function ProductDetailPage({
   const [isSelfPickUpOpen, setIsSelfPickUpOpen] = useState(false);
 
   const scrollRef = useRef(null);
+  const { width: screenWidth } = useWindowDimensions();
+  const modalImgSize = Math.max(240, screenWidth - 20);
+  const zoomImgWidth = Math.min(screenWidth, 750);
 
   useEffect(() => {
     setCurrentImgIdx(0);
@@ -220,7 +221,7 @@ export default function ProductDetailPage({
           setLiveReviews(data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       isMounted = false;
     };
@@ -231,8 +232,8 @@ export default function ProductDetailPage({
   const avgRatingNum = productReviews.length > 0
     ? productReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / productReviews.length
     : product?.rating
-    ? Number(product.rating)
-    : 0;
+      ? Number(product.rating)
+      : 0;
   const ratingValue = reviewsCount > 0 ? (avgRatingNum > 0 ? avgRatingNum.toFixed(1) : product?.rating || '5.0') : '0.0';
 
   const starDistribution = useMemo(() => {
@@ -257,16 +258,16 @@ export default function ProductDetailPage({
   // On Atomy India official site, Beauty / Cosmetics / Makeup products have Generic Name FIRST in the table
   const categoryStr = ((product?.category || '') + ' ' + (product?.name || '')).toLowerCase();
   const isGenericNameFirst = categoryStr.includes('beauty') ||
-                             categoryStr.includes('skincare') ||
-                             categoryStr.includes('cosmetic') ||
-                             categoryStr.includes('makeup') ||
-                             categoryStr.includes('eyeliner') ||
-                             categoryStr.includes('concealer') ||
-                             categoryStr.includes('air pact') ||
-                             categoryStr.includes('evening care') ||
-                             categoryStr.includes('sunscreen') ||
-                             categoryStr.includes('the fame') ||
-                             categoryStr.includes('absolute');
+    categoryStr.includes('skincare') ||
+    categoryStr.includes('cosmetic') ||
+    categoryStr.includes('makeup') ||
+    categoryStr.includes('eyeliner') ||
+    categoryStr.includes('concealer') ||
+    categoryStr.includes('air pact') ||
+    categoryStr.includes('evening care') ||
+    categoryStr.includes('sunscreen') ||
+    categoryStr.includes('the fame') ||
+    categoryStr.includes('absolute');
 
   // Multi-angle gallery images with crisp high resolution
   const galleryImages = useMemo(() => {
@@ -278,8 +279,8 @@ export default function ProductDetailPage({
     const candidateImages = productGallery.length > 1
       ? productGallery
       : officialGallery.length > 0
-      ? officialGallery
-      : productGallery;
+        ? officialGallery
+        : productGallery;
 
     candidateImages.forEach((img) => {
       const clean = getHighResImageUrl(img);
@@ -337,7 +338,7 @@ export default function ProductDetailPage({
       await Share.share({
         message: `Check out ${product.name} on Atomy India: ₹ ${formatInr(activePrice)} (+${pv.toLocaleString()} PV)`,
       });
-    } catch (e) {}
+    } catch (e) { }
   };
 
   return (
@@ -517,20 +518,29 @@ export default function ProductDetailPage({
             const tagList = Array.isArray(product.tags)
               ? product.tags
               : typeof product.tags === 'string' && product.tags.trim()
-              ? product.tags.split(',').map((t) => t.trim()).filter(Boolean)
-              : [];
+                ? product.tags.split(',').map((t) => t.trim()).filter(Boolean)
+                : [];
             const cleanTags = tagList
               .map((t) => (String(t).startsWith('#') ? String(t) : `#${String(t)}`))
-              .filter((t) => {
-              const upper = String(t).toUpperCase().replace(/^#/, '').trim();
-              if (upper.includes('FREE DELIVERY') || upper.includes('FREE_DELIVERY')) return false;
-              const blacklist = [
-                'HOME', 'ORALCARE', 'HAIRCARE', 'NEWARRIVAL', 'MAKEUPESSENTIAL', 'BRIGHTENING',
-                'SUNPROTECTION', 'DAILYCARE', 'POPULAR', 'NEW LAUNCH', 'BEST SELLER', 'BEAUTY',
-                'HEALTH', 'PERSONAL CARE', 'OTHERS'
-              ];
-              return !blacklist.includes(upper);
-            });
+              .filter((t) => {
+
+                const upper = String(t).toUpperCase().replace(/^#/, '').trim();
+
+                if (upper.includes('FREE DELIVERY') || upper.includes('FREE_DELIVERY')) return false;
+
+                const blacklist = [
+
+                  'HOME', 'ORALCARE', 'HAIRCARE', 'NEWARRIVAL', 'MAKEUPESSENTIAL', 'BRIGHTENING',
+
+                  'SUNPROTECTION', 'DAILYCARE', 'POPULAR', 'NEW LAUNCH', 'BEST SELLER', 'BEAUTY',
+
+                  'HEALTH', 'PERSONAL CARE', 'OTHERS'
+
+                ];
+
+                return !blacklist.includes(upper);
+
+              });
 
             if (!isFreeDeliv && cleanTags.length === 0) return null;
 
@@ -1439,7 +1449,7 @@ export default function ProductDetailPage({
             <Image
               key={`modal-img-${currentImgIdx}-${activeMainImg}`}
               source={{ uri: activeMainImg }}
-              style={styles.imageModalMainImg}
+              style={[styles.imageModalMainImg, { width: modalImgSize, height: modalImgSize }]}
               resizeMode="contain"
             />
 
@@ -1513,7 +1523,7 @@ export default function ProductDetailPage({
             {zoomBrochureSource && (
               <Image
                 source={zoomBrochureSource}
-                style={styles.zoomModalImage}
+                style={[styles.zoomModalImage, { width: zoomImgWidth, height: zoomImgWidth * (3730 / 750) }]}
                 resizeMode="contain"
               />
             )}
@@ -1591,7 +1601,9 @@ const styles = StyleSheet.create({
   heroImageSection: {
     backgroundColor: '#FFFFFF',
     width: '100%',
-    height: 330,
+    aspectRatio: 1.15,
+    maxHeight: 420,
+    minHeight: 240,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -1879,7 +1891,7 @@ const styles = StyleSheet.create({
     marginTop: -1,
   },
   slantedDiscountTag: {
-    backgroundColor: '#B91C1C', // Vivid deep red tag matching reference
+    backgroundColor: '#15803D', // Green offer badge matching mobile theme
     paddingHorizontal: 9,
     paddingVertical: 3.5,
     borderRadius: 3,
@@ -2227,8 +2239,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   zoomModalImage: {
-    width: Math.min(SCREEN_WIDTH, 750),
-    height: Math.min(SCREEN_WIDTH, 750) * (3730 / 750),
+    width: '100%',
   },
   zoomModalFooter: {
     backgroundColor: '#0F172A',
@@ -2775,8 +2786,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   imageModalMainImg: {
-    width: SCREEN_WIDTH - 20,
-    height: SCREEN_WIDTH - 20,
+    width: '94%',
+    aspectRatio: 1,
   },
   modalNavBtnPrev: {
     position: 'absolute',

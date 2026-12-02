@@ -545,26 +545,91 @@ export async function fetchTrackingApi(orderId) {
 }
 
 /**
- * Join Membership in Cloud Server AND Local Host
+ * Fetch prorated Monthly -> Yearly upgrade preview from backend
  */
-export async function joinMembershipApi(memberPayload) {
-  const targetUrls = getCandidateBases().map((base) => `${base}/membership/join`);
+export async function fetchMembershipUpgradePreviewApi(email) {
+  if (!email) return null;
+  const candidateUrls = getCandidateBases().map(
+    (base) => `${base}/membership/upgrade-preview?email=${encodeURIComponent(email.trim().toLowerCase())}`
+  );
+
+  for (const url of candidateUrls) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (err) {
+      // fallback to next candidate
+    }
+  }
+  return null;
+}
+
+/**
+ * Join, Upgrade, or Renew Membership in Cloud Server / Local Host
+ * Surfaces 400/409 validation & duplicate-renewal errors directly.
+ */
+export async function joinMembershipApi(memberPayload, action = 'join') {
+  const path = action === 'upgrade' ? 'upgrade' : action === 'renew' ? 'renew' : 'join';
+  const targetUrls = getCandidateBases().map((base) => `${base}/membership/${path}`);
 
   for (const url of targetUrls) {
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(memberPayload),
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         return { success: true, member: data };
       }
+      if (res.status === 400 || res.status === 409 || res.status === 422) {
+        return {
+          success: false,
+          error: data.error || data.message || 'Membership request rejected by server.',
+        };
+      }
     } catch (err) {}
   }
 
-  return { success: false, error: 'Failed to join membership on server' };
+  return { success: false, error: 'Failed to process membership on server' };
+}
+
+/**
+ * Cancel active Membership on backend
+ */
+export async function cancelMembershipApi(email) {
+  if (!email) return { success: false, error: 'Email is required' };
+  const targetUrls = getCandidateBases().map((base) => `${base}/membership/cancel`);
+
+  for (const url of targetUrls) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        return { success: true, data };
+      }
+    } catch (err) {}
+  }
+
+  return { success: false, error: 'Failed to cancel membership on server' };
 }
 
 /**
@@ -1264,6 +1329,40 @@ export async function addCustomerTicketReplyApi(ticketId, message) {
   }
 
   throw lastError || new Error('Network error. Unable to post reply.');
+}
+
+/**
+ * Fetch published customer notices from the backend (with AsyncStorage cache fallback)
+ */
+export async function fetchPublishedNoticesApi() {
+  const targetUrls = getCandidateBases().map((base) => `${base}/notices/published`);
+  for (const url of targetUrls) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          try {
+            await AsyncStorage.setItem('atomy_published_notices_cache', JSON.stringify(data));
+          } catch {}
+          return data;
+        }
+      }
+    } catch {
+      // try next candidate or cache
+    }
+  }
+  try {
+    const cached = await AsyncStorage.getItem('atomy_published_notices_cache');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
 }
 
 

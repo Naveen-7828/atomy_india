@@ -340,9 +340,76 @@ export function calculateProductPricing(product, isMember) {
   };
 }
 
+export function calculateLocalUpgradePreview(memberRecord, settingsInput = null) {
+  const settings = settingsInput || getMembershipSettings();
+  const yearlyPlanPrice = Number(settings.annualFee || 2499);
+  const monthlyFee = Number(settings.monthlyFee || 299);
+
+  if (!memberRecord || String(memberRecord.status || '').toUpperCase() !== 'ACTIVE') {
+    return { eligible: false, reason: 'No active Monthly membership found.', yearlyPlanPrice, finalPayableAmount: yearlyPlanPrice };
+  }
+  if (String(memberRecord.plan || '').toUpperCase() !== 'MONTHLY') {
+    return { eligible: false, reason: 'Already on Annual plan.', currentPlan: memberRecord.plan, yearlyPlanPrice, finalPayableAmount: yearlyPlanPrice };
+  }
+
+  const start = memberRecord.startDate ? new Date(memberRecord.startDate) : new Date();
+  const exp = memberRecord.expiryDate ? new Date(memberRecord.expiryDate) : null;
+  if (!exp || Number.isNaN(exp.getTime())) {
+    return { eligible: false, reason: 'Invalid expiry date.', yearlyPlanPrice, finalPayableAmount: yearlyPlanPrice };
+  }
+
+  const now = new Date();
+  const msPerDay = 86400000;
+  const rawDiff = Math.round((exp.getTime() - start.getTime()) / msPerDay);
+  const totalDays = (rawDiff > 0 && rawDiff <= 35) ? rawDiff : 30;
+  const rawRemaining = Math.max(0, Math.ceil((exp.getTime() - now.getTime()) / msPerDay));
+  if (rawRemaining <= 0) {
+    return { eligible: false, reason: 'Monthly membership has expired.', yearlyPlanPrice, finalPayableAmount: yearlyPlanPrice };
+  }
+  const remainingDays = Math.min(totalDays, rawRemaining);
+
+  const currentPlanAmount = Number(memberRecord.amountPaid || monthlyFee);
+  const rawCredit = Number(((currentPlanAmount / totalDays) * remainingDays).toFixed(2));
+  const discountApplied = Math.min(yearlyPlanPrice, Math.max(0, rawCredit));
+  const finalPayableAmount = Math.max(0, Number((yearlyPlanPrice - discountApplied).toFixed(2)));
+
+  return {
+    eligible: true,
+    currentPlan: 'MONTHLY',
+    currentPlanAmount,
+    startDate: memberRecord.startDate,
+    expiryDate: memberRecord.expiryDate,
+    totalDays,
+    remainingDays,
+    existingPlanCredit: discountApplied,
+    yearlyPlanPrice,
+    discountApplied,
+    finalPayableAmount,
+  };
+}
+
+export async function fetchUpgradePreview(email, fallbackMember = null) {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (cleanEmail) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(`${API_BASE}/upgrade-preview?email=${encodeURIComponent(cleanEmail)}`, {
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (err) {
+      console.warn('fetchUpgradePreview fallback:', err.message);
+    }
+  }
+  return calculateLocalUpgradePreview(fallbackMember);
+}
+
 /**
- * Enroll or subscribe current user into membership with payment details.
- * Stores in MySQL Database through Spring Boot on port 8085!
+ * Enroll, renew, or upgrade current user membership with payment verification & idempotency.
  */
 export async function enrollMembership(user, plan = 'ANNUAL', paymentDetails = {}) {
   const effectiveUser = user || {
@@ -356,9 +423,12 @@ export async function enrollMembership(user, plan = 'ANNUAL', paymentDetails = {
   const phone = effectiveUser.phone || '+91 98000 00000';
 
   const settings = getMembershipSettings();
-  const amountPaid = plan === 'MONTHLY' ? settings.monthlyFee : settings.annualFee;
+  const defaultAmount = plan === 'MONTHLY' ? settings.monthlyFee : settings.annualFee;
+  const amountPaid = paymentDetails.amount !== undefined ? Number(paymentDetails.amount) : defaultAmount;
   const paymentMethod = paymentDetails.method || 'RAZORPAY_UPI';
   const paymentId = paymentDetails.id || `pay_atomy_${Date.now()}`;
+  const idempotencyKey = paymentDetails.idempotencyKey || paymentId;
+  const actionType = paymentDetails.actionType || '';
 
   const payload = {
     name,
@@ -368,15 +438,17 @@ export async function enrollMembership(user, plan = 'ANNUAL', paymentDetails = {
     amountPaid,
     paymentMethod,
     paymentId,
-    paymentStatus: 'PAID'
+    idempotencyKey,
+    actionType,
+    paymentStatus: paymentDetails.paymentStatus || 'PAID'
   };
 
   let savedMember = null;
+  let serverHandled = false;
 
   try {
-    // 1. Post to MySQL database via Spring Boot with 3000ms timeout protection
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
     const res = await fetch(`${API_BASE}/join`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -387,90 +459,114 @@ export async function enrollMembership(user, plan = 'ANNUAL', paymentDetails = {
 
     if (res.ok) {
       savedMember = await res.json();
+      serverHandled = true;
+    } else if (res.status === 400 || res.status === 409) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Membership request rejected by server.');
     }
   } catch (err) {
+    if (err.message && (err.message.includes('already have an active') || err.message.includes('Payment not completed') || err.message.includes('rejected'))) {
+      throw err;
+    }
     console.warn('Database membership save error, applying local fallback:', err);
   }
 
-  // 2. Format member record for UI cache & retain existing Member ID
-  const now = new Date();
-  const expiry = new Date();
-  if (plan === 'ANNUAL') {
-    expiry.setFullYear(expiry.getFullYear() + 1);
+  let memberRecord;
+  if (serverHandled && savedMember) {
+    // Use backend record & purchaseHistory directly (no duplicate client append!)
+    const hist = Array.isArray(savedMember.purchaseHistory) ? savedMember.purchaseHistory : [];
+    memberRecord = {
+      ...savedMember,
+      id: savedMember.id || savedMember.memberId,
+      memberId: savedMember.id || savedMember.memberId,
+      name: savedMember.customerName || name,
+      email: savedMember.customerEmail || email,
+      phone: savedMember.customerPhone || phone,
+      timesPurchased: savedMember.timesPurchased || Math.max(1, hist.length),
+      purchaseHistory: hist,
+    };
   } else {
-    expiry.setMonth(expiry.getMonth() + 1);
+    // Local offline fallback with duplicate prevention & proration support
+    const existingReg = registry.find(m => (m.customerEmail || m.email || '').toLowerCase() === email);
+    const existingActive = existingReg && String(existingReg.status || '').toUpperCase() === 'ACTIVE' && existingReg.expiryDate && new Date(existingReg.expiryDate) > new Date();
+    const prevHistory = Array.isArray(existingReg?.purchaseHistory) ? [...existingReg.purchaseHistory] : [];
+
+    // Idempotency check in local fallback
+    if (prevHistory.some(h => h.paymentId === paymentId)) {
+      return existingReg;
+    }
+
+    const now = new Date();
+    const isUpgrade = existingActive && String(existingReg.plan || '').toUpperCase() === 'MONTHLY' && plan === 'ANNUAL';
+    const expiry = new Date(isUpgrade || !existingActive ? now : new Date(existingReg.expiryDate));
+    if (plan === 'ANNUAL') {
+      expiry.setFullYear(expiry.getFullYear() + 1);
+    } else {
+      expiry.setMonth(expiry.getMonth() + 1);
+    }
+
+    const retainedId = existingReg?.id || existingReg?.memberId || `ATM-MEM-${Math.floor(100 + Math.random() * 900)}`;
+    const normalizedPrev = prevHistory.map(h =>
+      String(h.status || '').toUpperCase() === 'ACTIVE'
+        ? { ...h, status: isUpgrade ? 'UPGRADED' : 'COMPLETED' }
+        : h
+    );
+
+    const newCycle = {
+      cycle: normalizedPrev.length + 1,
+      plan,
+      actionType: isUpgrade ? 'UPGRADE' : existingActive ? 'RENEW' : 'NEW',
+      amountPaid,
+      paymentMethod,
+      paymentId,
+      startDate: now.toISOString(),
+      expiryDate: expiry.toISOString(),
+      status: 'ACTIVE'
+    };
+
+    const consolidatedHistory = [...normalizedPrev, newCycle];
+    memberRecord = {
+      ...(existingReg || {}),
+      id: retainedId,
+      memberId: retainedId,
+      name,
+      customerName: name,
+      email,
+      customerEmail: email,
+      phone,
+      customerPhone: phone,
+      plan,
+      status: 'ACTIVE',
+      amountPaid,
+      paymentMethod,
+      paymentId,
+      paymentStatus: 'PAID',
+      startDate: isUpgrade || !existingActive ? now.toISOString() : existingReg.startDate,
+      expiryDate: expiry.toISOString(),
+      timesPurchased: consolidatedHistory.length,
+      purchaseHistory: consolidatedHistory,
+      lifetimePv: existingReg?.lifetimePv || 0,
+      totalSavings: existingReg?.totalSavings || 0
+    };
   }
-
-  const existingReg = registry.find(m => (m.customerEmail || m.email || '').toLowerCase() === email);
-  const retainedId = (savedMember?.id || savedMember?.memberId) || existingReg?.id || existingReg?.memberId || `ATM-MEM-${Math.floor(100 + Math.random() * 900)}`;
-
-  const prevHistory = Array.isArray(savedMember?.purchaseHistory && savedMember.purchaseHistory.length > 0 ? savedMember.purchaseHistory : existingReg?.purchaseHistory)
-    ? (savedMember?.purchaseHistory || existingReg.purchaseHistory)
-    : (existingReg?.startDate ? [{
-        cycle: 1,
-        plan: existingReg.plan || 'MONTHLY',
-        amountPaid: existingReg.amountPaid || (existingReg.plan === 'ANNUAL' ? 2499 : 299),
-        paymentMethod: existingReg.paymentMethod || 'UPI',
-        startDate: existingReg.startDate,
-        expiryDate: existingReg.expiryDate,
-        status: 'EXPIRED'
-      }] : []);
-
-  const currentCycleItem = {
-    cycle: prevHistory.length + 1,
-    plan,
-    amountPaid,
-    paymentMethod,
-    paymentId,
-    startDate: now.toISOString().split('T')[0],
-    expiryDate: expiry.toISOString().split('T')[0],
-    status: 'ACTIVE'
-  };
-
-  const consolidatedHistory = [...prevHistory.filter(h => h.status !== 'ACTIVE'), currentCycleItem];
-
-  const memberRecord = {
-    ...(savedMember || {}),
-    id: retainedId,
-    memberId: retainedId,
-    name,
-    customerName: name,
-    email,
-    customerEmail: email,
-    phone,
-    customerPhone: phone,
-    plan,
-    status: 'ACTIVE',
-    amountPaid,
-    paymentMethod,
-    paymentId,
-    paymentStatus: 'PAID',
-    startDate: now.toISOString().split('T')[0],
-    expiryDate: expiry.toISOString().split('T')[0],
-    timesPurchased: consolidatedHistory.length,
-    purchaseHistory: consolidatedHistory,
-    lifetimePv: savedMember?.lifetimePv || existingReg?.lifetimePv || 0,
-    totalSavings: savedMember?.totalSavings || existingReg?.totalSavings || 0
-  };
 
   const updatedRegistry = [memberRecord, ...registry.filter(m => (m.customerEmail || m.email || '').toLowerCase() !== email)];
   saveMembersRegistry(updatedRegistry);
 
-  // Update current user session in localStorage so customer dashboard immediately reflects active status
   try {
     const rawSession = localStorage.getItem('atomy_current_user');
     const sessionUser = rawSession ? JSON.parse(rawSession) : {};
-    if (sessionUser && (sessionUser.email === email || sessionUser.username === user.username || !sessionUser.email)) {
+    if (sessionUser && (sessionUser.email === email || sessionUser.username === effectiveUser.username || !sessionUser.email)) {
       sessionUser.isMember = true;
       sessionUser.membership = {
         active: true,
         status: 'ACTIVE',
-        plan,
+        plan: memberRecord.plan || plan,
         startDate: memberRecord.startDate,
         joinedAt: memberRecord.startDate,
         expiryDate: memberRecord.expiryDate,
-        id: retainedId,
-        memberId: retainedId,
+        id: memberRecord.id,
+        memberId: memberRecord.id,
         timesPurchased: memberRecord.timesPurchased,
         purchaseHistory: memberRecord.purchaseHistory
       };

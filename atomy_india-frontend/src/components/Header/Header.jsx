@@ -1701,6 +1701,7 @@ export default function Header({
                   onKeyDown={(e) => { if (e.key === 'Enter') handleSelectPincode(locationInput); }}
                   style={{
                     flex: 1,
+                    minWidth: 0,
                     padding: '10px 14px',
                     border: '1.5px solid #cbd5e1',
                     borderRadius: '8px',

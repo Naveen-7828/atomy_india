@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Rect, Circle, Line, Text as SvgText, G } from 'react-native-svg';
 import { COLORS } from '../../constants/theme';
 import { ALL_PRODUCTS } from '../../data/mockData';
+import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
 import { addNotification } from '../../services/notificationService';
 import { submitProductReviewApi, fetchOrderReviewsApi } from '../../services/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -544,8 +545,10 @@ function VerticalDeliveryStepper({ order, defaultMode = 'vertical' }) {
         /* Vertical Sequence with Vector SVG Models along each connector */
         <View style={styles.verticalStagesList}>
           {stages.map((st, idx) => {
-            const isDone = currentStep > st.num;
-            const isCurrent = currentStep === st.num;
+            const isFinalStage = st.num === (isPickup ? 4 : 5);
+            const isDeliveredStage = isPickup ? currentStep >= 4 : currentStep >= 5;
+            const isDone = currentStep > st.num || (isFinalStage && isDeliveredStage);
+            const isCurrent = currentStep === st.num && !(isFinalStage && isDeliveredStage);
             const isFuture = currentStep < st.num;
             const isLast = idx === stages.length - 1;
 
@@ -984,7 +987,9 @@ export default function OrderDeliveryPage({
       const items = (Array.isArray(o.items) && o.items.length > 0) ? o.items.map(it => {
         const itPrice = typeof it.price === 'number' ? it.price : parseFloat(String(it.price || '0').replace(/[^0-9.]/g, '')) || 0;
         const itQty = it.qty || it.quantity || 1;
-        const itPv = (it.pv && Number(it.pv) > 0) ? Number(it.pv) : Math.round(itPrice * 4.5);
+        const prodId = it.productId || it.id;
+        const official = prodId && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[prodId] : null;
+        const itPv = (it.pv && Number(it.pv) > 0) ? Number(it.pv) : (official?.pv ? Number(official.pv) : Math.round(itPrice * 4.5));
         return { ...it, price: itPrice, qty: itQty, pv: itPv };
       }) : [];
       const totalPv = items.reduce((s, it) => s + (it.pv * it.qty), 0);
@@ -1367,7 +1372,7 @@ export default function OrderDeliveryPage({
             const isReplacement = statusLower.includes('replac');
             const canCancel = !isCancelled && !isDelivered;
             const isInTransit = !isCancelled && (statusLower.includes('ship') || statusLower.includes('transit') || statusLower.includes('out for'));
-            const isCurrentlyTracked = !isCancelled && activeTrackedOrder?.id === ord.id;
+            const isCurrentlyTracked = !isCancelled && (expandedOrderId === ord.id || selectedTrackOrder?.id === ord.id);
 
             return (
               <View key={ord.id} style={[styles.orderCard, isCurrentlyTracked && styles.orderCardTracked]}>
@@ -2273,10 +2278,10 @@ export default function OrderDeliveryPage({
                   {/* Items Table (Product | Qty | Unit Price | Total) */}
                   <View style={styles.invoiceTableCard}>
                     <View style={styles.invoiceTableHeaderRow}>
-                      <Text style={[styles.invoiceThText, { flex: 2.2 }]}>Product</Text>
-                      <Text style={[styles.invoiceThText, { width: 36, textAlign: 'center' }]}>Qty</Text>
-                      <Text style={[styles.invoiceThText, { flex: 1.1, textAlign: 'right' }]}>Unit Price</Text>
-                      <Text style={[styles.invoiceThText, { flex: 1.1, textAlign: 'right' }]}>Total</Text>
+                      <Text style={[styles.invoiceThText, { flex: 2.2, minWidth: 0 }]}>Product</Text>
+                      <Text style={[styles.invoiceThText, { width: 32, textAlign: 'center' }]}>Qty</Text>
+                      <Text style={[styles.invoiceThText, { flex: 1.1, minWidth: 0, textAlign: 'right' }]}>Unit Price</Text>
+                      <Text style={[styles.invoiceThText, { flex: 1.1, minWidth: 0, textAlign: 'right' }]}>Total</Text>
                     </View>
                     {invItems.map((it, idx) => {
                       const itPrice = typeof it.price === 'number' ? it.price : parseFloat(String(it.price || '0').replace(/[^0-9.]/g, '')) || 0;
@@ -2284,17 +2289,27 @@ export default function OrderDeliveryPage({
                       const itTotal = itPrice * itQty;
                       return (
                         <View key={idx} style={[styles.invoiceTableRow, idx > 0 && styles.invoiceTableRowBorder]}>
-                          <Text style={[styles.invoiceTdProductName, { flex: 2.2 }]} numberOfLines={2}>
+                          <Text style={[styles.invoiceTdProductName, { flex: 2.2, minWidth: 0 }]} numberOfLines={2}>
                             {it.name || it.productName || activeInvoiceOrder.title || 'Atomy Product'}
                           </Text>
-                          <Text style={[styles.invoiceTdQty, { width: 36, textAlign: 'center' }]}>
+                          <Text style={[styles.invoiceTdQty, { width: 32, textAlign: 'center' }]}>
                             {itQty}
                           </Text>
-                          <Text style={[styles.invoiceTdUnitPrice, { flex: 1.1, textAlign: 'right' }]}>
-                            ₹ {itPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          <Text
+                            style={[styles.invoiceTdUnitPrice, { flex: 1.1, minWidth: 0, textAlign: 'right' }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.78}
+                          >
+                            ₹{'\u00A0'}{itPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </Text>
-                          <Text style={[styles.invoiceTdTotal, { flex: 1.1, textAlign: 'right' }]}>
-                            ₹ {itTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          <Text
+                            style={[styles.invoiceTdTotal, { flex: 1.1, minWidth: 0, textAlign: 'right' }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.78}
+                          >
+                            ₹{'\u00A0'}{itTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </Text>
                         </View>
                       );
@@ -3235,7 +3250,7 @@ const styles = StyleSheet.create({
 
   // Order Card Tracked Highlight
   orderCardTracked: {
-    borderColor: '#38BDF8',
+    borderColor: '#08267E',
     backgroundColor: '#EEF2FF',
   },
   trackOrderBtn: {

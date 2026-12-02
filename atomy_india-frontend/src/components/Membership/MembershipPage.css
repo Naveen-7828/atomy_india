@@ -586,14 +586,14 @@
   font-weight: 800;
   cursor: pointer;
   transition: all 0.25s ease;
-  box-shadow: 0 6px 20px rgba(0, 163, 224, 0.35);
+  box-shadow: 0 6px 20px rgba(8, 38, 126, 0.28);
   min-width: 320px;
 }
 
 .main-subscribe-btn:hover {
-  background: linear-gradient(90deg, #008cc2, #0369a1);
+  background: linear-gradient(90deg, #051a57, #0c359e);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 163, 224, 0.45);
+  box-shadow: 0 8px 24px rgba(8, 38, 126, 0.42);
 }
 
 .main-subscribe-btn.loading {

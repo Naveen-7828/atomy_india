@@ -878,8 +878,8 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                       <div>No territory orders recorded yet for this customer profile.</div>
                     </div>
                   ) : (
-                    <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', background: '#ffffff' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                    <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflowX: 'auto', background: '#ffffff' }}>
+                      <table style={{ width: '100%', minWidth: '640px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
                         <thead>
                           <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                             <th style={{ padding: '10px 14px', fontWeight: 700, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Order ID & Date</th>
@@ -1065,7 +1065,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                 </div>
 
                 {/* Customer, Shipping, Financial Summary */}
-                <div style={{ background: '#f8fafc', padding: '14px 16px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div style={{ background: '#f8fafc', padding: '14px 16px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '14px' }}>
                   <div>
                     <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>Customer</div>
                     <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a', marginTop: '3px' }}>{inspectedOrder.customerName || 'Naveen'}</div>

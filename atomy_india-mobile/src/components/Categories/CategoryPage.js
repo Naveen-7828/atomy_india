@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Dimensions,
   Modal,
   TextInput,
   Platform,
@@ -22,9 +21,7 @@ import LandingProductCard from '../Products/LandingProductCard';
 import HeroBannerCarousel from '../Banner/HeroBannerCarousel';
 import AtomyFooter from '../Navigation/AtomyFooter';
 import DeliveryLocationBar from '../Header/DeliveryLocationBar';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const BANNER_HEIGHT = Math.round(SCREEN_WIDTH * (360 / 720));
+import { useResponsiveLayout } from '../../utils/responsive';
 
 // Authentic Brand Logo asset
 const ficLogo = require('../../../assets/logo.png');
@@ -44,6 +41,7 @@ export default function CategoryPage({
   onJoinMemberPress,
   onSearchPress,
 }) {
+  const { gridColumns, gridItemWidth, modalMaxHeight } = useResponsiveLayout();
   const [activeSubcategory, setActiveSubcategory] = useState('All');
   const [sortBy, setSortBy] = useState('POPULAR');
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
@@ -480,26 +478,37 @@ export default function CategoryPage({
             </TouchableOpacity>
           </View>
 
-          {/* Product Cards Grid */}
+          {/* Product Cards Grid (paired rows for equal box height) */}
           <View style={styles.productGrid}>
-            {displayProducts.map((prod) => (
-              <View key={prod.id} style={styles.gridItem}>
-                <LandingProductCard
-                  product={{
-                    ...prod,
-                    image: prod.image || prod.img,
-                  }}
-                  isFavorite={favorites.some((f) => (typeof f === 'string' ? f : f?.id) === prod.id) || favorites.includes(prod.id)}
-                  onToggleFavorite={onToggleFavorite}
-                  onAddToCart={onAddToCart}
-                  onPress={(p, tab) => onProductClick && onProductClick(p, tab)}
-                  onReviewClick={(p) => onProductClick && onProductClick(p, 'review')}
-                  isMember={isMember}
-                  onJoinMemberPress={onJoinMemberPress}
-                  cardWidth="100%"
-                />
-              </View>
-            ))}
+            {Array.from({ length: Math.ceil(displayProducts.length / gridColumns) }, (_, rowIdx) => {
+              const rowItems = displayProducts.slice(rowIdx * gridColumns, rowIdx * gridColumns + gridColumns);
+              const emptySlots = gridColumns - rowItems.length;
+              return (
+                <View key={`cat-row-${rowIdx}`} style={styles.gridRow}>
+                  {rowItems.map((prod) => (
+                    <View key={prod.id} style={[styles.gridItem, { width: gridItemWidth }]}>
+                      <LandingProductCard
+                        product={{
+                          ...prod,
+                          image: prod.image || prod.img,
+                        }}
+                        isFavorite={favorites.some((f) => (typeof f === 'string' ? f : f?.id) === prod.id) || favorites.includes(prod.id)}
+                        onToggleFavorite={onToggleFavorite}
+                        onAddToCart={onAddToCart}
+                        onPress={(p, tab) => onProductClick && onProductClick(p, tab)}
+                        onReviewClick={(p) => onProductClick && onProductClick(p, 'review')}
+                        isMember={isMember}
+                        onJoinMemberPress={onJoinMemberPress}
+                        cardWidth="100%"
+                      />
+                    </View>
+                  ))}
+                  {Array.from({ length: emptySlots }, (_, emptyIdx) => (
+                    <View key={`cat-empty-${rowIdx}-${emptyIdx}`} style={[styles.gridItem, { width: gridItemWidth }]} />
+                  ))}
+                </View>
+              );
+            })}
           </View>
         </View>
 
@@ -531,7 +540,7 @@ export default function CategoryPage({
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={styles.pickerList}>
+            <ScrollView style={[styles.pickerList, { maxHeight: modalMaxHeight }]}>
               {CATEGORIES.map((cat) => {
                 const isSelected = categoryKey === cat.id;
                 return (
@@ -757,7 +766,10 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingHorizontal: 10,
     height: 32,
-    width: 135,
+    flex: 1,
+    minWidth: 105,
+    maxWidth: 220,
+    flexShrink: 1,
   },
   expandedSearchInput: {
     flex: 1,
@@ -827,15 +839,15 @@ const styles = StyleSheet.create({
 
   // Category Banner
   bannerWrapper: {
-    width: SCREEN_WIDTH,
-    height: BANNER_HEIGHT,
+    width: '100%',
+    aspectRatio: 2,
     position: 'relative',
     backgroundColor: '#072044',
     overflow: 'hidden',
   },
   bannerImage: {
-    width: SCREEN_WIDTH,
-    height: BANNER_HEIGHT,
+    width: '100%',
+    height: '100%',
   },
   bannerTextOverlay: {
     position: 'absolute',
@@ -947,6 +959,7 @@ const styles = StyleSheet.create({
   bestProductsScroll: {
     paddingHorizontal: 16,
     gap: 12,
+    alignItems: 'stretch',
   },
 
   // All Products Grid
@@ -1015,13 +1028,15 @@ const styles = StyleSheet.create({
     color: '#15803D',
   },
   productGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
     rowGap: 14,
   },
+  gridRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    justifyContent: 'space-between',
+  },
   gridItem: {
-    width: (SCREEN_WIDTH - 42) / 2,
+    width: '48.5%',
   },
 
   // Modals

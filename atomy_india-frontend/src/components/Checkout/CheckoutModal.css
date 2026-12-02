@@ -23,6 +23,7 @@
   width: 100%;
   max-width: 900px;
   max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -435,4 +436,22 @@
 
 .continue-shopping-btn:hover {
   background: #e2e8f0;
+}
+
+@media (max-width: 600px) {
+  .form-row-2,
+  .form-row-3,
+  .payment-options-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-header,
+  .checkout-footer {
+    padding: 14px 16px;
+  }
+
+  .success-actions {
+    flex-direction: column;
+    width: 100%;
+  }
 }

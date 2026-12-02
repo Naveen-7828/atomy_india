@@ -226,3 +226,23 @@ select {
   cursor: pointer;
 }
 
+/* =========================================================================
+   Responsive Container & Ultra-Wide Scaling (1920px - 2560px+)
+   ========================================================================= */
+@media (min-width: 1920px) {
+  :root {
+    --font-size-h1: 40px;
+    --font-size-h2: 34px;
+    --font-size-body: 16px;
+  }
+}
+
+@media (min-width: 2560px) {
+  .main-content > section,
+  .main-content > div > section {
+    max-width: 1920px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+

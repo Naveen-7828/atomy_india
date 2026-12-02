@@ -34,18 +34,22 @@ export default function RecentlyViewedModal({
   onRemoveItem,
   onClearAll,
   isMember = false,
+  side = 'left',
 }) {
+  const isRight = side === 'right';
   const { width: screenWidth } = useWindowDimensions();
   // Take more width of parent page (88% on mobile, max 480px on larger screens)
   const drawerWidth = screenWidth < 520
     ? Math.round(screenWidth * 0.88)
     : Math.min(Math.round(screenWidth * 0.82), 480);
 
-  const slideAnim = useRef(new Animated.Value(-drawerWidth)).current;
+  const hiddenOffset = isRight ? drawerWidth : -drawerWidth;
+  const slideAnim = useRef(new Animated.Value(hiddenOffset)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (visible) {
+      slideAnim.setValue(hiddenOffset);
       Animated.parallel([
         Animated.timing(slideAnim, {
           toValue: 0,
@@ -60,15 +64,15 @@ export default function RecentlyViewedModal({
         }),
       ]).start();
     } else {
-      slideAnim.setValue(-drawerWidth);
+      slideAnim.setValue(hiddenOffset);
       fadeAnim.setValue(0);
     }
-  }, [visible, drawerWidth]);
+  }, [visible, drawerWidth, isRight]);
 
   const handleClose = () => {
     Animated.parallel([
       Animated.timing(slideAnim, {
-        toValue: -drawerWidth,
+        toValue: hiddenOffset,
         duration: 500, // 0.5 sec time lap
         easing: Easing.bezier(0.25, 0.1, 0.25, 1),
         useNativeDriver: false,
@@ -93,11 +97,12 @@ export default function RecentlyViewedModal({
       onRequestClose={handleClose}
       statusBarTranslucent={true}
     >
-      <View style={styles.modalOverlay}>
-        {/* Left-Side Top-to-Bottom Drawer (Takes 3/4 of the page on left) */}
+      <View style={[styles.modalOverlay, isRight && styles.modalOverlayRight]}>
+        {/* Side Top-to-Bottom Drawer */}
         <Animated.View
           style={[
             styles.drawerContainer,
+            isRight && styles.drawerContainerRight,
             {
               width: drawerWidth,
               transform: [{ translateX: slideAnim }],
@@ -182,15 +187,13 @@ export default function RecentlyViewedModal({
                   const official = prod?.id && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[prod.id] : null;
                   const rawPrice = Number(prod.price) || (official ? official.dpPrice : 1000);
                   let mrp = Number(prod.originalPrice) || Number(prod.mrp);
-                  if (!mrp || mrp <= rawPrice) {
+                  if (!mrp || mrp < rawPrice) {
                     mrp = official?.mrp || Math.round(rawPrice * 1.18);
                   }
-                  let dpPrice = Number(prod.dpPrice || (official ? official.dpPrice : 0));
-                  if (!dpPrice || dpPrice >= rawPrice) {
-                    dpPrice = Math.round(rawPrice * 0.85);
-                  }
+                  const explicitDp = Number(official?.dpPrice || prod.dpPrice || 0);
+                  const dpPrice = explicitDp > 0 ? explicitDp : Math.round(rawPrice * 0.85);
                   const activePrice = isMember ? dpPrice : rawPrice;
-                  const pv = Number(prod.pv || (official ? official.pv : 0)) || Math.round(rawPrice * 4.5);
+                  const pv = Number(official?.pv || prod.pv || 0) || Math.round(rawPrice * 4.5);
                   const imgUri = prod.image || prod.img || 'https://image.atomy.com/IN/goods/D00101/org/085/260326000051085.jpg';
 
                   return (
@@ -301,6 +304,9 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     backgroundColor: 'rgba(15, 23, 42, 0.48)',
   },
+  modalOverlayRight: {
+    flexDirection: 'row-reverse',
+  },
   drawerContainer: {
     height: '100%',
     backgroundColor: '#FFFFFF',
@@ -312,6 +318,12 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 20,
     zIndex: 10,
+  },
+  drawerContainerRight: {
+    borderRightWidth: 0,
+    borderLeftWidth: 1,
+    borderLeftColor: '#E2E8F0',
+    shadowOffset: { width: -5, height: 0 },
   },
   drawerSafeArea: {
     flex: 1,

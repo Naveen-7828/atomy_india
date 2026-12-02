@@ -586,6 +586,38 @@ export function getStoredRatingsSummary() {
   return {};
 }
 
+// =========================================================================
+// CUSTOMER NOTICE BOARD APIs
+// =========================================================================
+export function getNoticesStreamUrl() {
+  return `${API_BASE}/notices/stream`;
+}
+
+export async function fetchPublishedNotices() {
+  try {
+    const res = await fetch(`${API_BASE}/notices/published`);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        try {
+          localStorage.setItem('atomy_published_notices_cache', JSON.stringify(data));
+        } catch {}
+        return data;
+      }
+    }
+  } catch (err) {
+    console.warn('API fetchPublishedNotices fallback:', err.message);
+  }
+  try {
+    const cached = typeof localStorage !== 'undefined' ? localStorage.getItem('atomy_published_notices_cache') : null;
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
+}
+
 
 
 

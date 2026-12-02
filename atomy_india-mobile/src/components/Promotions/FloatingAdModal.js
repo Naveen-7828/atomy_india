@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
-  Dimensions,
   Platform,
   Animated,
   Easing,
@@ -424,9 +423,6 @@ export default function FloatingAdModal({
   );
 }
 
-const { width } = Dimensions.get('window');
-const cardWidth = Math.min(width - 36, 400);
-
 const styles = StyleSheet.create({
   // Fixed Transparent Floating Ad Trigger (Matches user's circular thumbnail with effects)
   floatingBubbleContainer: {
@@ -522,7 +518,7 @@ const styles = StyleSheet.create({
       : {}),
   },
   modalCard: {
-    width: cardWidth,
+    maxWidth: 400,
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     overflow: 'hidden',
@@ -534,7 +530,7 @@ const styles = StyleSheet.create({
   },
   posterContainer: {
     width: '100%',
-    height: 520,
+    maxHeight: 520,
     backgroundColor: '#F8FAFC',
     overflow: 'hidden',
   },

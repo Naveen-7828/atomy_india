@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
   FlatList,
   Image,
   TouchableOpacity,
@@ -14,10 +14,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { HERO_SLIDES } from '../../data/mockData';
 import { COLORS } from '../../constants/theme';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-// Authentic mobile banners: 720 x 400 (aspect ratio 1.8) edge-to-edge
-const BANNER_HEIGHT = Math.round(SCREEN_WIDTH * (400 / 720));
 
 // Staggered animated text overlay that hides when inactive and smoothly appears with a time-lapse delay when active
 function SlideTextOverlay({ item, isActive }) {
@@ -183,6 +179,8 @@ export default function HeroBannerCarousel({
   onSlidePress,
   onOpenAllSlides,
 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const bannerHeight = Math.min(480, Math.round(screenWidth * (400 / 720)));
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const flatListRef = useRef(null);
@@ -205,7 +203,7 @@ export default function HeroBannerCarousel({
 
   const handleMomentumScrollEnd = (e) => {
     const offsetX = e.nativeEvent.contentOffset.x;
-    const index = Math.round(offsetX / SCREEN_WIDTH);
+    const index = Math.round(offsetX / Math.max(1, screenWidth));
     if (index >= 0 && index < slides.length) {
       setActiveIndex(index);
     }
@@ -213,22 +211,37 @@ export default function HeroBannerCarousel({
 
   const renderSlideItem = ({ item, index }) => {
     const isActive = index === activeIndex;
+    const rawImg = item.img || item.image;
+    const imgSource = typeof rawImg === 'string' ? { uri: rawImg } : rawImg;
+    const useBlurFill = item.fitMode !== 'cover' && !item.hasTextOverlay && typeof rawImg === 'string';
 
     return (
       <TouchableOpacity
-        style={[styles.slideContainer, { backgroundColor: item.bg || '#F1F5F9' }]}
+        style={[
+          styles.slideContainer,
+          {
+            width: screenWidth,
+            height: bannerHeight,
+            backgroundColor: item.bg || '#F1F5F9',
+          },
+        ]}
         activeOpacity={0.92}
         onPress={() => onSlidePress && onSlidePress(item)}
       >
-        {/* Mobile Banner: edge-to-edge cover like on landing page */}
+        {useBlurFill && (
+          <Image
+            source={imgSource}
+            style={styles.bannerBlurBg}
+            resizeMode="cover"
+            blurRadius={18}
+          />
+        )}
+
+        {/* Mobile Banner: Blur-Fill for custom/square/portrait images, edge-to-edge cover for 720x400 banners */}
         <Image
-          source={
-            typeof (item.img || item.image) === 'string'
-              ? { uri: item.img || item.image }
-              : (item.img || item.image)
-          }
-          style={styles.bannerImage}
-          resizeMode="cover"
+          source={imgSource}
+          style={[styles.bannerImage, { width: screenWidth, height: bannerHeight }]}
+          resizeMode={useBlurFill ? 'contain' : 'cover'}
         />
 
         {/* Text Overlay for ad slides with smooth time-lapse hide & appear transition */}
@@ -240,7 +253,7 @@ export default function HeroBannerCarousel({
   };
 
   return (
-    <View style={styles.carouselWrapper}>
+    <View style={[styles.carouselWrapper, { width: screenWidth, height: bannerHeight }]}>
       <FlatList
         ref={flatListRef}
         data={slides}
@@ -252,8 +265,8 @@ export default function HeroBannerCarousel({
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleMomentumScrollEnd}
         getItemLayout={(_, index) => ({
-          length: SCREEN_WIDTH,
-          offset: SCREEN_WIDTH * index,
+          length: screenWidth,
+          offset: screenWidth * index,
           index,
         })}
       />
@@ -299,23 +312,26 @@ export default function HeroBannerCarousel({
 
 const styles = StyleSheet.create({
   carouselWrapper: {
-    width: SCREEN_WIDTH,
-    height: BANNER_HEIGHT,
+    width: '100%',
     backgroundColor: '#E2E8F0',
     position: 'relative',
     overflow: 'hidden',
   },
   slideContainer: {
-    width: SCREEN_WIDTH,
-    height: BANNER_HEIGHT,
     position: 'relative',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
   },
+  bannerBlurBg: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+    opacity: 0.9,
+  },
   bannerImage: {
-    width: SCREEN_WIDTH,
-    height: BANNER_HEIGHT,
+    width: '100%',
+    height: '100%',
   },
   textOverlay: {
     position: 'absolute',

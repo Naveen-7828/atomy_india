@@ -284,8 +284,8 @@
   color: #222222;
   line-height: 1.35;
   margin-bottom: 3px;
-  min-height: auto;
-  max-height: 44px;
+  min-height: 36px;
+  height: auto;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -990,6 +990,10 @@
    Responsive Media Queries
    ======================================================== */
 @media (max-width: 1100px) {
+  .food-essential-section::after {
+    display: none;
+  }
+
   .brand-products-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1186,7 +1190,7 @@
     box-sizing: border-box !important;
   }
 
-  /* Mobile: Cart button at bottom-right of footer row */
+  /* Mobile: Cart button at bottom-right of footer row (white outline default, solid blue only when in-cart) */
   .product-card-footer-row .product-cart-quick-btn {
     position: static !important;
     bottom: auto !important;
@@ -1194,19 +1198,25 @@
     width: 32px !important;
     height: 32px !important;
     border-radius: 50% !important;
-    background: #08267e !important;
-    color: #ffffff !important;
-    border: none !important;
+    background: #ffffff !important;
+    color: #08267e !important;
+    border: 1.5px solid #08267e !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
+    box-shadow: 0 2px 6px rgba(8, 38, 126, 0.14) !important;
     z-index: 5 !important;
     cursor: pointer !important;
     pointer-events: auto !important;
     margin: 0 0 0 auto !important;
     padding: 0 !important;
     flex-shrink: 0 !important;
+  }
+
+  .product-card-footer-row .product-cart-quick-btn.in-cart {
+    background: #08267e !important;
+    color: #ffffff !important;
+    border-color: #08267e !important;
   }
 
   .product-card-footer-row {
@@ -1226,15 +1236,19 @@
 
   .product-card-footer-row .product-cart-quick-btn:active {
     transform: scale(0.92) !important;
-    background: #08267e !important;
   }
 
   .product-card-footer-row .product-cart-quick-btn svg {
     width: 16px !important;
     height: 16px !important;
+    color: #08267e !important;
+    stroke: #08267e !important;
+    display: block !important;
+  }
+
+  .product-card-footer-row .product-cart-quick-btn.in-cart svg {
     color: #ffffff !important;
     stroke: #ffffff !important;
-    display: block !important;
   }
 
   .product-cards-slider.best-products-display.mobile-two-col-grid .product-rank-badge,
@@ -1338,8 +1352,74 @@
     display: none;
   }
 
+  .brand-showcase-section {
+    padding: 0 0 28px;
+  }
+
+  .brand-hero-backdrop {
+    background-color: #f1f5f9;
+    padding: 20px 16px 18px;
+    margin: 0 -16px 16px;
+  }
+
+  .brand-hero-backdrop .section-header-block {
+    margin-bottom: 14px;
+  }
+
+  .brand-hero-backdrop .brand-hero-banner {
+    margin-bottom: 0;
+  }
+
   .brand-products-grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 12px;
+    padding: 4px 2px 14px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+  }
+
+  .brand-products-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .brand-product-card {
+    flex: 0 0 162px;
+    width: 162px;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    scroll-snap-align: start;
+  }
+
+  .brand-product-img-wrap,
+  .health-showcase-section .brand-product-img-wrap {
+    width: 100%;
+    min-width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+    border-radius: 0;
+  }
+
+  .brand-product-info {
+    padding: 10px 10px 12px;
+    justify-content: flex-start;
+  }
+
+  .brand-product-title {
+    font-size: 13px;
+    line-height: 1.3;
+    min-height: 34px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 4px;
   }
 
   .food-essential-section::after {
@@ -1396,6 +1476,37 @@
 
   .gsgs-cards-slider .gsgs-product-card {
     flex: 0 0 240px;
+  }
+}
+
+/* Mobile Slider Pagination Dots (hidden on desktop, shown on <= 768px) */
+.mobile-slider-dots-row {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-slider-dots-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 10px;
+  }
+
+  .mobile-slider-dot {
+    width: 6px;
+    height: 4.5px;
+    border-radius: 2.5px;
+    background-color: #cbd5e1;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: width 0.2s ease, background-color 0.2s ease;
+  }
+
+  .mobile-slider-dot.active {
+    width: 18px;
+    background-color: #08267e;
   }
 }
 
@@ -1459,11 +1570,5 @@
   .product-cards-slider:not(.best-products-display) .product-cart-quick-btn svg {
     width: 14px !important;
     height: 14px !important;
-  }
-
-  .brand-product-img-wrap {
-    width: 110px;
-    height: 110px;
-    min-height: 110px;
   }
 }

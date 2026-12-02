@@ -48,6 +48,7 @@ export default function AdPromotionManager({ showToast }) {
     bg: '#072044',
     textColor: '#ffffff',
     hasTextOverlay: false,
+    fitMode: 'blur-fit',
     link: ''
   });
 
@@ -172,6 +173,7 @@ export default function AdPromotionManager({ showToast }) {
       bg: '#072044',
       textColor: '#ffffff',
       hasTextOverlay: false,
+      fitMode: 'blur-fit',
       link: ''
     });
     setIsHeroModalOpen(true);
@@ -186,6 +188,7 @@ export default function AdPromotionManager({ showToast }) {
       bg: slide.bg || '#072044',
       textColor: slide.textColor || '#ffffff',
       hasTextOverlay: !!slide.hasTextOverlay,
+      fitMode: slide.fitMode || 'blur-fit',
       link: slide.link || ''
     });
     setIsHeroModalOpen(true);
@@ -1012,7 +1015,7 @@ export default function AdPromotionManager({ showToast }) {
             <form onSubmit={handleSaveHeroSlide} className="ad-modal-body">
               {/* Photo Upload Section */}
               <div className="atomy-form-group photo-upload-group">
-                <label>Banner Photo / Image *</label>
+                <label>Banner Photo / Image * (Recommended: 1280 × 520 px)</label>
                 <div className="modal-photo-dropzone">
                   <input
                     type="file"
@@ -1024,7 +1027,48 @@ export default function AdPromotionManager({ showToast }) {
 
                   {heroFormData.img ? (
                     <div className="modal-photo-preview-wrap">
-                      <img src={heroFormData.img} alt="Banner Preview" className="modal-photo-preview" />
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: '100%',
+                          aspectRatio: '1280 / 520',
+                          borderRadius: '10px',
+                          overflow: 'hidden',
+                          backgroundColor: heroFormData.bg || '#072044',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {heroFormData.fitMode !== 'cover' && (
+                          <img
+                            src={heroFormData.img}
+                            alt=""
+                            aria-hidden="true"
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              filter: 'blur(20px) brightness(0.88)',
+                              transform: 'scale(1.16)',
+                              pointerEvents: 'none',
+                            }}
+                          />
+                        )}
+                        <img
+                          src={heroFormData.img}
+                          alt="Banner Preview"
+                          style={{
+                            position: 'relative',
+                            zIndex: 1,
+                            width: '100%',
+                            height: '100%',
+                            objectFit: heroFormData.fitMode === 'cover' ? 'cover' : 'contain',
+                          }}
+                        />
+                      </div>
                       <button
                         type="button"
                         className="change-photo-btn"
@@ -1040,9 +1084,50 @@ export default function AdPromotionManager({ showToast }) {
                     >
                       <Upload size={32} className="drop-icon" />
                       <strong>Click to Upload Banner Photo from Device</strong>
-                      <span>Supports JPG, PNG, WEBP up to 10MB</span>
+                      <span>Recommended: 1280 × 520 px • JPG, PNG, WEBP up to 10MB</span>
                     </div>
                   )}
+                </div>
+
+                {/* Display Fit Mode Toggle for Any Image Shape */}
+                <div style={{ marginTop: '12px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                    Banner Fit Mode (For Square, Portrait, or Wide Images)
+                  </label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setHeroFormData({ ...heroFormData, fitMode: 'blur-fit' })}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: heroFormData.fitMode !== 'cover' ? '2px solid #08267e' : '1px solid #cbd5e1',
+                        background: heroFormData.fitMode !== 'cover' ? '#eef2ff' : '#ffffff',
+                        color: heroFormData.fitMode !== 'cover' ? '#08267e' : '#475569',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Auto Blur-Fill (Recommended)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHeroFormData({ ...heroFormData, fitMode: 'cover' })}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: heroFormData.fitMode === 'cover' ? '2px solid #08267e' : '1px solid #cbd5e1',
+                        background: heroFormData.fitMode === 'cover' ? '#eef2ff' : '#ffffff',
+                        color: heroFormData.fitMode === 'cover' ? '#08267e' : '#475569',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Fill &amp; Crop (Wide Banners)
+                    </button>
+                  </div>
                 </div>
 
                 <div style={{ marginTop: '10px' }}>
@@ -1079,7 +1164,7 @@ export default function AdPromotionManager({ showToast }) {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '14px' }}>
                 <div className="atomy-form-group">
                   <label>Background Color</label>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -1367,7 +1452,7 @@ export default function AdPromotionManager({ showToast }) {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '14px' }}>
                 <div className="atomy-form-group">
                   <label>Badge Tag</label>
                   <input
@@ -1420,7 +1505,7 @@ export default function AdPromotionManager({ showToast }) {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '14px' }}>
                 <div className="atomy-form-group">
                   <label>Action Button Text</label>
                   <input
@@ -1443,7 +1528,7 @@ export default function AdPromotionManager({ showToast }) {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '14px' }}>
                 <div className="atomy-form-group">
                   <label>Price in ₹ (0 if notice/coupon)</label>
                   <input

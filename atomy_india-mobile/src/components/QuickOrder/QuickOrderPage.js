@@ -173,10 +173,8 @@ export default function QuickOrderPage({
     if (!product) return { price: 0, mrp: 0, isDiscounted: false };
     const official = product.id && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[product.id] : null;
     const rawPrice = Number(product.price) || (official ? official.mrp || official.dpPrice : 1000);
-    let dpPrice = Number(product.dpPrice || (official ? official.dpPrice : 0));
-    if (!dpPrice || dpPrice >= rawPrice) {
-      dpPrice = Math.round(rawPrice * 0.85);
-    }
+    const explicitDp = Number(official?.dpPrice || product.dpPrice || 0);
+    const dpPrice = explicitDp > 0 ? explicitDp : Math.round(rawPrice * 0.85);
     const finalPrice = isMember ? dpPrice : rawPrice;
     const mrp = Number(product.mrp || (official ? official.mrp : rawPrice));
     return {

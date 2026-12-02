@@ -71,7 +71,7 @@ export default function DistributorEarningsPage({ stats, distributor }) {
           Distributor Agreement & License Details
         </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '20px' }}>
           <div style={{ padding: '16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
             <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Distributor ID</div>
             <div style={{ fontSize: '15px', fontWeight: 700, color: '#08267e', marginTop: '4px' }}>{distributor?.distributorId}</div>

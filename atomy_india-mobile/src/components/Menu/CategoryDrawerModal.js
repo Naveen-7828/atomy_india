@@ -439,6 +439,10 @@ export default function CategoryDrawerModal({
         <BottomNavBar
           activeTab="menu"
           onTabPress={(tabId) => {
+            if (tabId === 'recent') {
+              onBottomTabPress && onBottomTabPress(tabId);
+              return;
+            }
             onClose();
             if (tabId !== 'menu' && onBottomTabPress) {
               onBottomTabPress(tabId);

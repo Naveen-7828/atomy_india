@@ -2970,14 +2970,14 @@ body.mobile-drawer-open {
   }
 
   .category-popup-dropdown {
-    width: min(340px, 88vw) !important;
-    max-width: 88vw !important;
+    width: min(340px, 92vw) !important;
+    max-width: 92vw !important;
     display: flex !important;
     flex-direction: column !important;
   }
 
   .category-popup-split-body {
-    grid-template-columns: 125px 1fr !important;
+    grid-template-columns: 112px 1fr !important;
   }
 
   .category-popup-sidebar {
@@ -3076,9 +3076,10 @@ body.mobile-drawer-open {
   background-color: #ffffff;
   width: 100%;
   max-width: 440px;
+  max-height: 90dvh;
+  overflow-y: auto;
   border-radius: 4px;
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
-  overflow: hidden;
   position: relative;
   border-right: 5px solid #08267e; /* Cyan blue accent indicator seen on right edge of screenshot */
   animation: langCardSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);

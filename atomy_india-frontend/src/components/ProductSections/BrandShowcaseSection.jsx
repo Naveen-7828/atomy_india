@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { onCatalogUpdate } from '../../services/catalogSyncService';
 import { GST_BADGE_IMAGE } from '../../data/mockData';
 import ProductPriceDisplay from './ProductPriceDisplay';
+import MobileSliderDots from './MobileSliderDots';
 import './ProductSection.css';
 
 export default function BrandShowcaseSection({
@@ -16,6 +17,7 @@ export default function BrandShowcaseSection({
   isMember = false
 }) {
   const [, setCatalogTick] = useState(0);
+  const sliderRef = useRef(null);
 
   useEffect(() => {
     return onCatalogUpdate(() => {
@@ -28,28 +30,30 @@ export default function BrandShowcaseSection({
   return (
     <section className={`product-showcase-section brand-showcase-section ${isHealthSection ? 'health-showcase-section' : ''}`}>
       <div className="container">
-        {/* Section Title */}
-        <div className="section-header-block">
-          <h2 className="section-main-title">{title}</h2>
-          <p className="section-sub-title">{subtitle}</p>
+        <div className="brand-hero-backdrop">
+          {/* Section Title */}
+          <div className="section-header-block">
+            <h2 className="section-main-title">{title}</h2>
+            <p className="section-sub-title">{subtitle}</p>
+          </div>
+
+          {/* Brand Hero Banner */}
+          {bannerImage && (
+            <div className="brand-hero-banner">
+              <a href={bannerLink} className="brand-banner-link">
+                <img
+                  src={bannerImage}
+                  alt={title}
+                  className="brand-banner-img"
+                  loading="lazy"
+                />
+              </a>
+            </div>
+          )}
         </div>
 
-        {/* Brand Hero Banner */}
-        {bannerImage && (
-          <div className="brand-hero-banner">
-            <a href={bannerLink} className="brand-banner-link">
-              <img
-                src={bannerImage}
-                alt={title}
-                className="brand-banner-img"
-                loading="lazy"
-              />
-            </a>
-          </div>
-        )}
-
         {/* Horizontal Products Grid */}
-        <div className="brand-products-grid">
+        <div className="brand-products-grid" ref={sliderRef}>
           {products.map((product) => {
             const price = Number(product.price) || 0;
             const origPrice = Number(product.originalPrice) || price;
@@ -122,6 +126,7 @@ export default function BrandShowcaseSection({
             );
           })}
         </div>
+        <MobileSliderDots sliderRef={sliderRef} count={products.length} itemStep={174} />
       </div>
     </section>
   );

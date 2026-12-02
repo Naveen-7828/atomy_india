@@ -4,14 +4,12 @@ import {
   Text,
   StyleSheet,
   Animated,
-  Dimensions,
+  useWindowDimensions,
   TouchableOpacity,
   Easing,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Circle } from 'react-native-svg';
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 // 4-point sparkle star SVG component
 function SparkleStar({ size = 26, color = '#34D399' }) {
@@ -304,7 +302,8 @@ const styles = StyleSheet.create({
   centerStage: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: SCREEN_WIDTH,
+    width: '100%',
+    paddingHorizontal: 16,
   },
   outerRing: {
     width: 250,

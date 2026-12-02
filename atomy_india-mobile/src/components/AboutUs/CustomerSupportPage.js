@@ -339,7 +339,7 @@ export default function CustomerSupportPage({
           </View>
           <View style={styles.hotlineTextCol}>
             <Text style={styles.hotlineLabel}>Direct Support Email</Text>
-            <Text style={styles.hotlineVal} numberOfLines={1}>atomy_in@atomypark.com</Text>
+            <Text style={styles.hotlineVal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>atomy_in@atomypark.com</Text>
             <Text style={styles.hotlineSub}>Average response within 24h</Text>
           </View>
         </TouchableOpacity>

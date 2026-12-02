@@ -300,5 +300,62 @@ export async function verifyAdminPickupOtp(orderId, otp) {
   return data;
 }
 
+// =========================================================================
+// CUSTOMER NOTICE BOARD APIs (SUPER ADMIN)
+// =========================================================================
+export function getNoticesStreamUrl() {
+  return `${API_BASE}/notices/stream`;
+}
+
+export async function fetchAdminNotices() {
+  const res = await fetch(`${API_BASE}/notices`);
+  if (!res.ok) throw new Error('Failed to fetch notices');
+  return res.json();
+}
+
+export async function createAdminNotice(noticeData) {
+  const res = await fetch(`${API_BASE}/notices`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(noticeData)
+  });
+  if (!res.ok) throw new Error('Failed to create notice');
+  return res.json();
+}
+
+export async function updateAdminNotice(id, noticeData) {
+  const res = await fetch(`${API_BASE}/notices/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(noticeData)
+  });
+  if (!res.ok) throw new Error('Failed to update notice');
+  return res.json();
+}
+
+export async function toggleAdminNoticePin(id) {
+  const res = await fetch(`${API_BASE}/notices/${encodeURIComponent(id)}/pin`, {
+    method: 'PATCH'
+  });
+  if (!res.ok) throw new Error('Failed to toggle notice pin');
+  return res.json();
+}
+
+export async function toggleAdminNoticeStatus(id) {
+  const res = await fetch(`${API_BASE}/notices/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH'
+  });
+  if (!res.ok) throw new Error('Failed to toggle notice status');
+  return res.json();
+}
+
+export async function deleteAdminNotice(id) {
+  const res = await fetch(`${API_BASE}/notices/${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+  if (!res.ok) throw new Error('Failed to delete notice');
+  return res.json();
+}
+
 
 

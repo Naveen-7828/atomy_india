@@ -5,6 +5,7 @@ import { onCatalogUpdate } from '../../services/catalogSyncService';
 import { getProductStats, isProductFavorited } from '../../services/productStatsService';
 import ProductPriceDisplay from './ProductPriceDisplay';
 import ProductCornerRibbon, { getProductRibbonInfo } from './ProductCornerRibbon';
+import MobileSliderDots from './MobileSliderDots';
 import './ProductSection.css';
 
 export default function GsgsSection({
@@ -180,6 +181,7 @@ export default function GsgsSection({
             <ChevronRight size={22} />
           </button>
         </div>
+        <MobileSliderDots sliderRef={sliderRef} count={GSGS_PRODUCTS.length} itemStep={252} />
       </div>
     </section>
   );

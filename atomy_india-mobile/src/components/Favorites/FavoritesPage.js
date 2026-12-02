@@ -6,15 +6,13 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Dimensions,
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { ALL_PRODUCTS } from '../../data/mockData';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+import { useResponsiveLayout } from '../../utils/responsive';
 
 function formatInr(val) {
   return Number(val || 0).toLocaleString('en-IN', {
@@ -35,6 +33,7 @@ export default function FavoritesPage({
   onBuyNow,
   onProductClick,
 }) {
+  const { gridCardWidth } = useResponsiveLayout();
   // Map favoriteIds to product objects
   const favoriteProducts = React.useMemo(() => {
     return favoriteIds
@@ -195,7 +194,7 @@ export default function FavoritesPage({
                 'https://image.atomy.com/IN/goods/D00101/org/085/260326000051085.jpg';
 
               return (
-                <View key={prod.id} style={styles.card}>
+                <View key={prod.id} style={[styles.card, { width: gridCardWidth }]}>
                   {/* Remove Favorite Button */}
                   <TouchableOpacity
                     style={styles.removeFavBtn}
@@ -442,7 +441,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    width: (SCREEN_WIDTH - 44) / 2,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,

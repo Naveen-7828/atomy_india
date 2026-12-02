@@ -128,6 +128,7 @@
   align-items: center;
   height: 60px;
   width: 100%;
+  overflow: hidden;
 }
 
 .hub-list dl dt .logo img {
@@ -234,6 +235,7 @@
 
 .hub-media-toggle-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -265,7 +267,7 @@
 
 .hub-media-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 20px;
 }
 
@@ -424,6 +426,23 @@
   }
 
   .hub-list dl {
-    padding: 30px 20px;
+    padding: 26px 18px;
+  }
+}
+
+@media (max-width: 375px) {
+  .hub-main-container {
+    padding: 16px 12px 48px;
+  }
+
+  .disp-top_title {
+    gap: 12px;
+    padding: 20px 0 12px;
+    margin-bottom: 24px;
+  }
+
+  .hub-list dl .bt .btn.sd {
+    width: 100%;
+    min-width: 0;
   }
 }

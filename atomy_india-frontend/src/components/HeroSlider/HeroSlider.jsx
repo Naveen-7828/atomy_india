@@ -404,10 +404,18 @@ export default function HeroSlider({
                     aria-label={tooltipText}
                     title={tooltipText}
                   >
+                    {slide.fitMode !== 'cover' && !slide.hasTextOverlay && (
+                      <img
+                        src={slide.img}
+                        alt=""
+                        aria-hidden="true"
+                        className="promo-card-blur-bg"
+                      />
+                    )}
                     <img
                       src={slide.img}
                       alt={slide.title || 'Atomy Promotion'}
-                      className={`promo-card-full-img ${slide.hasTextOverlay ? 'is-object-right hide-on-mobile-split' : 'mobile-cover-focus'}`}
+                      className={`promo-card-full-img ${slide.fitMode === 'cover' ? 'is-fit-cover' : 'is-fit-blur'} ${slide.hasTextOverlay ? 'is-object-right hide-on-mobile-split' : 'mobile-cover-focus'}`}
                       style={!slide.hasTextOverlay ? { '--mobile-obj-pos': mobileFocusPos } : undefined}
                     />
                     {slide.hasTextOverlay && (

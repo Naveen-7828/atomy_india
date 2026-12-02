@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
@@ -17,6 +18,7 @@ import {
 } from '../../data/mockData';
 import { onCatalogUpdate, resolveTargetCategoryKey } from '../../services/catalogSyncService';
 import LandingProductCard from '../Products/LandingProductCard';
+import { useResponsiveLayout } from '../../utils/responsive';
 
 // Authentic Website Filter Tabs (ALL, BEST, NEW, RECOMMENDATION)
 const TABS = ['ALL', 'BEST', 'NEW', 'RECOMMENDATION'];
@@ -30,6 +32,7 @@ function BestProductsSection({
   isMember = false,
   onJoinMemberPress,
 }) {
+  const { gridColumns, gridItemWidth } = useResponsiveLayout();
   const [activeTab, setActiveTab] = useState('ALL');
   const [visibleLimit, setVisibleLimit] = useState(10); // 5 rows x 2 products = 10 limit
   const [catalogTick, setCatalogTick] = useState(0);
@@ -262,24 +265,35 @@ function BestProductsSection({
         </View>
       </View>
 
-      {/* 2-Column Product Grid (1 row = 2 products, limit 5 rows = 10 products) */}
+      {/* Responsive Product Grid (2 cols phone, 3 cols tablet, 4 cols desktop) */}
       <View style={styles.productsGrid}>
-        {displayedProducts.map((product) => {
-          const isFav = favorites.includes(product.id);
-          const isInCart = cartItems.some((c) => c.id === product.id);
+        {Array.from({ length: Math.ceil(displayedProducts.length / gridColumns) }, (_, rowIdx) => {
+          const rowItems = displayedProducts.slice(rowIdx * gridColumns, rowIdx * gridColumns + gridColumns);
+          const emptySlots = gridColumns - rowItems.length;
           return (
-            <View key={product.id} style={styles.gridItem}>
-              <LandingProductCard
-                product={product}
-                isInCart={isInCart}
-                isFavorite={isFav}
-                onToggleFavorite={onToggleFavorite}
-                onAddToCart={onAddToCart}
-                onPress={onProductClick}
-                isMember={isMember}
-                onJoinMemberPress={onJoinMemberPress}
-                cardWidth="100%"
-              />
+            <View key={`row-${rowIdx}`} style={styles.gridRow}>
+              {rowItems.map((product) => {
+                const isFav = favorites.includes(product.id);
+                const isInCart = cartItems.some((c) => c.id === product.id);
+                return (
+                  <View key={product.id} style={[styles.gridItem, { width: gridItemWidth }]}>
+                    <LandingProductCard
+                      product={product}
+                      isInCart={isInCart}
+                      isFavorite={isFav}
+                      onToggleFavorite={onToggleFavorite}
+                      onAddToCart={onAddToCart}
+                      onPress={onProductClick}
+                      isMember={isMember}
+                      onJoinMemberPress={onJoinMemberPress}
+                      cardWidth="100%"
+                    />
+                  </View>
+                );
+              })}
+              {Array.from({ length: emptySlots }, (_, emptyIdx) => (
+                <View key={`empty-${rowIdx}-${emptyIdx}`} style={[styles.gridItem, { width: gridItemWidth }]} />
+              ))}
             </View>
           );
         })}
@@ -287,50 +301,80 @@ function BestProductsSection({
 
       {/* "More" / "Less" Buttons for extra rows */}
       {hasMore && !isExpanded && (
-        <TouchableOpacity
-          style={styles.moreBtn}
-          activeOpacity={0.8}
+        <Pressable
+          style={({ pressed, hovered }) => [
+            styles.moreBtn,
+            (pressed || hovered) && styles.moreBtnActive,
+            pressed && styles.moreBtnPressed,
+          ]}
           onPress={() => setVisibleLimit((prev) => prev + 10)}
           accessibilityRole="button"
           accessibilityLabel="Show more products"
         >
-          <Text style={styles.moreBtnText}>More</Text>
-        </TouchableOpacity>
+          {({ pressed, hovered }) => (
+            <Text style={[styles.moreBtnText, (pressed || hovered) && styles.moreBtnTextActive]}>
+              More
+            </Text>
+          )}
+        </Pressable>
       )}
 
       {hasMore && isExpanded && (
         <View style={styles.moreLessBtnRow}>
-          <TouchableOpacity
-            style={[styles.moreBtn, styles.halfBtn]}
-            activeOpacity={0.8}
+          <Pressable
+            style={({ pressed, hovered }) => [
+              styles.moreBtn,
+              styles.halfBtn,
+              (pressed || hovered) && styles.moreBtnActive,
+              pressed && styles.moreBtnPressed,
+            ]}
             onPress={() => setVisibleLimit((prev) => prev + 10)}
             accessibilityRole="button"
             accessibilityLabel="Show more products"
           >
-            <Text style={styles.moreBtnText}>More</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.moreBtn, styles.halfBtn]}
-            activeOpacity={0.8}
+            {({ pressed, hovered }) => (
+              <Text style={[styles.moreBtnText, (pressed || hovered) && styles.moreBtnTextActive]}>
+                More
+              </Text>
+            )}
+          </Pressable>
+          <Pressable
+            style={({ pressed, hovered }) => [
+              styles.moreBtn,
+              styles.halfBtn,
+              (pressed || hovered) && styles.moreBtnActive,
+              pressed && styles.moreBtnPressed,
+            ]}
             onPress={() => setVisibleLimit(10)}
             accessibilityRole="button"
             accessibilityLabel="Show less products"
           >
-            <Text style={styles.moreBtnText}>Less</Text>
-          </TouchableOpacity>
+            {({ pressed, hovered }) => (
+              <Text style={[styles.moreBtnText, (pressed || hovered) && styles.moreBtnTextActive]}>
+                Less
+              </Text>
+            )}
+          </Pressable>
         </View>
       )}
 
       {!hasMore && isExpanded && (
-        <TouchableOpacity
-          style={styles.moreBtn}
-          activeOpacity={0.8}
+        <Pressable
+          style={({ pressed, hovered }) => [
+            styles.moreBtn,
+            (pressed || hovered) && styles.moreBtnActive,
+            pressed && styles.moreBtnPressed,
+          ]}
           onPress={() => setVisibleLimit(10)}
           accessibilityRole="button"
           accessibilityLabel="Show less products"
         >
-          <Text style={styles.moreBtnText}>Less</Text>
-        </TouchableOpacity>
+          {({ pressed, hovered }) => (
+            <Text style={[styles.moreBtnText, (pressed || hovered) && styles.moreBtnTextActive]}>
+              Less
+            </Text>
+          )}
+        </Pressable>
       )}
     </View>
   );
@@ -347,7 +391,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 12,
     alignItems: 'center',
-    textAlign: 'center',
   },
   mainTitle: {
     fontSize: 22.5,
@@ -402,15 +445,16 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   productsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     paddingHorizontal: 14,
+    rowGap: 14,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
     justifyContent: 'space-between',
-    rowGap: 16,
   },
   gridItem: {
     width: '48.5%',
-    marginBottom: 4,
   },
   moreBtn: {
     marginHorizontal: 14,
@@ -423,11 +467,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  moreBtnActive: {
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
+  },
+  moreBtnPressed: {
+    transform: [{ scale: 0.985 }],
+  },
   moreBtnText: {
     fontSize: 14,
     fontWeight: '700',
     color: '#08267E',
     letterSpacing: 0.3,
+  },
+  moreBtnTextActive: {
+    color: '#FFFFFF',
   },
   moreLessBtnRow: {
     flexDirection: 'row',

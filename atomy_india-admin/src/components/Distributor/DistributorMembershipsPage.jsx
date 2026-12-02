@@ -217,20 +217,31 @@ export default function DistributorMembershipsPage({ distributor, territoryOrder
     const expired = isMemberExpired(selectedMember);
     const memberPrice = getPlanPrice(selectedMember);
 
-    // Compute and consolidate subscription & renewal history
+    // Compute and consolidate subscription & renewal history (oldest -> newest, then reverse so newest is at top)
     const rawHistory = Array.isArray(selectedMember.purchaseHistory) ? selectedMember.purchaseHistory : [];
     let purchaseHistory = [];
     if (rawHistory.length > 0) {
-      purchaseHistory = [...rawHistory].map((h, i) => ({
-        cycle: h.cycle || (rawHistory.length - i),
+      const normalized = rawHistory.map((h, idx) => ({
+        cycle: h.cycle || (idx + 1),
         plan: h.plan || selectedMember.plan || 'MONTHLY',
-        amountPaid: Number(h.amountPaid || (String(h.plan || '').toUpperCase() === 'ANNUAL' ? 2499 : 299)),
+        amountPaid: Number(h.amountPaid !== undefined ? h.amountPaid : (String(h.plan || '').toUpperCase() === 'ANNUAL' ? 2499 : 299)),
         paymentMethod: h.paymentMethod || selectedMember.paymentMethod || 'UPI / Razorpay',
         paymentId: h.paymentId || selectedMember.paymentId || 'pay_atomy_online',
         startDate: h.startDate || enrolledDateVal,
         expiryDate: h.expiryDate || expiryDateVal,
-        status: h.status || (i === 0 && active ? 'ACTIVE' : 'COMPLETED')
+        rawStatus: String(h.status || '').toUpperCase(),
       }));
+      normalized.sort((a, b) => (b.cycle || 0) - (a.cycle || 0));
+      purchaseHistory = normalized.map((item, idx) => {
+        const isLatest = idx === 0;
+        let finalStatus = item.rawStatus || 'COMPLETED';
+        if (isLatest) {
+          finalStatus = active ? 'ACTIVE' : (finalStatus === 'CANCELLED' ? 'CANCELLED' : 'EXPIRED');
+        } else if (finalStatus === 'ACTIVE' || !finalStatus) {
+          finalStatus = 'COMPLETED';
+        }
+        return { ...item, status: finalStatus };
+      });
     } else {
       const times = selectedMember.timesPurchased || (active ? 2 : 1);
       purchaseHistory.push({
@@ -688,23 +699,34 @@ export default function DistributorMembershipsPage({ distributor, territoryOrder
                         </span>
                       </td>
                       <td style={{ verticalAlign: 'middle', textAlign: 'center', whiteSpace: 'nowrap', padding: '14px 16px' }}>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '4px 12px',
-                          borderRadius: '12px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                          background: itemActive ? '#dcfce7' : '#f1f5f9',
-                          color: itemActive ? '#15803d' : '#64748b',
-                          border: itemActive ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
-                          whiteSpace: 'nowrap',
-                          lineHeight: 1.2
-                        }}>
-                          {itemActive ? '● Active' : '✓ Completed'}
-                        </span>
+                        {(() => {
+                          const st = String(item.status || 'COMPLETED').toUpperCase();
+                          const isUpgraded = st === 'UPGRADED';
+                          const isExp = st === 'EXPIRED' || st === 'CANCELLED' || st === 'FAILED';
+                          const bg = itemActive ? '#dcfce7' : isUpgraded ? '#ede9fe' : isExp ? '#fef2f2' : '#f1f5f9';
+                          const fg = itemActive ? '#15803d' : isUpgraded ? '#6d28d9' : isExp ? '#b91c1c' : '#64748b';
+                          const bd = itemActive ? '#bbf7d0' : isUpgraded ? '#ddd6fe' : isExp ? '#fecaca' : '#e2e8f0';
+                          const label = itemActive ? '● Active' : isUpgraded ? '↑ Upgraded' : isExp ? `✕ ${st}` : '✓ Completed';
+                          return (
+                            <span style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '4px 12px',
+                              borderRadius: '12px',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              textTransform: 'uppercase',
+                              background: bg,
+                              color: fg,
+                              border: `1px solid ${bd}`,
+                              whiteSpace: 'nowrap',
+                              lineHeight: 1.2
+                            }}>
+                              {label}
+                            </span>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -866,7 +888,7 @@ export default function DistributorMembershipsPage({ distributor, territoryOrder
 
       {/* 4. Streamlined Members Table: Only Customer, Plan, Amount Paid, Start Date, Expiry Date, Status, and Action */}
       <div className="atomy-table-responsive" style={{ overflowX: 'auto', scrollbarWidth: 'thin' }}>
-        <table className="atomy-data-table" style={{ width: '100%', tableLayout: 'fixed' }}>
+        <table className="atomy-data-table" style={{ width: '100%', minWidth: '720px' }}>
           <thead>
             <tr>
               <th style={{ width: '28%', padding: '12px 14px' }}>Customer</th>

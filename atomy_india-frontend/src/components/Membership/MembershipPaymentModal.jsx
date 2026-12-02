@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -33,6 +33,8 @@ export default function MembershipPaymentModal({
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [completedMember, setCompletedMember] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
+  const idempotencyKeyRef = useRef(`idemp_modal_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
 
   if (!isOpen) return null;
 
@@ -40,12 +42,14 @@ export default function MembershipPaymentModal({
     e.preventDefault();
     if (isProcessing) return;
 
+    setErrorMsg('');
     setIsProcessing(true);
 
     const paymentId = `pay_atomy_${Date.now()}`;
     const paymentDetails = {
       method: paymentMethod,
       id: paymentId,
+      idempotencyKey: idempotencyKeyRef.current,
       amount: planAmount
     };
 
@@ -56,13 +60,11 @@ export default function MembershipPaymentModal({
         setIsProcessing(false);
         setCompletedMember(finalMember);
         setIsCompleted(true);
-      }, 700);
+      }, 600);
     } catch (err) {
       console.error('Membership payment processing error:', err);
-      const fallbackMember = await enrollMembership(currentUser, plan, paymentDetails);
       setIsProcessing(false);
-      setCompletedMember(fallbackMember);
-      setIsCompleted(true);
+      setErrorMsg(err?.message || 'Payment failed or could not be verified. Please try again.');
     }
   };
 
@@ -93,6 +95,11 @@ export default function MembershipPaymentModal({
 
         {/* Modal Body */}
         <div className="payment-modal-body">
+          {errorMsg && (
+            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '10px 14px', borderRadius: '8px', marginBottom: '14px', fontSize: '13px', fontWeight: 600 }}>
+              {errorMsg}
+            </div>
+          )}
           {isCompleted ? (
             /* Success Screen */
             <div className="payment-success-screen">

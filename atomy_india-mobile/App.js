@@ -5,6 +5,7 @@ import {
   ScrollView,
   Alert,
   Text,
+  TextInput,
   TouchableOpacity,
   BackHandler,
   PanResponder,
@@ -22,6 +23,12 @@ LogBox.ignoreLogs([
   "Cannot find native module 'ExpoTopicSubscriptionModule'",
   'ExpoTopicSubscriptionModule',
 ]);
+
+// Cap extreme OS accessibility font scaling so cards & headers fit cleanly on all mobile screen sizes
+if (Text.defaultProps == null) Text.defaultProps = {};
+Text.defaultProps.maxFontSizeMultiplier = 1.15;
+if (TextInput.defaultProps == null) TextInput.defaultProps = {};
+TextInput.defaultProps.maxFontSizeMultiplier = 1.15;
 
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -72,6 +79,7 @@ import {
 } from './src/services/pushNotificationService';
 import { addNotification } from './src/services/notificationService';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from './src/data/officialDistributorPrices';
+import { resolveProductPricing } from './src/services/pricingService';
 import {
   createOrderApi,
   fetchOrderHistoryApi,
@@ -1053,17 +1061,7 @@ export default function App() {
       showToast(`Out of stock at ${product?.regionalHubName || 'your regional hub'}`);
       return;
     }
-    const official = product?.id && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[product.id] : null;
-    const rawPrice = Number(product.price) || (official ? official.dpPrice : 1000);
-    let dpPrice = Number(product.dpPrice || (official ? official.dpPrice : 0));
-    if (!dpPrice || dpPrice >= rawPrice) {
-      dpPrice = Math.round(rawPrice * 0.85);
-    }
-    const pv = Number(product.pv || (official ? official.pv : 0)) || Math.round(rawPrice * 4.5);
-    let mrp = Number(product.originalPrice) || Number(product.mrp);
-    if (!mrp || mrp <= rawPrice) {
-      mrp = official?.mrp || Math.round(rawPrice * 1.18);
-    }
+    const { rawPrice, dpPrice, pv, mrp } = resolveProductPricing(product, isMember);
     const enrichedProduct = {
       ...product,
       price: rawPrice,
@@ -1231,214 +1229,32 @@ export default function App() {
 
         <View style={{ flex: 1, position: 'relative' }}>
 
-        {currentScreen === 'product_detail' && selectedProduct ? (
-          /* PRODUCT DETAIL PAGE (Authentic Official Product Details) */
-          <ProductDetailPage
-            product={selectedProduct}
-            initialTab={selectedProductTab}
-            isMember={isMember}
-            isFavorite={favorites.includes(selectedProduct.id)}
-            cartCount={totalCartCount}
-            onNavigateBack={handleNavigateBack}
-            onNavigateCart={() => navigateTo('cart')}
-            onAddToCart={(prod, quantity = 1) => {
-              for (let i = 0; i < quantity; i++) {
-                handleAddToCart(prod);
-              }
-            }}
-            onBuyNow={(prod, quantity = 1) => {
-              try {
-                const official = prod?.id && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[prod.id] : null;
-                const rawPrice = Number(prod?.price) || (official ? official.dpPrice : 1000);
-                let dpPrice = Number(prod?.dpPrice || (official ? official.dpPrice : 0));
-                if (!dpPrice || dpPrice >= rawPrice) {
-                  dpPrice = Math.round(rawPrice * 0.85);
-                }
-                const item = {
-                  ...prod,
-                  price: rawPrice,
-                  dpPrice,
-                  pv: Number(prod?.pv || (official ? official.pv : 0)) || Math.round(rawPrice * 4.5),
-                  image: prod?.image || prod?.img || '',
-                  qty: Number(quantity) || 1,
-                  tags: Array.isArray(prod?.tags) ? prod.tags : (prod?.tags ? [String(prod.tags)] : []),
-                };
-                if (!isUserLoggedIn) {
-                  setPendingOrderAction({ type: 'buynow', items: [item] });
-                  setAuthNotice('Please sign in or register to place your order with Atomy India.');
-                  setAuthInitialMode('signin');
-                  navigateTo('signin');
-                  return;
-                }
-                setCheckoutItems([item]);
-                navigateTo('payment_summary');
-              } catch (err) {
-                console.warn('onBuyNow error:', err);
-              }
-            }}
-            onToggleFavorite={handleToggleFavorite}
-            onJoinMemberPress={() => navigateTo('membership')}
-            favorites={favorites}
-            onSelectRelatedProduct={(prod) =>
-              navigateTo('product_detail', { product: prod })
-            }
-          />
-        ) : currentScreen === 'payment_summary' ? (
-          /* PAYMENT SUMMARY & ORDER SHEET (Matching Authentic Website View) */
-          <PaymentSummaryPage
-            checkoutItems={checkoutItems}
-            isMember={isMember}
-            currentUser={currentUser}
-            placedOrders={placedOrders}
-            onRequestSignIn={() => {
-              setAuthNotice('Please sign in or register to complete your order.');
-              setAuthInitialMode('signin');
-              navigateTo('signin');
-            }}
-            onNavigateBack={handleNavigateBack}
-            onNavigateHome={handleNavigateHome}
-            onNavigateAllProducts={() => {
-              setSelectedCategory('all_products');
-              navigateTo('home', { category: 'all_products' });
-            }}
-            onUpdateQty={(productId, newQty) => {
-              handleUpdateQty(productId, newQty);
-              setCheckoutItems((prev) =>
-                prev.map((item) =>
-                  item.id === productId ? { ...item, qty: newQty } : item
-                )
-              );
-            }}
-            onRemoveItem={(productId) => {
-              handleRemoveFromCart(productId);
-              setCheckoutItems((prev) =>
-                prev.filter((item) => item.id !== productId)
-              );
-              if (checkoutItems.length <= 1) {
-                handleNavigateBack();
-              }
-            }}
-            onOrderSuccess={(orderDetails) => {
-              const purchasedIds = (orderDetails?.items || checkoutItems).map((i) => i.id);
-              setCart((prev) => prev.filter((i) => !purchasedIds.includes(i.id)));
-
-              const realOrderId = orderDetails?.orderId || `ORD-${Date.now()}`;
-              const formattedTotal = typeof orderDetails?.grandTotal === 'number'
-                ? `₹ ${orderDetails.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-                : orderDetails?.totalFormatted || '₹ 0.00';
-              const formattedPv = typeof orderDetails?.totalPV === 'number'
-                ? `${orderDetails.totalPV.toLocaleString('en-IN')} PV`
-                : orderDetails?.pvFormatted || '0 PV';
-
-              const newOrder = {
-                id: realOrderId,
-                date: orderDetails?.orderDate || new Date().toLocaleDateString('en-IN', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                }),
-                status: 'Processing',
-                itemsCount: (orderDetails?.items || checkoutItems).length,
-                total: formattedTotal,
-                pv: formattedPv,
-                title: (orderDetails?.items || checkoutItems).map((i) => i.name).join(' + '),
-                trackStatus: 'Order confirmed • Synced with Admin Database',
-                items: (orderDetails?.items || checkoutItems).map((it) => ({
-                  id: it.id || it.productId,
-                  name: it.name || it.productName,
-                  price: it.price,
-                  qty: it.quantity || it.qty || 1,
-                  image: it.image || it.img,
-                  img: it.img || it.image,
-                  pv: it.pv,
-                })),
-                image: (orderDetails?.items || checkoutItems)?.[0]?.image || (orderDetails?.items || checkoutItems)?.[0]?.img,
-              };
-              setPlacedOrders((prev) => [newOrder, ...prev]);
-              showToast('Order Placed & Synced with Database! 🎉');
-
-              // Trigger live in-app customer notification
-              if (currentUser?.email) {
-                addNotification(currentUser.email, {
-                  type: 'order_placed',
-                  orderId: realOrderId,
-                  title: `Order #${realOrderId} Confirmed & Placed`,
-                  message: `Your order for ${newOrder.title || 'Atomy items'} totaling ${formattedTotal} has been placed. Packaging and dispatch initiated.`,
-                });
-              }
-
-              // Trigger system notification (pops up in device notification tray outside the app)
-              scheduleLocalNotificationAsync({
-                title: 'Order Confirmed! 📦 Atomy India',
-                body: `Your order #${realOrderId} for ${formattedTotal} (${formattedPv}) has been placed.`,
-                data: { orderId: realOrderId },
-              });
-            }}
-            onProductClick={handleOpenProductDetail}
-          />
-        ) : currentScreen === 'cart' ? (
-          /* CART PAGE (Matching Authentic Website View) */
-          <CartPage
-            cartItems={cart}
-            isMember={isMember}
-            onUpdateQty={handleUpdateQty}
-            onRemoveItem={handleRemoveFromCart}
-            onCheckout={handleCheckout}
-            onNavigateHome={handleNavigateHome}
-            onNavigateBack={handleNavigateBack}
-            onProductClick={handleOpenProductDetail}
-            onAddToCart={handleAddToCart}
-            onOpenMembershipModal={() => navigateTo('membership')}
-          />
-        ) : currentScreen === 'search' ? (
-          /* DEDICATED SEARCH PAGE (Popular & Recent Searches + Live Results) */
-          <>
-            <SearchPage
+          {currentScreen === 'product_detail' && selectedProduct ? (
+            /* PRODUCT DETAIL PAGE (Authentic Official Product Details) */
+            <ProductDetailPage
+              product={selectedProduct}
+              initialTab={selectedProductTab}
               isMember={isMember}
-              favorites={favorites}
-              onToggleFavorite={handleToggleFavorite}
-              onAddToCart={handleAddToCart}
-              onProductClick={handleOpenProductDetail}
-              onNavigateBack={handleNavigateBack}
-              onNavigateHome={handleNavigateHome}
-              onCartPress={() => navigateTo('cart')}
+              isFavorite={favorites.includes(selectedProduct.id)}
               cartCount={totalCartCount}
-              onJoinMemberPress={() => navigateTo('membership')}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'favorites' ? (
-          /* FAVORITES PAGE (Matching Authentic Website View) */
-          <>
-            <FavoritesPage
-              favoriteIds={favorites}
-              isMember={isMember}
-              cartCount={totalCartCount}
-              onNavigateHome={handleNavigateHome}
               onNavigateBack={handleNavigateBack}
               onNavigateCart={() => navigateTo('cart')}
-              onToggleFavorite={handleToggleFavorite}
-              onAddToCart={handleAddToCart}
-              onBuyNow={(prod) => {
+              onAddToCart={(prod, quantity = 1) => {
+                for (let i = 0; i < quantity; i++) {
+                  handleAddToCart(prod);
+                }
+              }}
+              onBuyNow={(prod, quantity = 1) => {
                 try {
-                  const official = prod?.id && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[prod.id] : null;
-                  const rawPrice = Number(prod?.price) || (official ? official.dpPrice : 1000);
-                  let dpPrice = Number(prod?.dpPrice || (official ? official.dpPrice : 0));
-                  if (!dpPrice || dpPrice >= rawPrice) {
-                    dpPrice = Math.round(rawPrice * 0.85);
-                  }
+                  const { rawPrice, dpPrice, pv, mrp } = resolveProductPricing(prod, isMember);
                   const item = {
                     ...prod,
                     price: rawPrice,
                     dpPrice,
-                    pv: Number(prod?.pv || (official ? official.pv : 0)) || Math.round(rawPrice * 4.5),
+                    originalPrice: mrp,
+                    pv,
                     image: prod?.image || prod?.img || '',
-                    qty: 1,
+                    qty: Number(quantity) || 1,
                     tags: Array.isArray(prod?.tags) ? prod.tags : (prod?.tags ? [String(prod.tags)] : []),
                   };
                   if (!isUserLoggedIn) {
@@ -1454,768 +1270,948 @@ export default function App() {
                   console.warn('onBuyNow error:', err);
                 }
               }}
+              onToggleFavorite={handleToggleFavorite}
+              onJoinMemberPress={() => navigateTo('membership')}
+              favorites={favorites}
+              onSelectRelatedProduct={(prod) =>
+                navigateTo('product_detail', { product: prod })
+              }
+            />
+          ) : currentScreen === 'payment_summary' ? (
+            /* PAYMENT SUMMARY & ORDER SHEET (Matching Authentic Website View) */
+            <PaymentSummaryPage
+              checkoutItems={checkoutItems}
+              isMember={isMember}
+              currentUser={currentUser}
+              placedOrders={placedOrders}
+              onRequestSignIn={() => {
+                setAuthNotice('Please sign in or register to complete your order.');
+                setAuthInitialMode('signin');
+                navigateTo('signin');
+              }}
+              onNavigateBack={handleNavigateBack}
+              onNavigateHome={handleNavigateHome}
+              onNavigateAllProducts={() => {
+                setSelectedCategory('all_products');
+                navigateTo('home', { category: 'all_products' });
+              }}
+              onUpdateQty={(productId, newQty) => {
+                handleUpdateQty(productId, newQty);
+                setCheckoutItems((prev) =>
+                  prev.map((item) =>
+                    item.id === productId ? { ...item, qty: newQty } : item
+                  )
+                );
+              }}
+              onRemoveItem={(productId) => {
+                handleRemoveFromCart(productId);
+                setCheckoutItems((prev) =>
+                  prev.filter((item) => item.id !== productId)
+                );
+                if (checkoutItems.length <= 1) {
+                  handleNavigateBack();
+                }
+              }}
+              onOrderSuccess={(orderDetails) => {
+                const purchasedIds = (orderDetails?.items || checkoutItems).map((i) => i.id);
+                setCart((prev) => prev.filter((i) => !purchasedIds.includes(i.id)));
+
+                const realOrderId = orderDetails?.orderId || `ORD-${Date.now()}`;
+                const formattedTotal = typeof orderDetails?.grandTotal === 'number'
+                  ? `₹ ${orderDetails.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+                  : orderDetails?.totalFormatted || '₹ 0.00';
+                const formattedPv = typeof orderDetails?.totalPV === 'number'
+                  ? `${orderDetails.totalPV.toLocaleString('en-IN')} PV`
+                  : orderDetails?.pvFormatted || '0 PV';
+
+                const newOrder = {
+                  id: realOrderId,
+                  date: orderDetails?.orderDate || new Date().toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                  }),
+                  status: 'Processing',
+                  itemsCount: (orderDetails?.items || checkoutItems).length,
+                  total: formattedTotal,
+                  pv: formattedPv,
+                  title: (orderDetails?.items || checkoutItems).map((i) => i.name).join(' + '),
+                  trackStatus: 'Order confirmed • Synced with Admin Database',
+                  items: (orderDetails?.items || checkoutItems).map((it) => ({
+                    id: it.id || it.productId,
+                    name: it.name || it.productName,
+                    price: it.price,
+                    qty: it.quantity || it.qty || 1,
+                    image: it.image || it.img,
+                    img: it.img || it.image,
+                    pv: it.pv,
+                  })),
+                  image: (orderDetails?.items || checkoutItems)?.[0]?.image || (orderDetails?.items || checkoutItems)?.[0]?.img,
+                };
+                setPlacedOrders((prev) => [newOrder, ...prev]);
+                showToast('Order Placed & Synced with Database! 🎉');
+
+                // Trigger live in-app customer notification
+                if (currentUser?.email) {
+                  addNotification(currentUser.email, {
+                    type: 'order_placed',
+                    orderId: realOrderId,
+                    title: `Order #${realOrderId} Confirmed & Placed`,
+                    message: `Your order for ${newOrder.title || 'Atomy items'} totaling ${formattedTotal} has been placed. Packaging and dispatch initiated.`,
+                  });
+                }
+
+                // Trigger system notification (pops up in device notification tray outside the app)
+                scheduleLocalNotificationAsync({
+                  title: 'Order Confirmed! 📦 Atomy India',
+                  body: `Your order #${realOrderId} for ${formattedTotal} (${formattedPv}) has been placed.`,
+                  data: { orderId: realOrderId },
+                });
+              }}
               onProductClick={handleOpenProductDetail}
             />
-            <BottomNavBar
-              activeTab={activeBottomTab || 'favorites'}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
+          ) : currentScreen === 'cart' ? (
+            /* CART PAGE (Matching Authentic Website View) */
+            <CartPage
+              cartItems={cart}
+              isMember={isMember}
+              onUpdateQty={handleUpdateQty}
+              onRemoveItem={handleRemoveFromCart}
+              onCheckout={handleCheckout}
+              onNavigateHome={handleNavigateHome}
+              onNavigateBack={handleNavigateBack}
+              onProductClick={handleOpenProductDetail}
+              onAddToCart={handleAddToCart}
+              onOpenMembershipModal={() => navigateTo('membership')}
             />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'profile' || currentScreen === 'signin' ? (
-          /* PROFILE / SIGN IN SCREEN: Displays SignInPage if not logged in, ProfilePage if logged in */
-          <>
-            {isUserLoggedIn && currentScreen === 'profile' ? (
-              <ProfilePage
-                currentUser={currentUser}
-                onUpdateUser={handleUpdateUser}
-                placedOrders={placedOrders}
+          ) : currentScreen === 'search' ? (
+            /* DEDICATED SEARCH PAGE (Popular & Recent Searches + Live Results) */
+            <>
+              <SearchPage
                 isMember={isMember}
-                membershipData={membershipData}
-                membershipExpiryInfo={membershipExpiryInfo}
+                favorites={favorites}
+                onToggleFavorite={handleToggleFavorite}
+                onAddToCart={handleAddToCart}
+                onProductClick={handleOpenProductDetail}
+                onNavigateBack={handleNavigateBack}
+                onNavigateHome={handleNavigateHome}
+                onCartPress={() => navigateTo('cart')}
+                cartCount={totalCartCount}
+                onJoinMemberPress={() => navigateTo('membership')}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
                 favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'favorites' ? (
+            /* FAVORITES PAGE (Matching Authentic Website View) */
+            <>
+              <FavoritesPage
+                favoriteIds={favorites}
+                isMember={isMember}
                 cartCount={totalCartCount}
                 onNavigateHome={handleNavigateHome}
                 onNavigateBack={handleNavigateBack}
                 onNavigateCart={() => navigateTo('cart')}
-                onNavigateFavorites={() => navigateTo('favorites')}
-                onNavigateMembership={() => navigateTo('membership')}
-                onNavigateOrderDelivery={() => navigateTo('order_delivery')}
-                onNavigateOrders={() => navigateTo('order_delivery')}
-                onLogOut={handleUserLogout}
-                onNavigateSignIn={() => {
-                  setAuthNotice(null);
-                  setAuthInitialMode('signin');
-                  navigateTo('signin');
-                }}
-                onOpenAuthModal={() => {
-                  setAuthNotice(null);
-                  setAuthInitialMode('signin');
-                  navigateTo('signin');
-                }}
-              />
-            ) : (
-              <SignInPage
-                noticeMessage={authNotice}
-                initialMode={authInitialMode}
-                onNavigateHome={handleNavigateHome}
-                onNavigateBack={handleNavigateBack}
-                onAuthSuccess={handleAuthSuccess}
-              />
-            )}
-            <BottomNavBar
-              activeTab={currentScreen === 'profile' ? 'profile' : null}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-              recentlyViewedCount={recentlyViewed.length}
-              isMember={isMember}
-              membershipExpiryState={membershipExpiryInfo?.status}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'membership' ? (
-          /* OFFICIAL MEMBERSHIP PAGE (Matching Authentic Website View) */
-          <MembershipPage
-            isMember={isMember}
-            membershipData={membershipData}
-            membershipExpiryInfo={membershipExpiryInfo}
-            currentUser={currentUser}
-            onNavigateHome={handleNavigateHome}
-            onNavigateBack={handleNavigateBack}
-            onMembershipActivated={async (member) => {
-              setIsMember(true);
-              persistMembershipStatus(true);
-              try {
-                if (typeof window !== 'undefined' && window.localStorage) {
-                  window.localStorage.setItem('atomy_is_member', 'true');
-                  window.localStorage.removeItem('atomy_user_logged_out');
-                }
-              } catch (e) { }
-
-              // Update user profile with membership details if member has email
-              const memberEmail = member?.customerEmail || member?.email || currentUser.email;
-              const memberName = member?.customerName || member?.name || currentUser.name;
-              const memberPhone = member?.customerPhone || member?.phone || currentUser.phone;
-
-              if (memberEmail && (!currentUser.email || currentUser.name === 'Guest User')) {
-                const updatedUser = {
-                  ...currentUser,
-                  name: memberName || 'Atomy Customer',
-                  email: memberEmail,
-                  phone: memberPhone || '',
-                  memberId: member?.id || member?.memberId || '',
-                  isMember: true,
-                };
-                handleUpdateUser(updatedUser);
-              } else if (currentUser && currentUser.email) {
-                handleUpdateUser({ ...currentUser, isMember: true });
-              }
-
-              if (member) {
-                setMembershipData(member);
-                persistMembershipData(member);
-              }
-
-              showToast('Official Distributor Membership Activated & Synced with Database! 🎉');
-              handleNavigateHome();
-            }}
-            onMembershipCancelled={() => {
-              setIsMember(false);
-              setMembershipData(null);
-              persistMembershipStatus(false);
-              persistMembershipData(null);
-              showToast('Distributor Membership Cancelled');
-            }}
-          />
-        ) : currentScreen === 'about_us' ? (
-          /* ABOUT US & SUPPORT (Matching Authentic Website View) */
-          <>
-            <AboutUsPage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onNavigateFaq={() => navigateTo('faq')}
-              onNavigateFindCentre={() => navigateTo('find_centre')}
-              onNavigateCompany={() => Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000')}
-              onNavigateNotice={() => navigateTo('notice')}
-              onCartPress={() => navigateTo('cart')}
-              cartCount={totalCartCount}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'customer_support' ? (
-          /* CUSTOMER SUPPORT / HAPPINESS CENTER */
-          <>
-            <CustomerSupportPage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onNavigateFaq={() => navigateTo('faq')}
-              onNavigateFindCentre={() => navigateTo('find_centre')}
-              onNavigateCompany={() => Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000')}
-              onNavigateNotice={() => navigateTo('notice')}
-              onCartPress={() => navigateTo('cart')}
-              cartCount={totalCartCount}
-              currentUser={currentUser}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'find_centre' ? (
-          /* FIND CENTRE (Matching Authentic Website View) */
-          <>
-            <FindCentrePage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onNavigateCustomerSupport={() => navigateTo('customer_support')}
-              onCartPress={() => navigateTo('cart')}
-              cartCount={totalCartCount}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'faq' ? (
-          /* FAQ DIRECTORY (Matching Authentic Website View) */
-          <>
-            <FaqPage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onNavigateAboutUs={() => navigateTo('about_us')}
-              onCartPress={() => navigateTo('cart')}
-              cartCount={totalCartCount}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'notice' ? (
-          /* NOTICES & ANNOUNCEMENTS (Matching Authentic Website View) */
-          <>
-            <Header
-              cartCount={totalCartCount}
-              onCartPress={() => navigateTo('cart')}
-              onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
-              onSearchPress={() => navigateTo('search')}
-              activeSubTab="notices"
-              onSelectSubTab={(id) => {
-                setActiveSubTab(id);
-                if (id === 'home') {
-                  handleNavigateHome();
-                } else if (id === 'about') {
-                  Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
-                } else if (id === 'notices') {
-                  // already on notice
-                } else if (id === 'compensation') {
-                  navigateTo('compensation');
-                } else if (id === 'guide') {
-                  navigateTo('guide');
-                } else if (id === 'seminars') {
-                  navigateTo('seminars');
-                } else if (id === 'hub') {
-                  navigateTo('hub');
-                } else {
-                  showToast(`Switched view to ${id.toUpperCase()}`);
-                }
-              }}
-              onLogoPress={handleNavigateHome}
-              onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
-            />
-            <NoticePage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onCartPress={() => navigateTo('cart')}
-              cartCount={totalCartCount}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'order_delivery' ? (
-          /* ORDER / DELIVERY TRACKING (Matching Authentic Website View) */
-          <>
-            <OrderDeliveryPage
-              placedOrders={placedOrders}
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onCartPress={() => navigateTo('cart')}
-              onProductClick={handleOpenProductDetail}
-              onAddToCart={handleAddToCart}
-              cartCount={totalCartCount}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'quick_order' ? (
-          /* QUICK ORDER SHEET (Matching Authentic Website View) */
-          <>
-            <QuickOrderPage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onCartPress={() => navigateTo('cart')}
-              onAddToCart={handleAddToCart}
-              onCheckout={handleCheckout}
-              currentUser={currentUser}
-              isMember={isMember}
-              cartCount={totalCartCount}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'compensation' ? (
-          /* COMPENSATION PLAN (Matching Website: Dealership, Commission, Promotion) */
-          <>
-            <Header
-              cartCount={totalCartCount}
-              onCartPress={() => navigateTo('cart')}
-              onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
-              onSearchPress={() => navigateTo('search')}
-              activeSubTab="compensation"
-              onSelectSubTab={(id) => {
-                setActiveSubTab(id);
-                if (id === 'home') {
-                  handleNavigateHome();
-                } else if (id === 'about') {
-                  Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
-                } else if (id === 'notices') {
-                  navigateTo('notice');
-                } else if (id === 'compensation') {
-                  // already on compensation
-                } else if (id === 'guide') {
-                  navigateTo('guide');
-                } else if (id === 'seminars') {
-                  navigateTo('seminars');
-                } else if (id === 'hub') {
-                  navigateTo('hub');
-                } else {
-                  showToast(`Switched view to ${id.toUpperCase()}`);
-                }
-              }}
-              onLogoPress={handleNavigateHome}
-              onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
-            />
-            <CompensationPlanPage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onCartPress={() => navigateTo('cart')}
-              cartCount={totalCartCount}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'guide' ? (
-          /* MEMBER GUIDE (Matching Website: Join, Order, Delivery, Return) */
-          <>
-            <Header
-              cartCount={totalCartCount}
-              onCartPress={() => navigateTo('cart')}
-              onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
-              onSearchPress={() => navigateTo('search')}
-              activeSubTab="guide"
-              onSelectSubTab={(id) => {
-                setActiveSubTab(id);
-                if (id === 'home') {
-                  handleNavigateHome();
-                } else if (id === 'about') {
-                  Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
-                } else if (id === 'notices') {
-                  navigateTo('notice');
-                } else if (id === 'compensation') {
-                  navigateTo('compensation');
-                } else if (id === 'guide') {
-                  // already on guide
-                } else if (id === 'seminars') {
-                  navigateTo('seminars');
-                } else if (id === 'hub') {
-                  navigateTo('hub');
-                } else {
-                  showToast(`Switched view to ${id.toUpperCase()}`);
-                }
-              }}
-              onLogoPress={handleNavigateHome}
-              onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
-            />
-            <GuidePage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-              onNavigateMembership={() => navigateTo('membership')}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'seminars' ? (
-          /* SEMINARS & SUCCESS ACADEMY (Matching Website) */
-          <>
-            <Header
-              cartCount={totalCartCount}
-              onCartPress={() => navigateTo('cart')}
-              onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
-              onSearchPress={() => navigateTo('search')}
-              activeSubTab="seminars"
-              onSelectSubTab={(id) => {
-                setActiveSubTab(id);
-                if (id === 'home') {
-                  handleNavigateHome();
-                } else if (id === 'about') {
-                  Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
-                } else if (id === 'notices') {
-                  navigateTo('notice');
-                } else if (id === 'compensation') {
-                  navigateTo('compensation');
-                } else if (id === 'guide') {
-                  navigateTo('guide');
-                } else if (id === 'seminars') {
-                  // already on seminars
-                } else if (id === 'hub') {
-                  navigateTo('hub');
-                } else {
-                  showToast(`Switched view to ${id.toUpperCase()}`);
-                }
-              }}
-              onLogoPress={handleNavigateHome}
-              onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
-            />
-            <SeminarsPage
-              currentUser={currentUser}
-              isMember={isMember}
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : currentScreen === 'hub' ? (
-          /* ATOMY GLOBAL HUB (Matching Website: 5 Portals, Videos, Downloads) */
-          <>
-            <Header
-              cartCount={totalCartCount}
-              onCartPress={() => navigateTo('cart')}
-              onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
-              onSearchPress={() => navigateTo('search')}
-              activeSubTab="hub"
-              onSelectSubTab={(id) => {
-                setActiveSubTab(id);
-                if (id === 'home') {
-                  handleNavigateHome();
-                } else if (id === 'about') {
-                  Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
-                } else if (id === 'notices') {
-                  navigateTo('notice');
-                } else if (id === 'compensation') {
-                  navigateTo('compensation');
-                } else if (id === 'guide') {
-                  navigateTo('guide');
-                } else if (id === 'seminars') {
-                  navigateTo('seminars');
-                } else if (id === 'hub') {
-                  // already on hub
-                } else {
-                  showToast(`Switched view to ${id.toUpperCase()}`);
-                }
-              }}
-              onLogoPress={handleNavigateHome}
-              onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
-            />
-            <AtomyHubPage
-              onNavigateHome={handleNavigateHome}
-              onNavigateBack={handleNavigateBack}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : selectedCategory ? (
-          /* DEDICATED CATEGORY PAGE (Personal Care, Beauty, Food, Health, etc.) */
-          <>
-            <CategoryPage
-              categoryId={selectedCategory}
-              isMember={isMember}
-              favorites={favorites}
-              onToggleFavorite={handleToggleFavorite}
-              onAddToCart={handleAddToCart}
-              onProductClick={handleOpenProductDetail}
-              onSelectCategory={(catId) => {
-                setSelectedCategory(catId);
-                showToast(`Browsing ${catId.replace('_', ' ').toUpperCase()}`);
-              }}
-              onNavigateHome={() => setSelectedCategory(null)}
-              onNavigateBack={() => setSelectedCategory(null)}
-              onCartPress={() => navigateTo('cart')}
-              cartCount={totalCartCount}
-              onJoinMemberPress={() => navigateTo('membership')}
-              onSearchPress={() => navigateTo('search')}
-            />
-            <BottomNavBar
-              activeTab={activeBottomTab === 'home' ? null : activeBottomTab}
-              onTabPress={handleTabPress}
-              favoritesCount={favorites.length}
-              recentlyViewedCount={recentlyViewed.length}
-              isMember={isMember}
-              membershipExpiryState={membershipExpiryInfo?.status}
-              isHomePage={false}
-            />
-            <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-          </>
-        ) : (
-          <>
-            {/* 1. Header with Left Logos & Names, Right Search & Cart, and Down Sub-Nav links */}
-            <Header
-              cartCount={totalCartCount}
-              onCartPress={() => navigateTo('cart')}
-              onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
-              onSearchPress={() => navigateTo('search')}
-              activeSubTab={activeSubTab}
-              onSelectSubTab={(id) => {
-                setActiveSubTab(id);
-                if (id === 'home') {
-                  handleNavigateHome();
-                } else if (id === 'about') {
-                  Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
-                } else if (id === 'notices') {
-                  navigateTo('notice');
-                } else if (id === 'compensation') {
-                  navigateTo('compensation');
-                } else if (id === 'guide') {
-                  navigateTo('guide');
-                } else if (id === 'seminars') {
-                  navigateTo('seminars');
-                } else if (id === 'hub') {
-                  navigateTo('hub');
-                } else {
-                  showToast(`Switched view to ${id.toUpperCase()}`);
-                }
-              }}
-              onLogoPress={handleNavigateHome}
-              onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
-              onOpenRecentlyViewed={() => setIsRecentlyViewedModalOpen(true)}
-              recentlyViewedCount={recentlyViewed.length}
-              isMember={isMember}
-            />
-
-            {/* 1.1 Membership Pre-Expiry (2 days) & Post-Expiry Alert Banner */}
-            <MembershipExpiryBanner
-              membership={membershipData}
-              onRenewPress={() => navigateTo('membership')}
-            />
-
-            {/* 2. Main Scrollable Page Body */}
-            <ScrollView
-              style={styles.mainScrollView}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.scrollContent}
-              onScroll={handleHomeScroll}
-              scrollEventThrottle={16}
-              onScrollEndDrag={(e) => {
-                const currentY = e.nativeEvent?.contentOffset?.y || 0;
-                if (currentY <= 20 && !isBottomBarVisibleRef.current) {
-                  isBottomBarVisibleRef.current = true;
-                  bottomBarAnim.stopAnimation();
-                  Animated.timing(bottomBarAnim, {
-                    toValue: 0,
-                    duration: 500,
-                    easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-                    useNativeDriver: false,
-                  }).start();
-                }
-              }}
-            >
-              <HeroBannerCarousel
-                slides={HERO_SLIDES}
-                onSlidePress={(slide) => {
-                  if (slide.productId) {
-                    const prod = (allProducts || []).find((p) => p.id === slide.productId) || ALL_PRODUCTS.find((p) => p.id === slide.productId);
-                    if (prod) {
-                      navigateTo('product_detail', { product: prod });
+                onToggleFavorite={handleToggleFavorite}
+                onAddToCart={handleAddToCart}
+                onBuyNow={(prod) => {
+                  try {
+                    const { rawPrice, dpPrice, pv, mrp } = resolveProductPricing(prod, isMember);
+                    const item = {
+                      ...prod,
+                      price: rawPrice,
+                      dpPrice,
+                      originalPrice: mrp,
+                      pv,
+                      image: prod?.image || prod?.img || '',
+                      qty: 1,
+                      tags: Array.isArray(prod?.tags) ? prod.tags : (prod?.tags ? [String(prod.tags)] : []),
+                    };
+                    if (!isUserLoggedIn) {
+                      setPendingOrderAction({ type: 'buynow', items: [item] });
+                      setAuthNotice('Please sign in or register to place your order with Atomy India.');
+                      setAuthInitialMode('signin');
+                      navigateTo('signin');
                       return;
                     }
-                  }
-                  showToast(`Opened: ${slide.title}`);
-                }}
-                onOpenAllSlides={() => {
-                  showToast('Browsing all 9 featured banners');
-                }}
-              />
-
-              {/* 3. Category Icons Strip (Directly below Ad Carousel, matching the website) */}
-              <CategoryBar
-                selectedCategoryId={selectedCategory}
-                refreshKey={`${currentScreen}-${navHistory.length}`}
-                onSelectCategory={(catId) => {
-                  if (catId === 'all_products') {
-                    setSelectedCategory('all_products');
-                  } else {
-                    setSelectedCategory(catId);
+                    setCheckoutItems([item]);
+                    navigateTo('payment_summary');
+                  } catch (err) {
+                    console.warn('onBuyNow error:', err);
                   }
                 }}
-              />
-
-              {/* EXACT AUTHENTIC WEBSITE LANDING PAGE SECTIONS SEQUENCE */}
-              <BestProductsSection
-                key={`best-${catalogVersion}`}
-                onAddToCart={handleAddToCart}
                 onProductClick={handleOpenProductDetail}
-                cartItems={cart}
-                favorites={favorites}
-                onToggleFavorite={handleToggleFavorite}
-                isMember={isMember}
-                onJoinMemberPress={() => navigateTo('membership')}
               />
-
-              {/* 5. Atomy India Hair & Body Essential */}
-              <HairBodySection
-                key={`hair-${catalogVersion}`}
-                onAddToCart={handleAddToCart}
-                onProductClick={handleOpenProductDetail}
-                favorites={favorites}
-                onToggleFavorite={handleToggleFavorite}
-                isMember={isMember}
-                onJoinMemberPress={() => navigateTo('membership')}
-              />
-
-              {/* 6. Atomy Absolute Skincare set (Brand Showcase + Banner) */}
-              <BrandShowcaseSection
-                key={`skincare-${catalogVersion}`}
-                title="Absolute Skincare set"
-                subtitle="Recapture The Skin of Your Youth"
-                bannerImage={ABSOLUTE_SKINCARE_BANNER}
-                products={ABSOLUTE_SKINCARE_PRODUCTS}
-                onAddToCart={handleAddToCart}
-                onProductClick={handleOpenProductDetail}
-                favorites={favorites}
-                onToggleFavorite={handleToggleFavorite}
-                onBannerPress={() => showToast('Opened Atomy Absolute Skincare Story')}
-                isMember={isMember}
-                onJoinMemberPress={() => navigateTo('membership')}
-              />
-
-              {/* 7. Promotional Wide Banner: User Guide */}
-              <PromoBannerStrip
-                image={USER_GUIDE_BANNER}
-                text="User Guide"
-                onPress={() => showToast('Opening Atomy Member User Guide')}
-              />
-
-              {/* 8. Atomy Food Essential */}
-              <FoodEssentialSection
-                key={`food-${catalogVersion}`}
-                onAddToCart={handleAddToCart}
-                onProductClick={handleOpenProductDetail}
-                favorites={favorites}
-                onToggleFavorite={handleToggleFavorite}
-                isMember={isMember}
-                onJoinMemberPress={() => navigateTo('membership')}
-              />
-
-              {/* 9. Promotional Wide Banner: Resource Material */}
-              <PromoBannerStrip
-                image={RESOURCE_MATERIAL_BANNER}
-                text="Resource Material"
-                onPress={() => showToast('Opening Atomy Resource Material')}
-              />
-
-              {/* 10. Atomy India Health Essential (Brand Showcase + Banner) */}
-              <BrandShowcaseSection
-                key={`health-${catalogVersion}`}
-                title={"Health\nEssential"}
-                subtitle="Your Daily Dose of Exceptional Health"
-                bannerImage={HEALTH_ESSENTIAL_BANNER}
-                products={HEALTH_ESSENTIAL_PRODUCTS}
-                onAddToCart={handleAddToCart}
-                onProductClick={handleOpenProductDetail}
-                favorites={favorites}
-                onToggleFavorite={handleToggleFavorite}
-                onBannerPress={() => showToast('Opened Health Essential Story')}
-                isMember={isMember}
-                onJoinMemberPress={() => navigateTo('membership')}
-              />
-
-              {/* 11. Atomy India GSGS Product */}
-              <GsgsSection
-                key={`gsgs-${catalogVersion}`}
-                onAddToCart={handleAddToCart}
-                onProductClick={handleOpenProductDetail}
-                favorites={favorites}
-                onToggleFavorite={handleToggleFavorite}
-                isMember={isMember}
-                onJoinMemberPress={() => navigateTo('membership')}
-              />
-
-              {/* 12. Notice Strip Ticker */}
-              <NoticeTicker
-                onNoticePress={() => navigateTo('notice')}
-              />
-
-              {/* 13. Official Corporate & Support Footer */}
-              <AtomyFooter />
-            </ScrollView>
-
-            {/* 3. Fixed Animated Bottom Bar: Home, Menu, Recently View, Favorites, Profile */}
-            <Animated.View
-              style={[
-                styles.bottomBarAnimatedWrapper,
-                {
-                  transform: [
-                    {
-                      translateY: bottomBarAnim.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [0, 95],
-                      }),
-                    },
-                  ],
-                  opacity: bottomBarAnim.interpolate({
-                    inputRange: [0, 0.7, 1],
-                    outputRange: [1, 0.6, 0],
-                  }),
-                },
-              ]}
-            >
               <BottomNavBar
-                activeTab={activeBottomTab}
+                activeTab={activeBottomTab || 'favorites'}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'profile' || currentScreen === 'signin' ? (
+            /* PROFILE / SIGN IN SCREEN: Displays SignInPage if not logged in, ProfilePage if logged in */
+            <>
+              {isUserLoggedIn && currentScreen === 'profile' ? (
+                <ProfilePage
+                  currentUser={currentUser}
+                  onUpdateUser={handleUpdateUser}
+                  placedOrders={placedOrders}
+                  isMember={isMember}
+                  membershipData={membershipData}
+                  membershipExpiryInfo={membershipExpiryInfo}
+                  favoritesCount={favorites.length}
+                  cartCount={totalCartCount}
+                  onNavigateHome={handleNavigateHome}
+                  onNavigateBack={handleNavigateBack}
+                  onNavigateCart={() => navigateTo('cart')}
+                  onNavigateFavorites={() => navigateTo('favorites')}
+                  onNavigateMembership={() => navigateTo('membership')}
+                  onNavigateOrderDelivery={() => navigateTo('order_delivery')}
+                  onNavigateOrders={() => navigateTo('order_delivery')}
+                  onLogOut={handleUserLogout}
+                  onNavigateSignIn={() => {
+                    setAuthNotice(null);
+                    setAuthInitialMode('signin');
+                    navigateTo('signin');
+                  }}
+                  onOpenAuthModal={() => {
+                    setAuthNotice(null);
+                    setAuthInitialMode('signin');
+                    navigateTo('signin');
+                  }}
+                />
+              ) : (
+                <SignInPage
+                  noticeMessage={authNotice}
+                  initialMode={authInitialMode}
+                  onNavigateHome={handleNavigateHome}
+                  onNavigateBack={handleNavigateBack}
+                  onAuthSuccess={handleAuthSuccess}
+                />
+              )}
+              <BottomNavBar
+                activeTab={currentScreen === 'profile' ? 'profile' : null}
                 onTabPress={handleTabPress}
                 favoritesCount={favorites.length}
                 recentlyViewedCount={recentlyViewed.length}
                 isMember={isMember}
                 membershipExpiryState={membershipExpiryInfo?.status}
-                isHomePage={true}
               />
               <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
-            </Animated.View>
-          </>
-        )}
+            </>
+          ) : currentScreen === 'membership' ? (
+            /* OFFICIAL MEMBERSHIP PAGE (Matching Authentic Website View) */
+            <MembershipPage
+              isMember={isMember}
+              membershipData={membershipData}
+              membershipExpiryInfo={membershipExpiryInfo}
+              currentUser={currentUser}
+              onNavigateHome={handleNavigateHome}
+              onNavigateBack={handleNavigateBack}
+              onMembershipActivated={async (member) => {
+                setIsMember(true);
+                persistMembershipStatus(true);
+                try {
+                  if (typeof window !== 'undefined' && window.localStorage) {
+                    window.localStorage.setItem('atomy_is_member', 'true');
+                    window.localStorage.removeItem('atomy_user_logged_out');
+                  }
+                } catch (e) { }
 
-        {/* 4. Category / Menu Drawer Modal */}
-        <CategoryDrawerModal
-          visible={isCategoryModalOpen}
-          onClose={() => setIsCategoryModalOpen(false)}
-          isMember={isMember}
-          isUserLoggedIn={isUserLoggedIn}
-          onOpenSignIn={(mode, notice) => {
-            setAuthInitialMode(mode || 'signin');
-            setAuthNotice(notice || null);
-            setCurrentScreen('profile');
-            setActiveBottomTab('profile');
-            setSelectedCategory(null);
-          }}
-          onSelectCategory={(catId) => {
-            setSelectedCategory(catId);
-            navigateTo('home', { category: catId });
-            showToast(`Browsing category: ${catId.toUpperCase()}`);
-          }}
-          onNavigateQuickOrder={() => {
-            navigateTo('quick_order');
-          }}
-          onNavigateOrderDelivery={() => {
-            navigateTo('order_delivery');
-          }}
-          onNavigateAboutUs={() => {
-            navigateTo('about_us');
-          }}
-          onNavigateFindCentre={() => {
-            navigateTo('find_centre');
-          }}
-          onNavigateCustomerSupport={() => {
-            navigateTo('customer_support');
-          }}
-          onNavigateFavorites={() => {
-            navigateTo('favorites');
-          }}
-          onNavigateFaq={() => {
-            navigateTo('faq');
-          }}
-          onNavigateNotice={() => {
-            navigateTo('notice');
-          }}
-          onNavigateCompany={() => {
-            Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
-          }}
-          onOpenMembership={() => {
-            navigateTo('membership');
-          }}
-          favoritesCount={favorites.length}
-          recentlyViewedCount={recentlyViewed.length}
-          membershipExpiryState={membershipExpiryInfo?.status}
-          onBottomTabPress={handleTabPress}
-        />
+                // Update user profile with membership details if member has email
+                const memberEmail = member?.customerEmail || member?.email || currentUser.email;
+                const memberName = member?.customerName || member?.name || currentUser.name;
+                const memberPhone = member?.customerPhone || member?.phone || currentUser.phone;
+
+                if (memberEmail && (!currentUser.email || currentUser.name === 'Guest User')) {
+                  const updatedUser = {
+                    ...currentUser,
+                    name: memberName || 'Atomy Customer',
+                    email: memberEmail,
+                    phone: memberPhone || '',
+                    memberId: member?.id || member?.memberId || '',
+                    isMember: true,
+                  };
+                  handleUpdateUser(updatedUser);
+                } else if (currentUser && currentUser.email) {
+                  handleUpdateUser({ ...currentUser, isMember: true });
+                }
+
+                if (member) {
+                  setMembershipData(member);
+                  persistMembershipData(member);
+                }
+
+                showToast('Official Distributor Membership Activated & Synced with Database! 🎉');
+                handleNavigateHome();
+              }}
+              onMembershipCancelled={() => {
+                setIsMember(false);
+                setMembershipData(null);
+                persistMembershipStatus(false);
+                persistMembershipData(null);
+                showToast('Distributor Membership Cancelled');
+              }}
+            />
+          ) : currentScreen === 'about_us' ? (
+            /* ABOUT US & SUPPORT (Matching Authentic Website View) */
+            <>
+              <AboutUsPage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onNavigateFaq={() => navigateTo('faq')}
+                onNavigateFindCentre={() => navigateTo('find_centre')}
+                onNavigateCompany={() => Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000')}
+                onNavigateNotice={() => navigateTo('notice')}
+                onCartPress={() => navigateTo('cart')}
+                cartCount={totalCartCount}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'customer_support' ? (
+            /* CUSTOMER SUPPORT / HAPPINESS CENTER */
+            <>
+              <CustomerSupportPage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onNavigateFaq={() => navigateTo('faq')}
+                onNavigateFindCentre={() => navigateTo('find_centre')}
+                onNavigateCompany={() => Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000')}
+                onNavigateNotice={() => navigateTo('notice')}
+                onCartPress={() => navigateTo('cart')}
+                cartCount={totalCartCount}
+                currentUser={currentUser}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'find_centre' ? (
+            /* FIND CENTRE (Matching Authentic Website View) */
+            <>
+              <FindCentrePage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onNavigateCustomerSupport={() => navigateTo('customer_support')}
+                onCartPress={() => navigateTo('cart')}
+                cartCount={totalCartCount}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'faq' ? (
+            /* FAQ DIRECTORY (Matching Authentic Website View) */
+            <>
+              <FaqPage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onNavigateAboutUs={() => navigateTo('about_us')}
+                onCartPress={() => navigateTo('cart')}
+                cartCount={totalCartCount}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'notice' ? (
+            /* NOTICES & ANNOUNCEMENTS (Matching Authentic Website View) */
+            <>
+              <Header
+                cartCount={totalCartCount}
+                onCartPress={() => navigateTo('cart')}
+                onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
+                onSearchPress={() => navigateTo('search')}
+                activeSubTab="notices"
+                onSelectSubTab={(id) => {
+                  setActiveSubTab(id);
+                  if (id === 'home') {
+                    handleNavigateHome();
+                  } else if (id === 'about') {
+                    Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
+                  } else if (id === 'notices') {
+                    // already on notice
+                  } else if (id === 'compensation') {
+                    navigateTo('compensation');
+                  } else if (id === 'guide') {
+                    navigateTo('guide');
+                  } else if (id === 'seminars') {
+                    navigateTo('seminars');
+                  } else if (id === 'hub') {
+                    navigateTo('hub');
+                  } else {
+                    showToast(`Switched view to ${id.toUpperCase()}`);
+                  }
+                }}
+                onLogoPress={handleNavigateHome}
+                onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
+              />
+              <NoticePage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onCartPress={() => navigateTo('cart')}
+                cartCount={totalCartCount}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'order_delivery' ? (
+            /* ORDER / DELIVERY TRACKING (Matching Authentic Website View) */
+            <>
+              <OrderDeliveryPage
+                placedOrders={placedOrders}
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onCartPress={() => navigateTo('cart')}
+                onProductClick={handleOpenProductDetail}
+                onAddToCart={handleAddToCart}
+                cartCount={totalCartCount}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'quick_order' ? (
+            /* QUICK ORDER SHEET (Matching Authentic Website View) */
+            <>
+              <QuickOrderPage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onCartPress={() => navigateTo('cart')}
+                onAddToCart={handleAddToCart}
+                onCheckout={handleCheckout}
+                currentUser={currentUser}
+                isMember={isMember}
+                cartCount={totalCartCount}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'compensation' ? (
+            /* COMPENSATION PLAN (Matching Website: Dealership, Commission, Promotion) */
+            <>
+              <Header
+                cartCount={totalCartCount}
+                onCartPress={() => navigateTo('cart')}
+                onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
+                onSearchPress={() => navigateTo('search')}
+                activeSubTab="compensation"
+                onSelectSubTab={(id) => {
+                  setActiveSubTab(id);
+                  if (id === 'home') {
+                    handleNavigateHome();
+                  } else if (id === 'about') {
+                    Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
+                  } else if (id === 'notices') {
+                    navigateTo('notice');
+                  } else if (id === 'compensation') {
+                    // already on compensation
+                  } else if (id === 'guide') {
+                    navigateTo('guide');
+                  } else if (id === 'seminars') {
+                    navigateTo('seminars');
+                  } else if (id === 'hub') {
+                    navigateTo('hub');
+                  } else {
+                    showToast(`Switched view to ${id.toUpperCase()}`);
+                  }
+                }}
+                onLogoPress={handleNavigateHome}
+                onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
+              />
+              <CompensationPlanPage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onCartPress={() => navigateTo('cart')}
+                cartCount={totalCartCount}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'guide' ? (
+            /* MEMBER GUIDE (Matching Website: Join, Order, Delivery, Return) */
+            <>
+              <Header
+                cartCount={totalCartCount}
+                onCartPress={() => navigateTo('cart')}
+                onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
+                onSearchPress={() => navigateTo('search')}
+                activeSubTab="guide"
+                onSelectSubTab={(id) => {
+                  setActiveSubTab(id);
+                  if (id === 'home') {
+                    handleNavigateHome();
+                  } else if (id === 'about') {
+                    Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
+                  } else if (id === 'notices') {
+                    navigateTo('notice');
+                  } else if (id === 'compensation') {
+                    navigateTo('compensation');
+                  } else if (id === 'guide') {
+                    // already on guide
+                  } else if (id === 'seminars') {
+                    navigateTo('seminars');
+                  } else if (id === 'hub') {
+                    navigateTo('hub');
+                  } else {
+                    showToast(`Switched view to ${id.toUpperCase()}`);
+                  }
+                }}
+                onLogoPress={handleNavigateHome}
+                onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
+              />
+              <GuidePage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+                onNavigateMembership={() => navigateTo('membership')}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'seminars' ? (
+            /* SEMINARS & SUCCESS ACADEMY (Matching Website) */
+            <>
+              <Header
+                cartCount={totalCartCount}
+                onCartPress={() => navigateTo('cart')}
+                onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
+                onSearchPress={() => navigateTo('search')}
+                activeSubTab="seminars"
+                onSelectSubTab={(id) => {
+                  setActiveSubTab(id);
+                  if (id === 'home') {
+                    handleNavigateHome();
+                  } else if (id === 'about') {
+                    Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
+                  } else if (id === 'notices') {
+                    navigateTo('notice');
+                  } else if (id === 'compensation') {
+                    navigateTo('compensation');
+                  } else if (id === 'guide') {
+                    navigateTo('guide');
+                  } else if (id === 'seminars') {
+                    // already on seminars
+                  } else if (id === 'hub') {
+                    navigateTo('hub');
+                  } else {
+                    showToast(`Switched view to ${id.toUpperCase()}`);
+                  }
+                }}
+                onLogoPress={handleNavigateHome}
+                onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
+              />
+              <SeminarsPage
+                currentUser={currentUser}
+                isMember={isMember}
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'hub' ? (
+            /* ATOMY GLOBAL HUB (Matching Website: 5 Portals, Videos, Downloads) */
+            <>
+              <Header
+                cartCount={totalCartCount}
+                onCartPress={() => navigateTo('cart')}
+                onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
+                onSearchPress={() => navigateTo('search')}
+                activeSubTab="hub"
+                onSelectSubTab={(id) => {
+                  setActiveSubTab(id);
+                  if (id === 'home') {
+                    handleNavigateHome();
+                  } else if (id === 'about') {
+                    Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
+                  } else if (id === 'notices') {
+                    navigateTo('notice');
+                  } else if (id === 'compensation') {
+                    navigateTo('compensation');
+                  } else if (id === 'guide') {
+                    navigateTo('guide');
+                  } else if (id === 'seminars') {
+                    navigateTo('seminars');
+                  } else if (id === 'hub') {
+                    // already on hub
+                  } else {
+                    showToast(`Switched view to ${id.toUpperCase()}`);
+                  }
+                }}
+                onLogoPress={handleNavigateHome}
+                onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
+              />
+              <AtomyHubPage
+                onNavigateHome={handleNavigateHome}
+                onNavigateBack={handleNavigateBack}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : selectedCategory ? (
+            /* DEDICATED CATEGORY PAGE (Personal Care, Beauty, Food, Health, etc.) */
+            <>
+              <CategoryPage
+                categoryId={selectedCategory}
+                isMember={isMember}
+                favorites={favorites}
+                onToggleFavorite={handleToggleFavorite}
+                onAddToCart={handleAddToCart}
+                onProductClick={handleOpenProductDetail}
+                onSelectCategory={(catId) => {
+                  setSelectedCategory(catId);
+                  showToast(`Browsing ${catId.replace('_', ' ').toUpperCase()}`);
+                }}
+                onNavigateHome={() => setSelectedCategory(null)}
+                onNavigateBack={() => {
+                  if (navHistory.length > 0) {
+                    handleNavigateBack();
+                  } else {
+                    setSelectedCategory(null);
+                  }
+                }}
+                onCartPress={() => navigateTo('cart')}
+                cartCount={totalCartCount}
+                onJoinMemberPress={() => navigateTo('membership')}
+                onSearchPress={() => navigateTo('search')}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab === 'home' ? null : activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+                recentlyViewedCount={recentlyViewed.length}
+                isMember={isMember}
+                membershipExpiryState={membershipExpiryInfo?.status}
+                isHomePage={false}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : (
+            <>
+              {/* 1. Header with Left Logos & Names, Right Search & Cart, and Down Sub-Nav links */}
+              <Header
+                cartCount={totalCartCount}
+                onCartPress={() => navigateTo('cart')}
+                onSearchSubmit={(q) => showToast(`Searching for "${q}"`)}
+                onSearchPress={() => navigateTo('search')}
+                activeSubTab={activeSubTab}
+                onSelectSubTab={(id) => {
+                  setActiveSubTab(id);
+                  if (id === 'home') {
+                    handleNavigateHome();
+                  } else if (id === 'about') {
+                    Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
+                  } else if (id === 'notices') {
+                    navigateTo('notice');
+                  } else if (id === 'compensation') {
+                    navigateTo('compensation');
+                  } else if (id === 'guide') {
+                    navigateTo('guide');
+                  } else if (id === 'seminars') {
+                    navigateTo('seminars');
+                  } else if (id === 'hub') {
+                    navigateTo('hub');
+                  } else {
+                    showToast(`Switched view to ${id.toUpperCase()}`);
+                  }
+                }}
+                onLogoPress={handleNavigateHome}
+                onDropdownMenuPress={() => setIsCategoryModalOpen(true)}
+                onOpenRecentlyViewed={() => setIsRecentlyViewedModalOpen(true)}
+                recentlyViewedCount={recentlyViewed.length}
+                isMember={isMember}
+              />
+
+              {/* 1.1 Membership Pre-Expiry (2 days) & Post-Expiry Alert Banner */}
+              <MembershipExpiryBanner
+                membership={membershipData}
+                onRenewPress={() => navigateTo('membership')}
+              />
+
+              {/* 2. Main Scrollable Page Body */}
+              <ScrollView
+                style={styles.mainScrollView}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.scrollContent}
+                onScroll={handleHomeScroll}
+                scrollEventThrottle={16}
+                onScrollEndDrag={(e) => {
+                  const currentY = e.nativeEvent?.contentOffset?.y || 0;
+                  if (currentY <= 20 && !isBottomBarVisibleRef.current) {
+                    isBottomBarVisibleRef.current = true;
+                    bottomBarAnim.stopAnimation();
+                    Animated.timing(bottomBarAnim, {
+                      toValue: 0,
+                      duration: 500,
+                      easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+                      useNativeDriver: false,
+                    }).start();
+                  }
+                }}
+              >
+                <HeroBannerCarousel
+                  slides={HERO_SLIDES}
+                  onSlidePress={(slide) => {
+                    if (slide.productId) {
+                      const prod = (allProducts || []).find((p) => p.id === slide.productId) || ALL_PRODUCTS.find((p) => p.id === slide.productId);
+                      if (prod) {
+                        navigateTo('product_detail', { product: prod });
+                        return;
+                      }
+                    }
+                    showToast(`Opened: ${slide.title}`);
+                  }}
+                  onOpenAllSlides={() => {
+                    showToast('Browsing all 9 featured banners');
+                  }}
+                />
+
+                {/* 3. Category Icons Strip (Directly below Ad Carousel, matching the website) */}
+                <CategoryBar
+                  selectedCategoryId={selectedCategory}
+                  refreshKey={`${currentScreen}-${navHistory.length}`}
+                  onSelectCategory={(catId) => {
+                    if (catId === 'all_products') {
+                      setSelectedCategory('all_products');
+                    } else {
+                      setSelectedCategory(catId);
+                    }
+                  }}
+                />
+
+                {/* EXACT AUTHENTIC WEBSITE LANDING PAGE SECTIONS SEQUENCE */}
+                <BestProductsSection
+                  key={`best-${catalogVersion}`}
+                  onAddToCart={handleAddToCart}
+                  onProductClick={handleOpenProductDetail}
+                  cartItems={cart}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  isMember={isMember}
+                  onJoinMemberPress={() => navigateTo('membership')}
+                />
+
+                {/* 5. Atomy India Hair & Body Essential */}
+                <HairBodySection
+                  key={`hair-${catalogVersion}`}
+                  onAddToCart={handleAddToCart}
+                  onProductClick={handleOpenProductDetail}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  isMember={isMember}
+                  onJoinMemberPress={() => navigateTo('membership')}
+                />
+
+                {/* 6. Atomy Absolute Skincare set (Brand Showcase + Banner) */}
+                <BrandShowcaseSection
+                  key={`skincare-${catalogVersion}`}
+                  title="Absolute Skincare set"
+                  subtitle="Recapture The Skin of Your Youth"
+                  bannerImage={ABSOLUTE_SKINCARE_BANNER}
+                  products={ABSOLUTE_SKINCARE_PRODUCTS}
+                  onAddToCart={handleAddToCart}
+                  onProductClick={handleOpenProductDetail}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  onBannerPress={() => showToast('Opened Atomy Absolute Skincare Story')}
+                  isMember={isMember}
+                  onJoinMemberPress={() => navigateTo('membership')}
+                />
+
+                {/* 7. Promotional Wide Banner: User Guide */}
+                <PromoBannerStrip
+                  image={USER_GUIDE_BANNER}
+                  text="User Guide"
+                  onPress={() => showToast('Opening Atomy Member User Guide')}
+                />
+
+                {/* 8. Atomy Food Essential */}
+                <FoodEssentialSection
+                  key={`food-${catalogVersion}`}
+                  onAddToCart={handleAddToCart}
+                  onProductClick={handleOpenProductDetail}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  isMember={isMember}
+                  onJoinMemberPress={() => navigateTo('membership')}
+                />
+
+                {/* 9. Promotional Wide Banner: Resource Material */}
+                <PromoBannerStrip
+                  image={RESOURCE_MATERIAL_BANNER}
+                  text="Resource Material"
+                  onPress={() => showToast('Opening Atomy Resource Material')}
+                />
+
+                {/* 10. Atomy India Health Essential (Brand Showcase + Banner) */}
+                <BrandShowcaseSection
+                  key={`health-${catalogVersion}`}
+                  title={"Health\nEssential"}
+                  subtitle="Your Daily Dose of Exceptional Health"
+                  bannerImage={HEALTH_ESSENTIAL_BANNER}
+                  products={HEALTH_ESSENTIAL_PRODUCTS}
+                  onAddToCart={handleAddToCart}
+                  onProductClick={handleOpenProductDetail}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  onBannerPress={() => showToast('Opened Health Essential Story')}
+                  isMember={isMember}
+                  onJoinMemberPress={() => navigateTo('membership')}
+                />
+
+                {/* 11. Atomy India GSGS Product */}
+                <GsgsSection
+                  key={`gsgs-${catalogVersion}`}
+                  onAddToCart={handleAddToCart}
+                  onProductClick={handleOpenProductDetail}
+                  favorites={favorites}
+                  onToggleFavorite={handleToggleFavorite}
+                  isMember={isMember}
+                  onJoinMemberPress={() => navigateTo('membership')}
+                />
+
+                {/* 12. Notice Strip Ticker */}
+                <NoticeTicker
+                  onNoticePress={() => navigateTo('notice')}
+                />
+
+                {/* 13. Official Corporate & Support Footer */}
+                <AtomyFooter />
+              </ScrollView>
+
+              {/* 3. Fixed Animated Bottom Bar: Home, Menu, Recently View, Favorites, Profile */}
+              <Animated.View
+                style={[
+                  styles.bottomBarAnimatedWrapper,
+                  {
+                    transform: [
+                      {
+                        translateY: bottomBarAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [0, 95],
+                        }),
+                      },
+                    ],
+                    opacity: bottomBarAnim.interpolate({
+                      inputRange: [0, 0.7, 1],
+                      outputRange: [1, 0.6, 0],
+                    }),
+                  },
+                ]}
+              >
+                <BottomNavBar
+                  activeTab={activeBottomTab}
+                  onTabPress={handleTabPress}
+                  favoritesCount={favorites.length}
+                  recentlyViewedCount={recentlyViewed.length}
+                  isMember={isMember}
+                  membershipExpiryState={membershipExpiryInfo?.status}
+                  isHomePage={true}
+                />
+                <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+              </Animated.View>
+            </>
+          )}
+
+          {/* 4. Category / Menu Drawer Modal */}
+          <CategoryDrawerModal
+            visible={isCategoryModalOpen}
+            onClose={() => setIsCategoryModalOpen(false)}
+            isMember={isMember}
+            isUserLoggedIn={isUserLoggedIn}
+            onOpenSignIn={(mode, notice) => {
+              setAuthInitialMode(mode || 'signin');
+              setAuthNotice(notice || null);
+              setCurrentScreen('profile');
+              setActiveBottomTab('profile');
+              setSelectedCategory(null);
+            }}
+            onSelectCategory={(catId) => {
+              setSelectedCategory(catId);
+              navigateTo('home', { category: catId });
+              showToast(`Browsing category: ${catId.toUpperCase()}`);
+            }}
+            onNavigateQuickOrder={() => {
+              navigateTo('quick_order');
+            }}
+            onNavigateOrderDelivery={() => {
+              navigateTo('order_delivery');
+            }}
+            onNavigateAboutUs={() => {
+              navigateTo('about_us');
+            }}
+            onNavigateFindCentre={() => {
+              navigateTo('find_centre');
+            }}
+            onNavigateCustomerSupport={() => {
+              navigateTo('customer_support');
+            }}
+            onNavigateFavorites={() => {
+              navigateTo('favorites');
+            }}
+            onNavigateFaq={() => {
+              navigateTo('faq');
+            }}
+            onNavigateNotice={() => {
+              navigateTo('notice');
+            }}
+            onNavigateCompany={() => {
+              Linking.openURL('https://global.atomy.com/menu.es?mid=a20101000000');
+            }}
+            onOpenMembership={() => {
+              navigateTo('membership');
+            }}
+            favoritesCount={favorites.length}
+            recentlyViewedCount={recentlyViewed.length}
+            membershipExpiryState={membershipExpiryInfo?.status}
+            onBottomTabPress={handleTabPress}
+          />
         </View>
 
         {/* 6. Promotional Floating Ad (Card & Modal, syncs live with MySQL / Admin) */}
@@ -2255,8 +2251,10 @@ export default function App() {
           visible={isRecentlyViewedModalOpen}
           onClose={() => setIsRecentlyViewedModalOpen(false)}
           items={recentlyViewed}
+          side={currentScreen === 'home' && !isCategoryModalOpen && !selectedCategory ? 'left' : 'right'}
           onProductClick={(prod) => {
             setIsRecentlyViewedModalOpen(false);
+            setIsCategoryModalOpen(false);
             handleOpenProductDetail(prod);
           }}
           onAddToCart={(prod) => {

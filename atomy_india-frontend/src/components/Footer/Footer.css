@@ -229,3 +229,19 @@
     gap: 32px;
   }
 }
+
+@media (max-width: 600px) {
+  .footer-inner {
+    padding: 32px 16px 24px;
+  }
+
+  .footer-columns-grid {
+    gap: 24px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .footer-inner {
+    max-width: 1560px;
+  }
+}

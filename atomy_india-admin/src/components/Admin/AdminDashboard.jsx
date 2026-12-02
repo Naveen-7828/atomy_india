@@ -47,7 +47,8 @@ import {
   Ticket,
   Menu,
   UserPlus,
-  Tag
+  Tag,
+  Megaphone
 } from 'lucide-react';
 import Header from '../Header/Header';
 import Footer from '../Footer/Footer';
@@ -87,6 +88,7 @@ import CouponManager from './CouponManager';
 import FinanceSettlementPage from './FinanceSettlementPage';
 import TerritoryManagementPage from './TerritoryManagementPage';
 import InviteDistributorsPage from './InviteDistributorsPage';
+import NoticeBoardManager from './NoticeBoardManager';
 import { fetchDistributorList } from '../../services/distributorService';
 import DeliveryStatusStepper from '../Orders/DeliveryStatusStepper';
 import CustomDropdown from '../common/CustomDropdown';
@@ -2589,6 +2591,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
     { id: 'membership', label: 'Membership & Privileges', icon: Crown },
     { id: 'floating-ad', label: 'Ads & Banner Promotions', icon: Sparkles },
     { id: 'coupons', label: 'Coupons & Offers', icon: Ticket },
+    { id: 'notices', label: 'Notice Board', icon: Megaphone },
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
 
@@ -2878,6 +2881,15 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
             >
               <Ticket size={20} />
               <span>Coupons & Offers</span>
+            </button>
+
+            {/* 8. Notice Board */}
+            <button
+              className={`sidebar-nav-button ${activeTab === 'notices' && !isEditingProductView ? 'active' : ''}`}
+              onClick={() => { setActiveTab('notices'); setIsEditingProductView(false); }}
+            >
+              <Megaphone size={20} />
+              <span>Notice Board</span>
             </button>
 
             {/* 8. Settings */}
@@ -4722,6 +4734,13 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               )}
 
               {/* ========================================================
+              TAB: CUSTOMER NOTICE BOARD MANAGER
+              ======================================================== */}
+              {activeTab === 'notices' && !isEditingProductView && (
+                <NoticeBoardManager showToast={showToast} />
+              )}
+
+              {/* ========================================================
               TAB: ADS, BANNERS & PROMOTION MANAGER (LANDING, CATEGORY, FLOATING)
               ======================================================== */}
               {activeTab === 'floating-ad' && !isEditingProductView && (
@@ -4983,7 +5002,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                   />
                                 </div>
                               </div>
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '12px' }}>
                                 <div className="setting-field-group">
                                   <label>Employee ID</label>
                                   <input

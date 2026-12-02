@@ -94,8 +94,10 @@
 
 .ad-section-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   background: #ffffff;
   padding: 18px 24px;
   border-radius: 12px;
@@ -748,7 +750,16 @@
 
   .ad-modal-dialog {
     max-height: 94vh;
+    max-height: 94dvh;
     border-radius: 14px;
+  }
+
+  .ad-section-toolbar {
+    padding: 14px 16px;
+  }
+
+  .admin-multi-popup-track {
+    grid-template-columns: 1fr;
   }
 
   .ad-modal-header {

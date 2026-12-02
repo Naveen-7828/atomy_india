@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Image,
   ActivityIndicator,
   Dimensions,
+  KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,11 +30,29 @@ export default function MembershipPaymentModal({
   onClose,
   currentUser,
   plan = 'ANNUAL', // 'MONTHLY' | 'ANNUAL'
+  isUpgradeMode = false,
+  upgradePreview = null,
   onSuccess,
 }) {
-  const planAmount = plan === 'MONTHLY' ? 299 : 2499;
+  const isProratedUpgrade = Boolean(isUpgradeMode && plan === 'ANNUAL' && upgradePreview?.eligible);
+  const planAmount = isProratedUpgrade
+    ? Number(upgradePreview.finalPayableAmount ?? 2499)
+    : plan === 'MONTHLY'
+    ? 299
+    : 2499;
   const planDuration = plan === 'MONTHLY' ? '30 Days Access' : '365 Days Access (Full Year)';
-  const planName = plan === 'MONTHLY' ? 'Monthly Distributor Membership' : 'Annual Distributor Membership';
+  const planName = isProratedUpgrade
+    ? 'Upgrade to Annual Membership'
+    : plan === 'MONTHLY'
+    ? 'Monthly Distributor Membership'
+    : 'Annual Distributor Membership';
+  const idempotencyKeyRef = useRef(`idemp_mob_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+
+  useEffect(() => {
+    if (visible) {
+      idempotencyKeyRef.current = `idemp_mob_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+  }, [visible, plan, isUpgradeMode]);
 
   // Member contact details
   const [name, setName] = useState('');
@@ -107,10 +126,12 @@ export default function MembershipPaymentModal({
       }
     }
 
+    if (isProcessing) return;
     setIsProcessing(true);
 
     try {
       const paymentId = `pay_atomy_${Date.now()}`;
+      const idempotencyKey = idempotencyKeyRef.current;
       const paymentMethodLabel = paymentMethod === 'UPI'
         ? `UPI (${selectedUpiApp === 'CUSTOM' ? customUpiId : selectedUpiApp})`
         : paymentMethod === 'CARD'
@@ -125,23 +146,20 @@ export default function MembershipPaymentModal({
         amountPaid: planAmount,
         paymentMethod: paymentMethodLabel,
         paymentId: paymentId,
+        idempotencyKey: idempotencyKey,
+        paymentStatus: 'PAID',
+        actionType: isProratedUpgrade ? 'UPGRADE' : '',
       };
 
-      // Call API (broadcasts to Cloud Render Server AND Localhost in parallel)
-      const res = await joinMembershipApi(payload);
+      // Call API (Upgrade or Join) and surface any 400/409 validation errors
+      const res = await joinMembershipApi(payload, isProratedUpgrade ? 'upgrade' : 'join');
+      if (!res?.success || !res?.member) {
+        setErrorMessage(res?.error || 'Membership request rejected by server.');
+        setIsProcessing(false);
+        return;
+      }
 
-      const memberResult = res?.member || {
-        id: `ATM-MEM-${Math.floor(100 + Math.random() * 900)}`,
-        customerName: trimmedName,
-        customerEmail: trimmedEmail,
-        customerPhone: trimmedPhone,
-        plan: plan,
-        amountPaid: planAmount,
-        paymentMethod: paymentMethodLabel,
-        startDate: new Date().toISOString(),
-        expiryDate: new Date(Date.now() + (plan === 'ANNUAL' ? 365 : 30) * 86400000).toISOString(),
-        status: 'ACTIVE',
-      };
+      const memberResult = res.member;
 
       try {
         addNotification(trimmedEmail.toLowerCase(), {
@@ -182,6 +200,10 @@ export default function MembershipPaymentModal({
       animationType="slide"
       onRequestClose={onClose}
     >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
       <View style={styles.modalOverlay}>
         <View style={styles.modalSheet}>
           {/* Header */}
@@ -286,10 +308,85 @@ export default function MembershipPaymentModal({
                   </View>
                 </View>
                 <View style={styles.planSummaryPriceWrap}>
-                  <Text style={styles.planSummaryPrice}>₹ {planAmount}</Text>
+                  <Text style={styles.planSummaryPrice}>₹ {planAmount.toLocaleString('en-IN')}</Text>
                   <Text style={styles.planSummaryInclusive}>inc. all taxes</Text>
                 </View>
               </View>
+
+              {/* Prorated Upgrade Breakdown */}
+              {isProratedUpgrade && (
+                <View
+                  style={{
+                    backgroundColor: '#F0FDF4',
+                    borderWidth: 1,
+                    borderColor: '#BBF7D0',
+                    borderRadius: 12,
+                    padding: 14,
+                    marginBottom: 16,
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#065F46', marginBottom: 8 }}>
+                    Prorated Monthly → Yearly Upgrade Breakdown
+                  </Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Text style={{ fontSize: 12.5, color: '#334155' }}>Current Membership</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>Monthly</Text>
+                  </View>
+                  {upgradePreview.expiryDate ? (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text style={{ fontSize: 12.5, color: '#334155' }}>Current Plan Expiry</Text>
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
+                        {new Date(upgradePreview.expiryDate).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Text style={{ fontSize: 12.5, color: '#334155' }}>Remaining Days</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
+                      {upgradePreview.remainingDays} days
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Text style={{ fontSize: 12.5, color: '#334155' }}>Existing Plan Credit</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#059669' }}>
+                      ₹ {Number(upgradePreview.existingPlanCredit || 0).toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Text style={{ fontSize: 12.5, color: '#334155' }}>New Yearly Plan Price</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
+                      ₹ {Number(upgradePreview.yearlyPlanPrice || 2499).toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <Text style={{ fontSize: 12.5, color: '#334155' }}>Discount / Credit Applied</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#059669' }}>
+                      - ₹ {Number(upgradePreview.discountApplied || 0).toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      borderTopWidth: 1,
+                      borderTopColor: '#A7F3D0',
+                      paddingTop: 8,
+                      marginTop: 4,
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#065F46' }}>
+                      Final Payable Amount
+                    </Text>
+                    <Text style={{ fontSize: 14, fontWeight: '900', color: '#065F46' }}>
+                      ₹ {Number(upgradePreview.finalPayableAmount ?? planAmount).toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+                </View>
+              )}
 
               {/* Member Registration Details */}
               <Text style={styles.sectionHeading}>Member Details</Text>
@@ -588,6 +685,7 @@ export default function MembershipPaymentModal({
           )}
         </View>
       </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

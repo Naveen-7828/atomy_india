@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
   Platform,
   Keyboard,
 } from 'react-native';
@@ -15,9 +14,6 @@ import { COLORS } from '../../constants/theme';
 import { ALL_PRODUCTS } from '../../data/mockData';
 import LandingProductCard from '../Products/LandingProductCard';
 import AtomyFooter from '../Navigation/AtomyFooter';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = Math.floor((SCREEN_WIDTH - 36) / 2);
 
 const RECENT_SEARCHES_STORAGE_KEY = 'atomy_mobile_recent_searches';
 

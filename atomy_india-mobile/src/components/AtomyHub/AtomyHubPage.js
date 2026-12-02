@@ -311,6 +311,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   fallbackLogoBox: {
     flexDirection: 'row',
@@ -358,7 +359,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#333333',
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     paddingVertical: 12,
     width: '100%',

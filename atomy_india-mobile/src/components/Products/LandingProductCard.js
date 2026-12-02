@@ -96,7 +96,7 @@ function LandingProductCard({
       style={[
         styles.card,
         { width: resolvedWidth },
-        isPercentWidth && { width: '100%', marginRight: 0 },
+        isPercentWidth && { width: '100%', marginRight: 0, flex: 1 },
       ]}
       activeOpacity={0.88}
       onPress={() => onPress && onPress(product)}
@@ -192,15 +192,23 @@ function LandingProductCard({
         {/* Price Strike Row (like website) */}
         {hasOffer ? (
           <View style={styles.priceRow}>
-            <Text style={styles.mrpLabel}>MRP</Text>
-            <Text style={styles.originalPrice}>₹ {formatInr(mrp)}</Text>
+            <View style={styles.mrpStrikeGroup}>
+              <Text style={styles.mrpLabel} maxFontSizeMultiplier={1.1}>MRP</Text>
+              <Text
+                style={styles.originalPrice}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.1}
+              >
+                {`₹\u00A0${formatInr(mrp)}`}
+              </Text>
+            </View>
             {isMember ? (
               <View style={styles.dpBadge}>
-                <Text style={styles.dpBadgeText}>Distributor Price</Text>
+                <Text style={styles.dpBadgeText} maxFontSizeMultiplier={1.1}>Distributor Price</Text>
               </View>
             ) : (
               <View style={styles.discountBadgeWrap}>
-                <Text style={styles.discountBadge}>{discountPercent}% off</Text>
+                <Text style={styles.discountBadge} maxFontSizeMultiplier={1.1}>{discountPercent}% off</Text>
               </View>
             )}
           </View>
@@ -208,9 +216,15 @@ function LandingProductCard({
 
         {/* Main Selling Price (with .00 like website) */}
         <View style={styles.mainPriceRow}>
-          {!hasOffer && <Text style={styles.mrpLabelStandalone}>MRP </Text>}
-          <Text style={[styles.mainPrice, isMember && styles.mainPriceMember]}>
-            ₹ {formatInr(activePrice)}
+          {!hasOffer && <Text style={styles.mrpLabelStandalone} maxFontSizeMultiplier={1.1}>MRP </Text>}
+          <Text
+            style={[styles.mainPrice, isMember && styles.mainPriceMember]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            maxFontSizeMultiplier={1.15}
+          >
+            {`₹\u00A0${formatInr(activePrice)}`}
           </Text>
         </View>
 
@@ -311,18 +325,29 @@ function LandingProductCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'transparent',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     overflow: 'hidden',
-    marginRight: 16,
+    marginRight: 12,
+    alignSelf: 'stretch',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
   },
   imageWrapper: {
     width: '100%',
     height: 165,
-    backgroundColor: 'transparent',
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    padding: 6,
+    padding: 8,
   },
   productImg: {
     width: '100%',
@@ -393,24 +418,31 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   infoWrapper: {
-    paddingHorizontal: 6,
-    paddingTop: 6,
-    paddingBottom: 8,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 10,
   },
   productName: {
     fontSize: 13,
     fontWeight: '600',
     color: '#1E293B',
     lineHeight: 17.5,
+    minHeight: 35,
     marginBottom: 3, // No artificial gap between product name and content
   },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     marginTop: 2,
-    marginBottom: 8, // Line spacing to selling price
+    marginBottom: 6,
     flexWrap: 'wrap',
+  },
+  mrpStrikeGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    flexShrink: 1,
   },
   mrpLabel: {
     fontSize: 10,
@@ -419,8 +451,9 @@ const styles = StyleSheet.create({
   },
   originalPrice: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: '#64748B',
     textDecorationLine: 'line-through',
+    flexShrink: 1,
   },
   discountBadgeWrap: {
     backgroundColor: '#DCFCE7',

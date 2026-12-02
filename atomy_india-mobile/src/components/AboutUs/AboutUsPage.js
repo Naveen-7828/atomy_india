@@ -11,6 +11,7 @@ import {
   Linking,
   TextInput,
   Alert,
+  KeyboardAvoidingView,
   Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -747,73 +748,6 @@ export default function AboutUsPage({
           </View>
         </View>
 
-        {/* 8. COUNSEL CONTACTS SECTION */}
-        <View style={styles.counselSection}>
-          <Text style={styles.counselMainTitle}>Customer Counsel &amp; Inquiries</Text>
-
-          {/* 1. Customer Support */}
-          <TouchableOpacity
-            style={styles.counselCard}
-            onPress={() => handleCallCounsel('+91-124-695-9000')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.counselCardHeader}>
-              <Ionicons name="call" size={18} color="#08267E" />
-              <Text style={styles.counselCardLabel}>Customer Support</Text>
-            </View>
-            <Text style={styles.counselPhoneBig}>+91-124-695-9000</Text>
-            <Text style={styles.counselScheduleSub}>
-              Mon - Sat 09:00 AM ~ 17:30 PM (IST){'\n'}
-              (Weekends &amp; Holidays - Closed)
-            </Text>
-          </TouchableOpacity>
-
-          {/* 2. Fax Number */}
-          <View style={styles.counselCard}>
-            <View style={styles.counselCardHeader}>
-              <Ionicons name="print-outline" size={18} color="#64748B" />
-              <Text style={styles.counselCardLabel}>Fax Number</Text>
-            </View>
-            <Text style={styles.counselPhoneBig}>+91-124-647-2851</Text>
-          </View>
-
-          {/* 3. E-Mail */}
-          <TouchableOpacity
-            style={styles.counselCard}
-            onPress={() => handleEmailCounsel('atomy_in@atomypark.com')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.counselCardHeader}>
-              <Ionicons name="mail" size={18} color="#08267E" />
-              <Text style={styles.counselCardLabel}>E-Mail</Text>
-            </View>
-            <Text style={[styles.counselPhoneBig, { color: '#08267E' }]}>
-              atomy_in@atomypark.com
-            </Text>
-            <Text style={styles.counselScheduleSub}>* Please contact us for more information.</Text>
-          </TouchableOpacity>
-
-          {/* 4. 1:1 Inquiry */}
-          <View style={[styles.counselCard, styles.counselInquiryCard]}>
-            <View style={styles.counselCardHeader}>
-              <Ionicons name="chatbubbles" size={18} color="#08267E" />
-              <Text style={styles.counselCardLabel}>1:1 Inquiry</Text>
-            </View>
-            <Text style={styles.inquiryDescText}>
-              Ask our customer service if you have any questions about Atomy.{'\n'}
-              We'll kindly answer as soon as possible.
-            </Text>
-            <TouchableOpacity
-              style={styles.inquiryOpenBtn}
-              onPress={() => setIsInquiryModalOpen(true)}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="send-outline" size={16} color="#FFFFFF" />
-              <Text style={styles.inquiryOpenBtnText}>Open Inquiry Form</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
         <View style={{ height: 40 }} />
       </ScrollView>
 
@@ -824,6 +758,10 @@ export default function AboutUsPage({
         transparent={true}
         onRequestClose={() => setIsInquiryModalOpen(false)}
       >
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContentCard}>
             <View style={styles.modalHeaderRow}>
@@ -900,6 +838,7 @@ export default function AboutUsPage({
             </View>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

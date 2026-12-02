@@ -29,6 +29,9 @@ public class AdminMembershipController {
     @Autowired
     private CustomerUserRepository customerUserRepository;
 
+    @Autowired
+    private com.example.atomy_india.service.MembershipService membershipService;
+
     private static final String DEFAULT_SETTINGS_JSON = "{"
             + "\"className\":\"Atomy Distributor Membership\","
             + "\"code\":\"DISTRIBUTOR_MEMBER\","
@@ -128,13 +131,12 @@ public class AdminMembershipController {
             } catch (Exception ignored) {}
         }
 
-        List<Membership> uniqueMembers = new ArrayList<>(byEmail.values());
-        for (Membership u : uniqueMembers) {
-            int histCount = u.getPurchaseHistory() != null ? u.getPurchaseHistory().size() : 1;
-            u.setTimesPurchased(Math.max(u.getTimesPurchased(), histCount));
-            try {
-                membershipRepository.save(u);
-            } catch (Exception ignored) {}
+        List<Membership> uniqueMembers = new ArrayList<>();
+        for (String emailKey : byEmail.keySet()) {
+            Membership consolidated = membershipService.consolidateAndNormalize(emailKey);
+            if (consolidated != null) {
+                uniqueMembers.add(consolidated);
+            }
         }
 
         return ResponseEntity.ok(uniqueMembers);

@@ -16,24 +16,11 @@ import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrice
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
+import { resolveProductPricing } from '../../services/pricingService';
+
 function getItemPricing(item, isMember) {
-  const official = item.id && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[item.id] : null;
-  const rawPrice = Number(item.price) || (official ? official.dpPrice : 1000);
-  let mrp = Number(item.originalPrice) || Number(item.mrp);
-  if (!mrp || mrp <= rawPrice) {
-    if (official && official.mrp && official.mrp > rawPrice) {
-      mrp = official.mrp;
-    } else {
-      mrp = Math.round(rawPrice * 1.18);
-    }
-  }
-  let dpPrice = Number(item.dpPrice || (official ? official.dpPrice : 0));
-  if (!dpPrice || dpPrice >= rawPrice) {
-    dpPrice = Math.round(rawPrice * 0.85);
-  }
-  const itemPrice = isMember ? dpPrice : rawPrice;
-  const pv = Number(item.pv || (official ? official.pv : 0)) || Math.round(rawPrice * 4.5);
-  return { rawPrice, mrp, dpPrice, itemPrice, pv };
+  const { rawPrice, mrp, dpPrice, activePrice, pv } = resolveProductPricing(item, isMember);
+  return { rawPrice, mrp, dpPrice, itemPrice: activePrice, pv };
 }
 
 export default function CartPage({
@@ -417,16 +404,16 @@ export default function CartPage({
                         <View style={styles.itemPriceQtyRow}>
                           <View style={styles.priceContainer}>
                             {isMember && rawPrice > itemPrice && (
-                              <Text style={styles.itemOriginalPrice}>
-                                ₹ {(rawPrice * item.qty).toLocaleString('en-IN', {
+                              <Text style={styles.itemOriginalPrice} numberOfLines={1}>
+                                {`₹\u00A0${(rawPrice * item.qty).toLocaleString('en-IN', {
                                   minimumFractionDigits: 2,
-                                })}
+                                })}`}
                               </Text>
                             )}
-                            <Text style={[styles.itemPrice, isMember && styles.itemPriceGreen]}>
-                              ₹ {(itemPrice * item.qty).toLocaleString('en-IN', {
+                            <Text style={[styles.itemPrice, isMember && styles.itemPriceGreen]} numberOfLines={1}>
+                              {`₹\u00A0${(itemPrice * item.qty).toLocaleString('en-IN', {
                                 minimumFractionDigits: 2,
-                              })}
+                              })}`}
                             </Text>
                             {isMember && (
                               <View style={styles.dpBadge}>
@@ -1122,7 +1109,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   stepperBtnAdd: {
-    backgroundColor: '#00B6F0',
+    backgroundColor: '#08267E',
   },
   stepperBtnDisabled: {
     backgroundColor: '#F1F5F9',

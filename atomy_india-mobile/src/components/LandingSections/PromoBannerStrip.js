@@ -5,18 +5,15 @@ import {
   Image,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-// Card width matches screen width minus horizontal padding (16 * 2 = 32)
-const CARD_WIDTH = SCREEN_WIDTH - 32;
-// 720 x 180 aspect ratio = 4:1
-const CARD_HEIGHT = Math.round(CARD_WIDTH * (180 / 720));
-
 export default function PromoBannerStrip({ image, text, onPress }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.max(240, screenWidth - 32);
+  const cardHeight = Math.min(200, Math.round(cardWidth * (180 / 720)));
   const isUserGuide = (text || '').toLowerCase().includes('guide');
   const isResource = (text || '').toLowerCase().includes('resource');
 
@@ -35,7 +32,10 @@ export default function PromoBannerStrip({ image, text, onPress }) {
   return (
     <View style={styles.container}>
       <TouchableOpacity
-        style={[styles.bannerBox, { backgroundColor: bgColor }]}
+        style={[
+          styles.bannerBox,
+          { width: cardWidth, height: cardHeight, backgroundColor: bgColor },
+        ]}
         activeOpacity={0.92}
         onPress={onPress}
       >
@@ -64,8 +64,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   bannerBox: {
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
+    width: '100%',
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',

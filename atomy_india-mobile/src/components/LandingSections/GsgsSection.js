@@ -56,45 +56,10 @@ export default function GsgsSection({
 
   return (
     <View style={styles.sectionContainer}>
-      {/* Section Header with Prominent Scroll Indication */}
+      {/* Centered Section Header */}
       <View style={styles.headerBlock}>
-        <View style={styles.headerTopRow}>
-          <View style={styles.titleCol}>
-            <Text style={styles.mainTitle}>GSGS Product</Text>
-            <Text style={styles.subTitle}>Global Sourcing, Global Sales Excellence</Text>
-          </View>
-
-          {/* Prominent Header Scroll Indicator: [ < ] 1/N [ > ] */}
-          {GSGS_PRODUCTS.length > 1 && (
-            <View style={styles.headerScrollIndicator}>
-              <TouchableOpacity
-                style={[styles.arrowCircleBtn, activeIndex === 0 && styles.arrowCircleDisabled]}
-                onPress={scrollPrev}
-                disabled={activeIndex === 0}
-                activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityLabel="Previous product"
-              >
-                <Ionicons name="chevron-back" size={15} color={activeIndex === 0 ? "#CBD5E1" : "#08267E"} />
-              </TouchableOpacity>
-
-              <Text style={styles.counterBadgeText}>
-                <Text style={styles.counterBadgeActive}>{activeIndex + 1}</Text>/{GSGS_PRODUCTS.length}
-              </Text>
-
-              <TouchableOpacity
-                style={[styles.arrowCircleBtn, activeIndex >= GSGS_PRODUCTS.length - 1 && styles.arrowCircleDisabled]}
-                onPress={scrollNext}
-                disabled={activeIndex >= GSGS_PRODUCTS.length - 1}
-                activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityLabel="Next product"
-              >
-                <Ionicons name="chevron-forward" size={15} color={activeIndex >= GSGS_PRODUCTS.length - 1 ? "#CBD5E1" : "#08267E"} />
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
+        <Text style={styles.mainTitle}>GSGS Product</Text>
+        <Text style={styles.subTitle}>Global Sourcing, Global Sales Excellence</Text>
       </View>
 
       {/* Horizontal Product Cards Slider with Floating Navigation Chevrons */}
@@ -167,23 +132,9 @@ export default function GsgsSection({
         )}
       </View>
 
-      {/* Side Scrolling Indications: Progress Track & Interactive Dots */}
+      {/* Interactive Pagination Dots */}
       {GSGS_PRODUCTS.length > 1 && (
         <View style={styles.indicationsContainer}>
-          {/* Animated Scroll Progress Track */}
-          <View style={styles.scrollTrack}>
-            <Animated.View
-              style={[
-                styles.scrollThumb,
-                {
-                  width: thumbWidth,
-                  transform: [{ translateX: thumbTranslateX }],
-                },
-              ]}
-            />
-          </View>
-
-          {/* Interactive Pagination Dots */}
           <View style={styles.dotsRow}>
             {GSGS_PRODUCTS.map((product, idx) => {
               const isActive = idx === activeIndex;
@@ -218,15 +169,7 @@ const styles = StyleSheet.create({
   headerBlock: {
     paddingHorizontal: 16,
     marginBottom: 14,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  titleCol: {
-    flex: 1,
+    alignItems: 'center',
   },
   mainTitle: {
     fontSize: 21,
@@ -234,12 +177,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0F172A',
     letterSpacing: -0.3,
+    textAlign: 'center',
   },
   subTitle: {
     fontSize: 13,
     color: '#64748B',
     marginTop: 4,
     fontWeight: '500',
+    textAlign: 'center',
   },
   headerScrollIndicator: {
     flexDirection: 'row',

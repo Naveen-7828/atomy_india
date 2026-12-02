@@ -10,6 +10,7 @@ import {
   Alert,
   Platform,
   Dimensions,
+  KeyboardAvoidingView,
   Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -618,6 +619,10 @@ export default function SignInPage({
         transparent={true}
         onRequestClose={() => setIsForgotModalOpen(false)}
       >
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
@@ -760,6 +765,7 @@ export default function SignInPage({
             )}
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

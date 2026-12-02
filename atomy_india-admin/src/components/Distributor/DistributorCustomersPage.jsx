@@ -318,7 +318,7 @@ export default function DistributorCustomersPage({
         </div>
 
         {/* 3. Comprehensive Customer Personal Details & Delivery Address Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '20px', marginBottom: '24px' }}>
           {/* Card A: Personal & Contact Coordinates */}
           <div className="admin-card" style={{ padding: '22px 24px', borderRadius: '12px', background: '#ffffff', border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid #f1f5f9' }}>
@@ -331,7 +331,7 @@ export default function DistributorCustomersPage({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div className="responsive-two-col-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '14px' }}>
               <div>
                 <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.4px', color: '#64748b', fontWeight: 700, display: 'block' }}>Full Name</span>
                 <strong style={{ fontSize: '13.5px', color: '#0f172a', display: 'block', marginTop: '2px' }}>{selectedCustomer.name}</strong>
@@ -386,7 +386,7 @@ export default function DistributorCustomersPage({
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', paddingTop: '10px', borderTop: '1px dashed #e2e8f0' }}>
+              <div className="responsive-two-col-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', paddingTop: '10px', borderTop: '1px dashed #e2e8f0' }}>
                 <div>
                   <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.4px', color: '#64748b', fontWeight: 700, display: 'block' }}>City / District</span>
                   <strong style={{ fontSize: '13px', color: '#0f172a', display: 'block', marginTop: '2px' }}>{custAddr.city}</strong>

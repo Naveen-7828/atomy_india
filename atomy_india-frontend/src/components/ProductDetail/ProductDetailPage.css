@@ -2442,6 +2442,7 @@
   width: 660px;
   max-width: 95vw;
   max-height: 92vh;
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
@@ -3571,4 +3572,15 @@
   margin-left: 4px;
   font-size: 13px;
   color: #08267e;
+}
+
+@media (max-width: 375px) {
+  .pdp-easy-purchase-btn,
+  .pdp-action-buttons-subrow .pdp-easy-purchase-btn,
+  .pdp-cart-btn,
+  .pdp-buy-now-btn {
+    font-size: 12.5px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
 }

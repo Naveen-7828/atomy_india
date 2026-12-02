@@ -1060,3 +1060,18 @@
     margin-left: auto !important;
   }
 }
+
+@media (max-width: 375px) {
+  .cate-mnBn .slideBx_txt {
+    left: 10px !important;
+    max-width: 72% !important;
+  }
+  .cate-mnBn .slideBx_txt_tit {
+    font-size: 15px !important;
+    line-height: 19px !important;
+  }
+  .cate-mnBn .slideBx_txt_sub {
+    font-size: 11px !important;
+    line-height: 14px !important;
+  }
+}

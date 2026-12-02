@@ -5,6 +5,7 @@ import { onCatalogUpdate } from '../../services/catalogSyncService';
 import { getProductStats, isProductFavorited } from '../../services/productStatsService';
 import ProductPriceDisplay from './ProductPriceDisplay';
 import ProductCornerRibbon, { getProductRibbonInfo } from './ProductCornerRibbon';
+import MobileSliderDots from './MobileSliderDots';
 import './ProductSection.css';
 
 export default function HairBodySection({
@@ -182,6 +183,7 @@ export default function HairBodySection({
             <ChevronRight size={22} />
           </button>
         </div>
+        <MobileSliderDots sliderRef={sliderRef} count={HAIR_BODY_PRODUCTS.length} itemStep={180} />
       </div>
     </section>
   );

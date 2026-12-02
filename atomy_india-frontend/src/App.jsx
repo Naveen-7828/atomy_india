@@ -1032,6 +1032,23 @@ export default function App() {
   useEffect(() => {
     if (currentUser?.email) {
       fetchFullMembershipStatusWithBackend(currentUser.email).then((data) => {
+        if (data && !data.isMember && !data.membership) {
+          setMembershipData(null);
+          try {
+            localStorage.removeItem('atomy_current_membership_data');
+            localStorage.removeItem('atomy_members_registry');
+          } catch { }
+          if (currentUser.isMember || currentUser.membership) {
+            const cleared = { ...currentUser, isMember: false, membership: null };
+            setCurrentUser(cleared);
+            try {
+              localStorage.setItem('atomy_current_user', JSON.stringify(cleared));
+            } catch { }
+            setMembershipVersion((v) => v + 1);
+          }
+          return;
+        }
+
         if (data && data.membership) {
           setMembershipData(data.membership);
           try {

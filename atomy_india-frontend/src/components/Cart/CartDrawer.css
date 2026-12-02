@@ -4,6 +4,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background-color: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(2px);
   z-index: 2000;
@@ -226,5 +227,12 @@
 
 .toast-dot {
   display: none !important;
+}
+
+@media (max-width: 480px) {
+  .cart-drawer-header,
+  .cart-drawer-footer {
+    padding: 14px 16px;
+  }
 }
 

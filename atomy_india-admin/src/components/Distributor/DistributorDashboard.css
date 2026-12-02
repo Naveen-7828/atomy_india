@@ -168,6 +168,13 @@
   padding: 0 24px;
   display: flex;
   gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dist-nav-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .dist-nav-tab {
@@ -182,6 +189,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.15s;
 }
 
@@ -301,6 +310,18 @@
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     margin-top: 2px !important;
+  }
+
+  .dist-nav-tabs {
+    padding: 0 12px !important;
+    gap: 16px !important;
+  }
+}
+
+@media (max-width: 359px) {
+  .dist-kpi-grid,
+  .dist-support-kpi-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 

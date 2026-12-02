@@ -450,7 +450,10 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingHorizontal: 10,
     height: 32,
-    width: 135,
+    flex: 1,
+    minWidth: 105,
+    maxWidth: 220,
+    flexShrink: 1,
   },
   expandedSearchInput: {
     flex: 1,

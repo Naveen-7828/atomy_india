@@ -10,7 +10,9 @@ import {
   Modal,
   Alert,
   ActivityIndicator,
-  Dimensions,
+  useWindowDimensions,
+  KeyboardAvoidingView,
+  Platform,
   Linking,
   BackHandler,
   PanResponder,
@@ -18,13 +20,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
+import { resolveProductPricing } from '../../services/pricingService';
 import OrderSuccessCelebration from '../Orders/OrderSuccessCelebration';
 import { createOrderApi, checkPincodeInventory, fetchHubDetails } from '../../services/api';
 import { applyCouponBackend, fetchCouponsFromBackend, DEFAULT_STORE_COUPONS } from '../../services/couponService';
 import storageService from '../../services/storageService';
 import { normalizeIndianMobile, isValidIndianMobile, formatIndianMobileDisplay } from '../../utils/phoneUtils';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // Original Authentic UPI App Logos
 const GPAY_LOGO = require('../../../assets/logos/gpay.png');
@@ -241,23 +242,8 @@ function getEstimatedDelivery(addressText = '') {
 }
 
 function getItemPricing(item, isMember) {
-  const official = item.id && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[item.id] : null;
-  const rawPrice = Number(item.price) || (official ? official.dpPrice : 1000);
-  let mrp = Number(item.originalPrice) || Number(item.mrp);
-  if (!mrp || mrp <= rawPrice) {
-    if (official && official.mrp && official.mrp > rawPrice) {
-      mrp = official.mrp;
-    } else {
-      mrp = Math.round(rawPrice * 1.18);
-    }
-  }
-  let dpPrice = Number(item.dpPrice || (official ? official.dpPrice : 0));
-  if (!dpPrice || dpPrice >= rawPrice) {
-    dpPrice = Math.round(rawPrice * 0.85);
-  }
-  const price = isMember ? dpPrice : rawPrice;
-  const pv = Number(item.pv || (official ? official.pv : 0)) || Math.round(rawPrice * 4.5);
-  return { rawPrice, mrp, dpPrice, price, pv };
+  const { rawPrice, mrp, dpPrice, activePrice, pv } = resolveProductPricing(item, isMember);
+  return { rawPrice, mrp, dpPrice, price: activePrice, pv };
 }
 
 export default function PaymentSummaryPage({
@@ -274,6 +260,8 @@ export default function PaymentSummaryPage({
   onOrderSuccess,
   onProductClick,
 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const bankTileWidth = Math.max(84, (screenWidth - 64) / 3);
   // Step state: 'sheet' -> 'payment' -> 'completed'
   const [step, setStep] = useState('sheet');
 
@@ -1289,7 +1277,16 @@ export default function PaymentSummaryPage({
         pickupStatus: isStorePickup ? 'PENDING_PACKING' : null,
         hubName: isStorePickup ? effectiveHubName : null,
         hubAddress: isStorePickup ? effectiveHubAddr : null,
-        items: checkoutItems,
+        items: checkoutItems.map((it) => {
+          const pricing = getItemPricing(it, isMember);
+          return {
+            ...it,
+            price: pricing.price,
+            dpPrice: pricing.dpPrice,
+            originalPrice: pricing.mrp,
+            pv: pricing.pv,
+          };
+        }),
       };
 
       // Also dispatch to Spring Boot backend database for admin & live tracking sync
@@ -1315,14 +1312,17 @@ export default function PaymentSummaryPage({
         hubAddress: isStorePickup ? effectiveHubAddr : null,
         estimatedDeliveryDate: isStorePickup ? 'Available at Hub Counter' : estimatedDelivery.range,
         estimatedDelivery: isStorePickup ? 'Ready for Pickup within 24h' : estimatedDelivery.timeFrame,
-        items: checkoutItems.map((it) => ({
-          productId: it.id || it.productId,
-          productName: it.name || it.productName,
-          productImage: it.image || it.img || '',
-          price: Number(it.price) || 0,
-          quantity: it.qty || 1,
-          pv: Number(it.pv) || 0,
-        })),
+        items: checkoutItems.map((it) => {
+          const pricing = getItemPricing(it, isMember);
+          return {
+            productId: it.id || it.productId,
+            productName: it.name || it.productName,
+            productImage: it.image || it.img || '',
+            price: pricing.price,
+            quantity: it.qty || 1,
+            pv: pricing.pv,
+          };
+        }),
       };
       createOrderApi(backendPayload).catch((e) => console.warn('Order dispatch to server:', e.message));
 
@@ -1931,7 +1931,7 @@ export default function PaymentSummaryPage({
                     return (
                       <TouchableOpacity
                         key={b}
-                        style={[styles.bankTile, isBankActive && styles.bankTileActive]}
+                        style={[styles.bankTile, { width: bankTileWidth }, isBankActive && styles.bankTileActive]}
                         onPress={() => setSelectedBank(b)}
                       >
                         <Text style={[styles.bankTileCode, isBankActive && styles.bankTileCodeActive]}>{b}</Text>
@@ -2299,7 +2299,7 @@ export default function PaymentSummaryPage({
                 activeOpacity={0.8}
               >
                 <Ionicons name="add-circle-outline" size={18} color="#08267E" />
-                <Text style={styles.addMoreItemsCardBtnText}>+ Add More Products to Order</Text>
+                <Text style={styles.addMoreItemsCardBtnText}>Add More Products to Order</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -2959,7 +2959,7 @@ export default function PaymentSummaryPage({
             accessibilityLabel="Add More Items"
           >
             <Ionicons name="add" size={17} color="#08267E" />
-            <Text style={styles.stickyAddMoreBtnText}>+ Add More</Text>
+            <Text style={styles.stickyAddMoreBtnText}>Add More</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -2982,6 +2982,10 @@ export default function PaymentSummaryPage({
 
       {/* ADDRESS EDIT / ADD MODAL */}
       <Modal visible={isAddressModalOpen} animationType="slide" transparent>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
@@ -3211,6 +3215,7 @@ export default function PaymentSummaryPage({
             </ScrollView>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -4262,7 +4267,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   bankTile: {
-    width: (SCREEN_WIDTH - 64) / 3,
+    width: '31%',
     paddingVertical: 14,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
