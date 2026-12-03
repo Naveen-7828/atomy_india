@@ -1455,11 +1455,11 @@ export default function PaymentSummaryPage({
                     {item.name}
                   </Text>
                   <Text style={styles.confirmedItemMeta}>
-                    Qty: {item.qty} • ₹ {formatInr(isMember && item.dpPrice ? item.dpPrice : item.price)} each
+                    Qty: {item.qty} • ₹ {formatInr(item.price)} each
                   </Text>
                 </View>
                 <Text style={styles.confirmedItemSubtotal}>
-                  ₹ {formatInr((isMember && item.dpPrice ? item.dpPrice : item.price) * (item.qty || 1))}
+                  ₹ {formatInr(item.price * (item.qty || 1))}
                 </Text>
               </View>
             ))}
@@ -3871,13 +3871,22 @@ const styles = StyleSheet.create({
   consentRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 14,
+    justifyContent: 'flex-start',
+    gap: 10,
+    marginTop: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   consentText: {
-    fontSize: 11.5,
-    color: '#475569',
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#334155',
     flex: 1,
+    lineHeight: 17,
   },
   proceedToPaymentBtn: {
     backgroundColor: '#08267E',
@@ -3907,15 +3916,23 @@ const styles = StyleSheet.create({
   trustBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 14,
+    justifyContent: 'flex-start',
+    gap: 10,
+    marginTop: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   trustBannerText: {
-    fontSize: 11,
+    flex: 1,
+    fontSize: 11.5,
     fontWeight: '600',
-    color: '#64748B',
-    textAlign: 'center',
+    color: '#475569',
+    textAlign: 'left',
+    lineHeight: 16,
   },
 
   // PAYMENT GATEWAY STYLES

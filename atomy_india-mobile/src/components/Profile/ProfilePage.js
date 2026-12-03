@@ -196,7 +196,7 @@ export default function ProfilePage({
       if (onUpdateUser) {
         onUpdateUser({ ...currentUser, ...liveData });
       }
-    }).catch(() => {});
+    }).catch(() => { });
     return () => { isMounted = false; };
   }, [currentUser?.email]);
 
@@ -274,7 +274,7 @@ export default function ProfilePage({
         setNotifications(merged);
         saveStoredNotifications(email, merged);
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }, [currentUser?.email]);
 
   // Live 15-second background interval for real-time timestamp updates and background polling
@@ -305,7 +305,7 @@ export default function ProfilePage({
               }))
             );
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }, 15000);
     return () => clearInterval(timer);
@@ -363,13 +363,13 @@ export default function ProfilePage({
       const updated = orders.map((o) =>
         o.id === order.id
           ? {
-              ...o,
-              status: 'Cancelled',
-              paymentStatus: isInTransit ? 'NON_REFUNDABLE' : 'REFUNDED',
-              trackStatus: isInTransit
-                ? 'Order cancelled while in transit. Non-refundable (₹0 refund). Package return to warehouse initiated.'
-                : 'Order cancelled by customer. Full refund initiated.',
-            }
+            ...o,
+            status: 'Cancelled',
+            paymentStatus: isInTransit ? 'NON_REFUNDABLE' : 'REFUNDED',
+            trackStatus: isInTransit
+              ? 'Order cancelled while in transit. Non-refundable (₹0 refund). Package return to warehouse initiated.'
+              : 'Order cancelled by customer. Full refund initiated.',
+          }
           : o
       );
       setOrders(updated);
@@ -433,7 +433,7 @@ export default function ProfilePage({
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     if (Array.isArray(currentUser?.addresses) && currentUser.addresses.length > 0) {
       return currentUser.addresses;
@@ -487,7 +487,7 @@ export default function ProfilePage({
           window.localStorage.setItem(`atomy_mobile_selected_address_${profileUserEmail}`, JSON.stringify(selectedFormat));
         }
       }
-    } catch (e) {}
+    } catch (e) { }
   }, [addresses, profileUserEmail]);
 
   const [isAddingAddress, setIsAddingAddress] = useState(false);
@@ -662,7 +662,7 @@ export default function ProfilePage({
           if (Array.isArray(parsed) && parsed.length > 0) return false;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     return true;
   }, [placedOrders]);
 
@@ -713,6 +713,15 @@ export default function ProfilePage({
       return;
     }
 
+    const cleanedPhone = (editForm.phone || '').replace(/\D/g, '');
+    if (cleanedPhone && !/^[6-9]\d{9}$/.test(cleanedPhone)) {
+      Alert.alert(
+        'Invalid Phone Number',
+        'Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.'
+      );
+      return;
+    }
+
     if (editForm.dob && editForm.dob.trim()) {
       const sanitized = cleanMobileDob(editForm.dob);
       const parts = sanitized.split('-');
@@ -730,7 +739,7 @@ export default function ProfilePage({
       name: editForm.name.trim(),
       fullName: editForm.name.trim(),
       email: (editForm.email || currentUser?.email || '').trim(),
-      phone: (editForm.phone || '').trim(),
+      phone: cleanedPhone,
       gender: editForm.gender || '',
       dob: cleanMobileDob(editForm.dob),
       address: editForm.address || currentUser?.address || '',
@@ -951,10 +960,14 @@ export default function ProfilePage({
               <TextInput
                 style={styles.textInput}
                 value={editForm.phone}
-                onChangeText={(val) => setEditForm({ ...editForm, phone: val })}
-                placeholder="e.g. +91 98765 00000"
+                onChangeText={(val) => {
+                  const digits = val.replace(/\D/g, '').replace(/^[0-5]+/, '').slice(0, 10);
+                  setEditForm({ ...editForm, phone: digits });
+                }}
+                placeholder="10-digit mobile (starts with 6-9)"
                 placeholderTextColor="#94A3B8"
                 keyboardType="phone-pad"
+                maxLength={10}
               />
             </View>
 
@@ -1504,7 +1517,7 @@ export default function ProfilePage({
                         title: `Invoice #${selectedInvoiceOrder?.id}`,
                         message: `Atomy India Tax Invoice for Order #${selectedInvoiceOrder?.id}\nTotal: ${selectedInvoiceOrder?.total}\nDate: ${selectedInvoiceOrder?.date}\nCustomer: ${userData.name}\nGSTIN: 06AAACA0000A1Z5\nThank you for shopping with Atomy India!`,
                       });
-                    } catch (e) {}
+                    } catch (e) { }
                   }}
                   activeOpacity={0.8}
                 >
@@ -1795,8 +1808,11 @@ export default function ProfilePage({
                   <TextInput
                     style={styles.textInput}
                     value={newAddr.phone}
-                    onChangeText={(val) => setNewAddr({ ...newAddr, phone: val.replace(/\D/g, '').slice(0, 10) })}
-                    placeholder="10-digit phone"
+                    onChangeText={(val) => {
+                      const digits = val.replace(/\D/g, '').replace(/^[0-5]+/, '').slice(0, 10);
+                      setNewAddr({ ...newAddr, phone: digits });
+                    }}
+                    placeholder="10-digit mobile (6-9)"
                     placeholderTextColor="#94A3B8"
                     keyboardType="phone-pad"
                     maxLength={10}
@@ -3089,10 +3105,10 @@ export default function ProfilePage({
             isExpired
               ? styles.membershipBannerExpired
               : isExpiringSoon
-              ? styles.membershipBannerWarning
-              : isMember
-              ? styles.membershipBannerActive
-              : styles.membershipBannerInactive,
+                ? styles.membershipBannerWarning
+                : isMember
+                  ? styles.membershipBannerActive
+                  : styles.membershipBannerInactive,
           ]}
           onPress={onNavigateMembership}
           activeOpacity={0.88}
@@ -3103,20 +3119,20 @@ export default function ProfilePage({
                 isExpired
                   ? 'alert-circle'
                   : isExpiringSoon
-                  ? 'time'
-                  : isMember
-                  ? 'shield-checkmark'
-                  : 'ribbon-outline'
+                    ? 'time'
+                    : isMember
+                      ? 'shield-checkmark'
+                      : 'ribbon-outline'
               }
               size={22}
               color={
                 isExpired
                   ? '#DC2626'
                   : isExpiringSoon
-                  ? '#D97706'
-                  : isMember
-                  ? '#10B981'
-                  : '#D97706'
+                    ? '#D97706'
+                    : isMember
+                      ? '#10B981'
+                      : '#D97706'
               }
             />
             <View style={{ flex: 1 }}>
@@ -3127,20 +3143,20 @@ export default function ProfilePage({
                     color: isExpired
                       ? '#DC2626'
                       : isExpiringSoon
-                      ? '#B45309'
-                      : isMember
-                      ? '#15803D'
-                      : '#92400E',
+                        ? '#B45309'
+                        : isMember
+                          ? '#15803D'
+                          : '#92400E',
                   },
                 ]}
               >
                 {isExpired
                   ? `Membership Plan Expired (${expiry?.expiryDateStr || ''})`
                   : isExpiringSoon
-                  ? `Plan Expires in ${expiry?.remainingDays || 2} Day${expiry?.remainingDays === 1 ? '' : 's'} (${expiry?.expiryDateStr || ''})`
-                  : isMember
-                  ? 'Active Distributor Member'
-                  : 'Standard Customer'}
+                    ? `Plan Expires in ${expiry?.remainingDays || 2} Day${expiry?.remainingDays === 1 ? '' : 's'} (${expiry?.expiryDateStr || ''})`
+                    : isMember
+                      ? 'Active Distributor Member'
+                      : 'Standard Customer'}
               </Text>
               <Text
                 style={[
@@ -3152,10 +3168,10 @@ export default function ProfilePage({
                 {isExpired
                   ? 'Reactivate now to restore wholesale DP pricing • Tap to renew'
                   : isExpiringSoon
-                  ? 'Wholesale DP active • Tap to renew plan and prevent interruption'
-                  : isMember
-                  ? 'Wholesale Distributor Pricing (DP) is active'
-                  : 'Join Membership to get Distributor Price (DP) & PV'}
+                    ? 'Wholesale DP active • Tap to renew plan and prevent interruption'
+                    : isMember
+                      ? 'Wholesale Distributor Pricing (DP) is active'
+                      : 'Join Membership to get Distributor Price (DP) & PV'}
               </Text>
             </View>
           </View>
@@ -3166,10 +3182,10 @@ export default function ProfilePage({
               isExpired
                 ? '#DC2626'
                 : isExpiringSoon
-                ? '#B45309'
-                : isMember
-                ? '#15803D'
-                : '#92400E'
+                  ? '#B45309'
+                  : isMember
+                    ? '#15803D'
+                    : '#92400E'
             }
           />
         </TouchableOpacity>
@@ -3177,8 +3193,12 @@ export default function ProfilePage({
         {/* 4. Counters Summary Row */}
         <View style={styles.countersCard}>
           <View style={styles.counterBox}>
-            <Text style={styles.counterVal}>{accumulatedPV.toLocaleString('en-IN')}</Text>
-            <Text style={styles.counterLabel}>Accumulated PV</Text>
+            <Text style={styles.counterVal} numberOfLines={1} adjustsFontSizeToFit>
+              {accumulatedPV.toLocaleString('en-IN')}
+            </Text>
+            <Text style={styles.counterLabel} numberOfLines={1}>
+              Accumulated PV
+            </Text>
           </View>
 
           <View style={styles.counterDivider} />
@@ -3188,8 +3208,12 @@ export default function ProfilePage({
             onPress={onNavigateFavorites}
             activeOpacity={0.7}
           >
-            <Text style={styles.counterVal}>{favoritesCount}</Text>
-            <Text style={styles.counterLabel}>Saved Favorites ›</Text>
+            <Text style={styles.counterVal} numberOfLines={1}>
+              {favoritesCount}
+            </Text>
+            <Text style={styles.counterLabel} numberOfLines={1}>
+              Saved ›
+            </Text>
           </TouchableOpacity>
 
           <View style={styles.counterDivider} />
@@ -3207,8 +3231,12 @@ export default function ProfilePage({
             }}
             activeOpacity={0.7}
           >
-            <Text style={styles.counterVal}>{orders.length}</Text>
-            <Text style={styles.counterLabel}>Total Orders ›</Text>
+            <Text style={styles.counterVal} numberOfLines={1}>
+              {orders.length}
+            </Text>
+            <Text style={styles.counterLabel} numberOfLines={1}>
+              Orders ›
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -3425,6 +3453,7 @@ const styles = StyleSheet.create({
   },
   userMetaCol: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   userNameText: {
@@ -3456,8 +3485,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 12,
-    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
     borderWidth: 1,
     marginBottom: 12,
   },
@@ -3497,12 +3527,13 @@ const styles = StyleSheet.create({
   countersCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     paddingVertical: 14,
+    paddingHorizontal: 6,
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
@@ -3511,23 +3542,30 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   counterBox: {
-    alignItems: 'center',
     flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
   },
   counterVal: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '900',
     color: '#0F172A',
+    textAlign: 'center',
   },
   counterLabel: {
     fontSize: 11,
+    fontWeight: '600',
     color: '#64748B',
-    marginTop: 2,
+    marginTop: 3,
+    textAlign: 'center',
   },
   counterDivider: {
     width: 1,
-    height: 24,
+    height: 28,
     backgroundColor: '#E2E8F0',
+    alignSelf: 'center',
   },
 
   // Menu Sections & Group Cards (Clean 3-Section Layout)
@@ -3583,6 +3621,8 @@ const styles = StyleSheet.create({
   },
   menuItemTextCol: {
     flex: 1,
+    minWidth: 0,
+    paddingRight: 8,
   },
   menuItemTitle: {
     fontSize: 14,

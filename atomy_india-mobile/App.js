@@ -607,7 +607,7 @@ export default function App() {
             if (raw.includes('TRANSIT') || raw.includes('SHIPPED') || raw.includes('DISPATCH')) return 'In Transit';
             if (raw.includes('PREPAR') || raw.includes('PACK') || raw.includes('PROCESS')) return 'Preparing Shipment';
             if (raw.includes('CANCEL')) return 'Cancelled';
-            return 'Payment Completed';
+            return 'Order Placed';
           };
 
           const getStableAwb = (orderId, existingTracking) => {

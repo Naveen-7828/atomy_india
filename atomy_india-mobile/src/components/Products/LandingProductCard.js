@@ -259,6 +259,7 @@ function LandingProductCard({
           </View>
         ) : null}
 
+        <View style={styles.cardBottomFooter}>
         {/* Non-Member Unlock Hint Banner matching authentic website */}
         {!isMember ? (
           <TouchableOpacity
@@ -318,6 +319,7 @@ function LandingProductCard({
             </View>
           );
         })()}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -418,9 +420,13 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   infoWrapper: {
+    flex: 1,
     paddingHorizontal: 10,
     paddingTop: 8,
     paddingBottom: 10,
+  },
+  cardBottomFooter: {
+    marginTop: 'auto',
   },
   productName: {
     fontSize: 13,

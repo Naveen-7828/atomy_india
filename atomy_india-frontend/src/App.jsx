@@ -735,7 +735,7 @@ export default function App() {
         const backendHistory = await res.json();
         if (Array.isArray(backendHistory)) {
           const statusMap = {
-            'PLACED': 'Payment Completed',
+            'PLACED': 'Order Placed',
             'PROCESSING': 'Preparing Shipment',
             'SHIPPED': 'In Transit',
             'OUT_FOR_DELIVERY': 'Out for Delivery',
@@ -766,7 +766,7 @@ export default function App() {
             })
             .map(bo => {
               const isCodOrder = bo.paymentMethod === 'CASH_ON_DELIVERY' || (bo.paymentMethod || '').toLowerCase().includes('cash') || (bo.paymentMethod || '').toLowerCase().includes('cod');
-              const placedStatus = isCodOrder ? 'Cash on Delivery' : 'Payment Completed';
+              const placedStatus = isCodOrder ? 'Cash on Delivery' : 'Order Placed';
               const orderStatusMap = {
                 'PLACED': placedStatus,
                 'PROCESSING': 'Preparing Shipment',
@@ -897,7 +897,7 @@ export default function App() {
         const data = event.data;
         if (data && data.type === 'ORDER_STATUS_UPDATED' && data.orderId) {
           const statusMap = {
-            'PLACED': 'Payment Completed',
+            'PLACED': 'Order Placed',
             'PROCESSING': 'Preparing Shipment',
             'SHIPPED': 'In Transit',
             'OUT_FOR_DELIVERY': 'Out for Delivery',
@@ -952,7 +952,7 @@ export default function App() {
         if (Array.isArray(backendOrders) && backendOrders.length > 0) {
           const boMap = new Map(backendOrders.map(b => [b.orderId, b]));
           const statusMap = {
-            'PLACED': 'Payment Completed',
+            'PLACED': 'Order Placed',
             'PROCESSING': 'Preparing Shipment',
             'SHIPPED': 'In Transit',
             'OUT_FOR_DELIVERY': 'Out for Delivery',

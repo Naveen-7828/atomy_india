@@ -348,9 +348,9 @@ export default function QuickOrderPage({
         <View style={styles.memberBadgeRow}>
           <View style={styles.memberGreetingBadge}>
             <Ionicons name="shield-checkmark" size={13} color="#08267E" />
-            <Text style={styles.memberGreetingText}>
+            <Text style={styles.memberGreetingText} numberOfLines={1} ellipsizeMode="tail">
               {currentUser?.memberId
-                ? `★ DP Member: ${currentUser?.name || 'Member'} (ID: ${currentUser.memberId})`
+                ? `★ DP Member: ${currentUser?.name || 'Member'} (${currentUser.memberId})`
                 : `★ Customer: ${currentUser?.name || 'Guest User'}`}
             </Text>
           </View>
@@ -806,8 +806,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
   },
   memberGreetingBadge: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -817,16 +820,18 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   memberGreetingText: {
+    flex: 1,
     color: '#08267E',
     fontSize: 11,
     fontWeight: '700',
   },
   freeShippingPill: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
   },

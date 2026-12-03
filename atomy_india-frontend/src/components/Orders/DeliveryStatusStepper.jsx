@@ -114,7 +114,8 @@ export default function DeliveryStatusStepper({ order }) {
   const isCancelled = Boolean(
     order && (
       String(order.status || '').toUpperCase().includes('CANCEL') ||
-      String(order.orderStatus || '').toUpperCase().includes('CANCEL')
+      String(order.orderStatus || '').toUpperCase().includes('CANCEL') ||
+      String(order.tracking?.currentStatus || '').toUpperCase().includes('CANCEL')
     )
   );
 
@@ -178,7 +179,22 @@ export default function DeliveryStatusStepper({ order }) {
         </div>
 
         <div className="status-header-right">
-          {isPickup ? (
+          {isCancelled ? (
+            <>
+              {isPickup ? (
+                <span className="tracking-awb-badge" style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}>
+                  Collection Counter: <strong>{order?.hubName || 'Atomy Regional Logistics Hub'}</strong>
+                </span>
+              ) : (
+                <span className="tracking-awb-badge">
+                  Tracking ID: <strong>{order?.trackingNumber || (order?.orderId ? `BD-${order.orderId}` : 'BD-942817260IN')}</strong>
+                </span>
+              )}
+              <span className="verified-transit-badge cancelled-badge-pill">
+                Cancelled & 100% Refunded
+              </span>
+            </>
+          ) : isPickup ? (
             <>
               <span className="tracking-awb-badge" style={{ background: '#f0fdf4', borderColor: '#86efac', color: '#166534' }}>
                 Collection Counter: <strong>{order?.hubName || 'Atomy Regional Logistics Hub'}</strong>

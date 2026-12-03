@@ -1016,11 +1016,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 2,
+    gap: 10,
+    marginTop: 4,
   },
   priceContainer: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 5,
   },
   itemPrice: {
@@ -1093,6 +1097,7 @@ const styles = StyleSheet.create({
     color: '#059669',
   },
   qtyStepper: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
@@ -1244,7 +1249,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 2,
     left: 2,
-    backgroundColor: '#DC2626',
+    backgroundColor: '#15803D',
     paddingHorizontal: 4,
     paddingVertical: 1.5,
     borderRadius: 2,

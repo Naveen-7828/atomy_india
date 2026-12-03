@@ -523,9 +523,9 @@ export default function OrderHistoryPage({
         const oId = o.orderId || `AT-${Date.now().toString().slice(-8)}`;
         const override = localOrderOverrides[oId] || {};
         const isCod = (o.paymentMethod || '').toLowerCase().includes('cash') || (o.paymentMethod || '').toLowerCase().includes('cod');
-        const defaultStatus = isCod ? 'Cash on Delivery' : 'Payment Completed';
+        const defaultStatus = isCod ? 'Cash on Delivery' : 'Order Placed';
         let status = override.status || o.status || defaultStatus;
-        if (isCod && status === 'Payment Completed' && (!o.paymentStatus || o.paymentStatus === 'PENDING')) {
+        if (isCod && (status === 'Payment Completed' || status === 'Order Placed') && (!o.paymentStatus || o.paymentStatus === 'PENDING')) {
           status = 'Cash on Delivery';
         }
         const paymentStatus = override.paymentStatus || o.paymentStatus || (status === 'Cancelled' ? 'REFUNDED' : isCod ? 'PENDING' : 'PAID');
@@ -605,7 +605,7 @@ export default function OrderHistoryPage({
           hubName: o.hubName || o.assignedDistributorName || 'Atomy Regional Logistics Hub',
           hubAddress: o.hubAddress || (isStorePickupOrder ? dest.fullAddress : null),
           statusStep: status === 'Delivered' ? 5 : status === 'In Transit' ? 3 : status === 'Preparing Shipment' ? 2 : status === 'Cancelled' ? 0 : 1,
-          courier: isStorePickupOrder ? 'Direct Hub Pickup' : (o.courier || (status === 'Payment Completed' || status === 'Cash on Delivery' ? 'Awaiting Allocation' : 'Blue Dart Express')),
+          courier: isStorePickupOrder ? 'Direct Hub Pickup' : (o.courier || (status === 'Order Placed' || status === 'Payment Completed' || status === 'Cash on Delivery' ? 'Awaiting Allocation' : 'Blue Dart Express')),
           trackingNumber: o.trackingNumber || (isStorePickupOrder ? `PICKUP-${oId}` : ''),
           paymentMethod: o.paymentMethod || 'Online Payment',
           replacementRequested: override.replacementRequested || o.replacementRequested || false,
@@ -650,7 +650,7 @@ export default function OrderHistoryPage({
   const counters = useMemo(() => {
     return {
       all: allOrders.length,
-      paid: allOrders.filter(o => o.status === 'Payment Completed' || o.status === 'Cash on Delivery' || o.status === 'PLACED').length,
+      paid: allOrders.filter(o => o.status === 'Order Placed' || o.status === 'Payment Completed' || o.status === 'Cash on Delivery' || o.status === 'PLACED').length,
       preparing: allOrders.filter(o => o.status === 'Preparing Shipment').length,
       inTransit: allOrders.filter(o => o.status === 'In Transit').length,
       delivered: allOrders.filter(o => o.status === 'Delivered').length,
@@ -677,7 +677,7 @@ export default function OrderHistoryPage({
       // Status filter
       if (statusFilter !== 'all') {
         if (statusFilter === 'Payment Completed') {
-          if (order.status !== 'Payment Completed' && order.status !== 'Cash on Delivery' && order.status !== 'PLACED') return false;
+          if (order.status !== 'Order Placed' && order.status !== 'Payment Completed' && order.status !== 'Cash on Delivery' && order.status !== 'PLACED') return false;
         } else if (order.status !== statusFilter) {
           return false;
         }

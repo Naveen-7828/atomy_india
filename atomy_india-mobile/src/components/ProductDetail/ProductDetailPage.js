@@ -1263,7 +1263,7 @@ export default function ProductDetailPage({
       {/* 10. Official Sticky Bottom Purchase Bar */}
       <View style={styles.stickyBottomBar}>
         <View style={styles.bottomPriceCol}>
-          <View style={styles.bottomQtyStepper}>
+          <View style={[styles.bottomQtyStepper, qty > 1 && styles.bottomQtyStepperActive]}>
             <TouchableOpacity
               style={styles.bottomStepperBtn}
               onPress={() => setQty((prev) => Math.max(1, prev - 1))}
@@ -1278,7 +1278,7 @@ export default function ProductDetailPage({
               />
             </TouchableOpacity>
 
-            <Text style={styles.bottomQtyText}>
+            <Text style={[styles.bottomQtyText, qty > 1 && styles.bottomQtyTextActive]}>
               {qty} {qty === 1 ? 'Unit' : 'Units'}
             </Text>
 
@@ -2586,6 +2586,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     overflow: 'hidden',
   },
+  bottomQtyStepperActive: {
+    borderColor: COLORS.primary,
+  },
   bottomStepperBtn: {
     paddingHorizontal: 7,
     paddingVertical: 3,
@@ -2602,6 +2605,12 @@ const styles = StyleSheet.create({
     borderLeftWidth: 1,
     borderRightWidth: 1,
     borderColor: '#E2E8F0',
+  },
+  bottomQtyTextActive: {
+    backgroundColor: COLORS.primary,
+    color: '#FFFFFF',
+    borderLeftColor: COLORS.primary,
+    borderRightColor: COLORS.primary,
   },
   bottomPriceVal: {
     fontSize: 17,

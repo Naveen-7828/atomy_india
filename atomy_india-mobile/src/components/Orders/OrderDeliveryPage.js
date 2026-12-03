@@ -286,8 +286,10 @@ function computeTargetStage(order) {
 // Vertical & Horizontal animated delivery status stepper matching website
 function VerticalDeliveryStepper({ order, defaultMode = 'vertical' }) {
   const isCancelled = useMemo(() => {
-    const raw = String(order?.status || order?.orderStatus || '').toLowerCase();
-    return raw.includes('cancel');
+    const s1 = String(order?.status || '').toLowerCase();
+    const s2 = String(order?.orderStatus || '').toLowerCase();
+    const s3 = String(order?.tracking?.currentStatus || '').toLowerCase();
+    return s1.includes('cancel') || s2.includes('cancel') || s3.includes('cancel');
   }, [order]);
 
   const isPickup = useMemo(() => isStorePickupOrder(order), [order]);
@@ -457,8 +459,9 @@ function VerticalDeliveryStepper({ order, defaultMode = 'vertical' }) {
           contentContainerStyle={styles.horizontalStepperContent}
         >
           {stages.map((st, idx) => {
-            const isFinalStage = isPickup ? st.num === 4 : st.num === 5;
-            const isDelivered = isPickup ? currentStep >= 4 : currentStep >= 5;
+            const isCancelledTerminal = Boolean(isCancelled && st.num === 3);
+            const isFinalStage = isCancelled ? st.num === 3 : (isPickup ? st.num === 4 : st.num === 5);
+            const isDelivered = !isCancelled && (isPickup ? currentStep >= 4 : currentStep >= 5);
             const isCompleted = currentStep > st.num || (st.num === 1 && currentStep >= 1) || (isFinalStage && isDelivered);
             const isCurrent = currentStep === st.num && !(isFinalStage && isDelivered);
             const isLast = idx === stages.length - 1;
@@ -471,25 +474,39 @@ function VerticalDeliveryStepper({ order, defaultMode = 'vertical' }) {
                       styles.hStageCircle,
                       isCompleted && styles.hStageCircleCompleted,
                       isCurrent && styles.hStageCircleCurrent,
+                      isCancelledTerminal && (isCurrent || isCompleted) && { backgroundColor: '#DC2626', borderColor: '#B91C1C' },
                     ]}
                   >
-                    {isCompleted ? (
+                    {isCancelledTerminal && (isCurrent || isCompleted) ? (
+                      <Ionicons name="close" size={17} color="#FFFFFF" />
+                    ) : isCompleted ? (
                       <Ionicons name="checkmark-sharp" size={17} color="#FFFFFF" />
                     ) : (
                       <Text style={[styles.hStageNumber, isCurrent && styles.hStageNumberCurrent]}>
                         {st.num}
                       </Text>
                     )}
-                    {isCurrent && <View style={styles.hGlowRing} />}
+                    {isCurrent && <View style={[styles.hGlowRing, isCancelledTerminal && { borderColor: '#EF4444' }]} />}
                   </View>
-                  <Text style={[styles.hStageTitle, isCurrent && styles.hStageTitleCurrent]}>
+                  <Text
+                    style={[
+                      styles.hStageTitle,
+                      isCurrent && styles.hStageTitleCurrent,
+                      isCancelledTerminal && { color: '#DC2626', fontWeight: '800' },
+                    ]}
+                  >
                     {st.label}
                   </Text>
                   <Text style={styles.hStageSub}>{st.sub}</Text>
                   {isCurrent && (
-                    <View style={styles.hLiveBadge}>
-                      <Text style={styles.hLiveBadgeText}>
-                        {isFinalStage ? 'DELIVERED 🎉' : 'IN PROGRESS'}
+                    <View
+                      style={[
+                        styles.hLiveBadge,
+                        isCancelledTerminal && { backgroundColor: '#FEE2E2', borderColor: '#FCA5A5', borderWidth: 1 },
+                      ]}
+                    >
+                      <Text style={[styles.hLiveBadgeText, isCancelledTerminal && { color: '#DC2626' }]}>
+                        {isCancelledTerminal ? 'CANCELLED & REFUNDED' : isFinalStage ? 'DELIVERED 🎉' : 'IN PROGRESS'}
                       </Text>
                     </View>
                   )}
@@ -545,8 +562,9 @@ function VerticalDeliveryStepper({ order, defaultMode = 'vertical' }) {
         /* Vertical Sequence with Vector SVG Models along each connector */
         <View style={styles.verticalStagesList}>
           {stages.map((st, idx) => {
-            const isFinalStage = st.num === (isPickup ? 4 : 5);
-            const isDeliveredStage = isPickup ? currentStep >= 4 : currentStep >= 5;
+            const isCancelledTerminal = Boolean(isCancelled && st.num === 3);
+            const isFinalStage = isCancelled ? st.num === 3 : st.num === (isPickup ? 4 : 5);
+            const isDeliveredStage = !isCancelled && (isPickup ? currentStep >= 4 : currentStep >= 5);
             const isDone = currentStep > st.num || (isFinalStage && isDeliveredStage);
             const isCurrent = currentStep === st.num && !(isFinalStage && isDeliveredStage);
             const isFuture = currentStep < st.num;
@@ -563,9 +581,12 @@ function VerticalDeliveryStepper({ order, defaultMode = 'vertical' }) {
                       isDone && styles.stageCircleDone,
                       isCurrent && styles.stageCircleCurrent,
                       isFuture && styles.stageCircleFuture,
+                      isCancelledTerminal && (isCurrent || isDone) && { backgroundColor: '#DC2626', borderColor: '#B91C1C' },
                     ]}
                   >
-                    {isDone ? (
+                    {isCancelledTerminal && (isCurrent || isDone) ? (
+                      <Ionicons name="close" size={15} color="#FFFFFF" />
+                    ) : isDone ? (
                       <Ionicons name="checkmark-sharp" size={15} color="#FFFFFF" />
                     ) : (
                       <Text
@@ -578,7 +599,7 @@ function VerticalDeliveryStepper({ order, defaultMode = 'vertical' }) {
                         {st.num}
                       </Text>
                     )}
-                    {isCurrent && <View style={styles.stageGlowPulse} />}
+                    {isCurrent && <View style={[styles.stageGlowPulse, isCancelledTerminal && { borderColor: '#EF4444' }]} />}
                   </View>
 
                   {/* Stage Info */}
@@ -590,16 +611,26 @@ function VerticalDeliveryStepper({ order, defaultMode = 'vertical' }) {
                           isCurrent && styles.stageTitleTextCurrent,
                           isDone && styles.stageTitleTextDone,
                           isFuture && styles.stageTitleTextFuture,
+                          isCancelledTerminal && { color: '#DC2626', fontWeight: '800' },
                         ]}
                       >
                         {st.label}
                       </Text>
 
                       {isCurrent && (
-                        <View style={styles.activeStageTag}>
-                          <View style={styles.tinyPulseDot} />
-                          <Text style={styles.activeStageTagText}>
-                            {st.num === (isPickup ? 4 : 5) ? 'DELIVERED 🎉' : 'IN PROGRESS'}
+                        <View
+                          style={[
+                            styles.activeStageTag,
+                            isCancelledTerminal && { backgroundColor: '#FEE2E2', borderColor: '#FCA5A5', borderWidth: 1 },
+                          ]}
+                        >
+                          <View style={[styles.tinyPulseDot, isCancelledTerminal && { backgroundColor: '#DC2626' }]} />
+                          <Text style={[styles.activeStageTagText, isCancelledTerminal && { color: '#DC2626' }]}>
+                            {isCancelledTerminal
+                              ? 'CANCELLED & REFUNDED'
+                              : st.num === (isPickup ? 4 : 5)
+                              ? 'DELIVERED 🎉'
+                              : 'IN PROGRESS'}
                           </Text>
                         </View>
                       )}
@@ -879,10 +910,7 @@ export default function OrderDeliveryPage({
       Alert.alert('Rating Required', 'Please tap the stars to choose your rating (1 to 5 stars).');
       return;
     }
-    if (!reviewComment.trim()) {
-      Alert.alert('Feedback Required', 'Please share a brief comment about your experience with this product.');
-      return;
-    }
+    const effectiveComment = reviewComment.trim() || reviewTitle.trim() || `Rated ${reviewRating} out of 5 stars`;
 
     setIsSubmittingReview(true);
     try {
@@ -898,15 +926,18 @@ export default function OrderDeliveryPage({
         customerName: reviewModalOrder.customerName || reviewModalOrder.shippingAddress?.recipient || 'Verified Buyer',
         rating: reviewRating,
         title: reviewTitle.trim() || 'Verified Purchase Feedback',
-        comment: reviewComment.trim(),
+        comment: effectiveComment,
       };
 
-      const result = await submitProductReviewApi(payload);
+      const result = await Promise.race([
+        submitProductReviewApi(payload).catch(() => null),
+        new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
+      ]);
 
       const reviewData = {
         rating: reviewRating,
-        title: reviewTitle.trim(),
-        comment: reviewComment.trim(),
+        title: reviewTitle.trim() || 'Verified Purchase Feedback',
+        comment: effectiveComment,
         date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
         verified: true,
       };
@@ -1368,6 +1399,8 @@ export default function OrderDeliveryPage({
           filteredOrders.map((ord) => {
             const statusLower = (ord.status || '').toLowerCase();
             const isDelivered = statusLower === 'delivered' || statusLower === 'collected' || (computeTargetStage(ord) >= (isStorePickupOrder(ord) ? 4 : 5));
+            const isPlacedOrPaid = statusLower === 'order placed' || statusLower === 'payment completed' || statusLower === 'placed';
+            const isGreenStatus = isDelivered || isPlacedOrPaid;
             const isCancelled = statusLower.includes('cancel');
             const isReplacement = statusLower.includes('replac');
             const canCancel = !isCancelled && !isDelivered;
@@ -1385,16 +1418,16 @@ export default function OrderDeliveryPage({
 
                   <View style={[
                     styles.statusBadge,
-                    isDelivered ? styles.statusBadgeDelivered : isCancelled ? styles.statusBadgeCancelled : styles.statusBadgeTransit,
+                    isGreenStatus ? styles.statusBadgeDelivered : isCancelled ? styles.statusBadgeCancelled : styles.statusBadgeTransit,
                   ]}>
                     <Ionicons
-                      name={isDelivered ? 'checkmark-circle' : isCancelled ? 'close-circle' : 'airplane-outline'}
+                      name={isGreenStatus ? 'checkmark-circle' : isCancelled ? 'close-circle' : 'airplane-outline'}
                       size={13}
-                      color={isDelivered ? '#16A34A' : isCancelled ? '#DC2626' : '#08267E'}
+                      color={isGreenStatus ? '#16A34A' : isCancelled ? '#DC2626' : '#08267E'}
                     />
                     <Text style={[
                       styles.statusBadgeText,
-                      isDelivered ? styles.statusBadgeTextDelivered : isCancelled ? styles.statusBadgeTextCancelled : styles.statusBadgeTransit,
+                      isGreenStatus ? styles.statusBadgeTextDelivered : isCancelled ? styles.statusBadgeTextCancelled : styles.statusBadgeTransit,
                     ]} numberOfLines={1}>
                       {ord.status}
                     </Text>
@@ -1477,11 +1510,17 @@ export default function OrderDeliveryPage({
 
                 {/* Courier info */}
                 <View style={styles.courierInfoRow}>
-                  <Ionicons name="car-outline" size={15} color="#64748B" />
-                  <Text style={styles.courierText}>
-                    Courier: <Text style={styles.courierBold}>{ord.courier || 'Blue Dart Express'}</Text>
-                    {ord.awb ? ` • AWB: ${ord.awb}` : ''}
-                  </Text>
+                  <Ionicons name="car-outline" size={15} color="#64748B" style={{ marginTop: 1 }} />
+                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2 }}>
+                    <Text style={styles.courierText}>
+                      Courier: <Text style={styles.courierBold}>{ord.courier || 'Blue Dart Express'}</Text>
+                    </Text>
+                    {ord.awb ? (
+                      <Text style={styles.courierText}>
+                        • AWB: <Text style={styles.courierBold}>{ord.awb}</Text>
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
 
                 {/* Delivery SLA & Target Deadline */}

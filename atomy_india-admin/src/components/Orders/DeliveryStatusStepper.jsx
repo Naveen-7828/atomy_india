@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import './DeliveryStatusStepper.css';
 
 function isStorePickupOrder(order) {
@@ -108,7 +108,15 @@ function computeTargetStage(order) {
 }
 
 export default function DeliveryStatusStepper({ order }) {
-  // Target stage comes directly from the live order status (1 to 5)
+  const isCancelled = Boolean(
+    order && (
+      String(order.status || '').toUpperCase().includes('CANCEL') ||
+      String(order.orderStatus || '').toUpperCase().includes('CANCEL') ||
+      String(order.tracking?.currentStatus || '').toUpperCase().includes('CANCEL')
+    )
+  );
+
+  // Target stage comes directly from the live order status (1 to 5, or 3 for Cancelled)
   const targetStage = computeTargetStage(order);
   const [currentStep, setCurrentStep] = useState(targetStage);
 
@@ -119,7 +127,7 @@ export default function DeliveryStatusStepper({ order }) {
 
   const isPickup = isStorePickupOrder(order);
   const isCollected = Boolean(
-    isPickup && (
+    !isCancelled && isPickup && (
       String(order?.pickupStatus || '').toUpperCase().includes('COLLECT') ||
       String(order?.orderStatus || '').toUpperCase().includes('DELIVER') ||
       String(order?.status || '').toUpperCase().includes('DELIVER') ||
@@ -128,7 +136,11 @@ export default function DeliveryStatusStepper({ order }) {
     )
   );
 
-  const stages = isPickup ? [
+  const stages = isCancelled ? [
+    { num: 1, label: 'Order Placed', sub: 'Payment Confirmed' },
+    { num: 2, label: 'Processing & Check', sub: 'Pre-Dispatch Window' },
+    { num: 3, label: 'Order Cancelled', sub: '100% Refund Initiated', isTerminalCancelled: true }
+  ] : isPickup ? [
     { num: 1, label: 'Order Placed', sub: 'Payment Confirmed' },
     { num: 2, label: 'Preparing', sub: 'Hub Staff Packing' },
     { num: 3, label: 'Ready to Pick Up', sub: 'Available at Hub Counter' },
@@ -142,24 +154,40 @@ export default function DeliveryStatusStepper({ order }) {
   ];
 
   return (
-    <div className="delivery-stepper-wrapper">
+    <div className={`delivery-stepper-wrapper ${isCancelled ? 'stepper-cancelled-mode' : ''}`}>
       {/* Real Live Shipping Status Header - Synced with Admin */}
       <div className="shipping-status-live-header">
         <div className="status-header-left">
-          <span className={`live-status-indicator-dot ${isPickup ? 'pickup-dot' : ''}`} />
+          <span className={`live-status-indicator-dot ${isCancelled ? 'cancelled-dot' : isPickup ? 'pickup-dot' : ''}`} />
           <span className="shipping-live-title">
-            {isPickup ? 'DIRECT HUB SELF-PICKUP STATUS' : 'LIVE ORDER SHIPPING STATUS'}
+            {isCancelled ? 'ORDER CANCELLATION & TRANSIT STATUS' : isPickup ? 'DIRECT HUB SELF-PICKUP STATUS' : 'LIVE ORDER SHIPPING STATUS'}
           </span>
-          <span className={`shipping-carrier-pill ${isPickup ? 'carrier-pickup' : ''}`}>
-            {isPickup ? 'Direct Store Pickup' : (order?.courier || order?.tracking?.courierPartner || 'Blue Dart Express')}
+          <span className={`shipping-carrier-pill ${isCancelled ? 'carrier-cancelled' : isPickup ? 'carrier-pickup' : ''}`}>
+            {isCancelled ? 'Transit Halted' : isPickup ? 'Direct Store Pickup' : (order?.courier || order?.tracking?.courierPartner || 'Blue Dart Express')}
           </span>
           <span className="shipping-current-step-label">
-            Current Stage: <strong className="stage-highlight">{stages[currentStep - 1]?.label || 'Order Placed'}</strong>
+            Current Stage:{' '}
+            <strong className={`stage-highlight ${isCancelled && currentStep === 3 ? 'stage-cancelled-text' : isPickup ? 'stage-pickup-text' : ''}`}>
+              {stages[currentStep - 1]?.label || 'Order Placed'}
+            </strong>
           </span>
         </div>
 
         <div className="status-header-right">
-          {isPickup ? (
+          {isCancelled ? (
+            <>
+              {isPickup ? (
+                <span className="tracking-awb-badge" style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }}>
+                  Collection Counter: <strong>{order?.hubName || 'Atomy Regional Logistics Hub'}</strong>
+                </span>
+              ) : (
+                <span className="tracking-awb-badge">
+                  Tracking ID: <strong>{order?.trackingNumber || order?.tracking?.trackingNumber || (order?.orderId ? `BD-${order.orderId}` : 'BD-942817260IN')}</strong>
+                </span>
+              )}
+              <span className="verified-transit-badge cancelled-badge-pill">Cancelled & Refunded</span>
+            </>
+          ) : isPickup ? (
             <>
               <span className="tracking-awb-badge" style={{ background: '#f0fdf4', borderColor: '#86efac', color: '#166534' }}>
                 Collection Counter: <strong>{order?.hubName || 'Atomy Regional Logistics Hub'}</strong>
@@ -182,8 +210,8 @@ export default function DeliveryStatusStepper({ order }) {
       {/* 5-Stage Stepper Flow with Animated Moving Objects and DOTTED LINES */}
       <div className="delivery-stepper-flow">
         {stages.map((stage, idx) => {
-          const isFinalStage = isPickup ? stage.num === 4 : stage.num === 5;
-          const isDelivered = isPickup ? currentStep >= 4 : currentStep >= 5;
+          const isFinalStage = isCancelled ? stage.num === 3 : isPickup ? stage.num === 4 : stage.num === 5;
+          const isDelivered = !isCancelled && (isPickup ? currentStep >= 4 : currentStep >= 5);
 
           // Stage is completed if:
           // 1. currentStep > stage.num (past completed stages)
@@ -197,23 +225,33 @@ export default function DeliveryStatusStepper({ order }) {
             <React.Fragment key={stage.num}>
               {/* Circle Node */}
               <div
-                className={`stepper-stage-node ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''} ${isPending ? 'pending' : ''}`}
+                className={`stepper-stage-node ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''} ${isPending ? 'pending' : ''} ${stage.isTerminalCancelled && (isCurrent || isCompleted) ? 'is-cancelled-node' : ''}`}
               >
-                <div className="stage-circle">
-                  {isCompleted ? (
+                <div className={`stage-circle ${stage.isTerminalCancelled && (isCurrent || isCompleted) ? 'cancelled-circle' : ''}`}>
+                  {stage.isTerminalCancelled && (isCurrent || isCompleted) ? (
+                    <XCircle size={20} className="stage-cancel-icon" />
+                  ) : isCompleted ? (
                     <CheckCircle2 size={19} className="stage-check-icon" />
                   ) : (
                     <span className="stage-number">{stage.num}</span>
                   )}
-                  {isCurrent && <div className="stage-glow-ring" />}
+                  {isCurrent && (
+                    <div className={`stage-glow-ring ${stage.isTerminalCancelled ? 'cancel-glow' : ''}`} />
+                  )}
                 </div>
 
                 <div className="stage-text-block">
-                  <div className="stage-title">{stage.label}</div>
+                  <div className={`stage-title ${stage.isTerminalCancelled && (isCurrent || isCompleted) ? 'cancelled-title' : ''}`}>
+                    {stage.label}
+                  </div>
                   <div className="stage-subtitle">{stage.sub}</div>
                   {isCurrent && (
-                    <span className="stage-live-badge">
-                      {isFinalStage ? 'DELIVERED 🎉' : 'LIVE TRANSIT ⚡'}
+                    <span className={`stage-live-badge ${stage.isTerminalCancelled ? 'cancel-badge' : ''}`}>
+                      {stage.isTerminalCancelled
+                        ? 'CANCELLED & REFUNDED'
+                        : isFinalStage
+                        ? 'DELIVERED 🎉'
+                        : 'LIVE TRANSIT ⚡'}
                     </span>
                   )}
                   {isFinalStage && isDelivered && !isCurrent && (
@@ -368,7 +406,34 @@ export default function DeliveryStatusStepper({ order }) {
 
       {/* Stage Live Description Strip */}
       <div className="stepper-stage-status-desc">
-        {isPickup ? (
+        {isCancelled ? (
+          <>
+            {currentStep === 1 && (
+              <div className="status-narrative">
+                <span className="narrative-tag">STAGE 1</span>
+                <span className="narrative-text">
+                  <strong>Order Placed & Payment Confirmed:</strong> Order received and logged in system.
+                </span>
+              </div>
+            )}
+            {currentStep === 2 && (
+              <div className="status-narrative orange">
+                <span className="narrative-tag orange">STAGE 2</span>
+                <span className="narrative-text">
+                  <strong>Pre-Dispatch Verification Halted:</strong> Order cancellation request processed before dispatch/handover.
+                </span>
+              </div>
+            )}
+            {currentStep === 3 && (
+              <div className="status-narrative red">
+                <span className="narrative-tag red">STAGE 3 • CANCELLED</span>
+                <span className="narrative-text">
+                  <strong>Order Cancelled & Refund Settlement Approved:</strong> Fulfillment & transit halted. No delivery or pickup will occur.
+                </span>
+              </div>
+            )}
+          </>
+        ) : isPickup ? (
           <>
             {currentStep === 1 && (
               <div className="status-narrative">
