@@ -9,9 +9,16 @@ import com.example.atomy_india.repository.CustomerUserRepository;
 import com.example.atomy_india.repository.MembershipRepository;
 import com.example.atomy_india.repository.PasswordResetTokenRepository;
 import com.example.atomy_india.service.BrevoEmailService;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -26,6 +33,13 @@ public class CustomerAuthController {
     private final MembershipRepository membershipRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final BrevoEmailService brevoEmailService;
+    private final RestTemplate restTemplate = new RestTemplate();
+
+    @Value("${firebase.web.api.key:AIzaSyBg1unNzYhi9Z-aEqPItWuD92Swjvj7AOg}")
+    private String firebaseWebApiKey;
+
+    @Value("${google.oauth.client.id:419085565010-5lk1km3fjq0hg3s8cr6tb9e2a5eh5rvc.apps.googleusercontent.com}")
+    private String googleOauthClientId;
 
     public CustomerAuthController(CustomerUserRepository customerUserRepository,
                                   MembershipRepository membershipRepository,
@@ -150,6 +164,12 @@ public class CustomerAuthController {
         String storedPassword = customer.getPassword() != null ? customer.getPassword().trim() : "";
         String providedPassword = req.getPassword() != null ? req.getPassword().trim() : "";
 
+        if (storedPassword.isEmpty() && "GOOGLE_OAUTH".equalsIgnoreCase(customer.getRegistrationSource())) {
+            resp.put("success", false);
+            resp.put("message", "This account was created with Google. Tap 'Continue with Google' or use 'Forgot Password' to set a password.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(resp);
+        }
+
         if (storedPassword.isEmpty() || providedPassword.isEmpty() || !storedPassword.equals(providedPassword)) {
             resp.put("success", false);
             resp.put("message", "Incorrect password. Please verify your password and try again.");
@@ -176,19 +196,96 @@ public class CustomerAuthController {
     }
 
     /**
+     * Verifies a Firebase ID token via Identity Toolkit or a Google ID token via tokeninfo.
+     * Returns verified {email, name} or null if verification fails.
+     */
+    private Map<String, String> verifyFirebaseOrGoogleToken(String idToken) {
+        if (idToken == null || idToken.trim().isEmpty()) {
+            return null;
+        }
+        String token = idToken.trim();
+        ParameterizedTypeReference<Map<String, Object>> mapType = new ParameterizedTypeReference<>() {};
+
+        // 1. Try Firebase Identity Toolkit accounts:lookup
+        try {
+            String url = "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + firebaseWebApiKey;
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, String>> entity = new HttpEntity<>(Map.of("idToken", token), headers);
+            ResponseEntity<Map<String, Object>> res = restTemplate.exchange(url, HttpMethod.POST, entity, mapType);
+            if (res.getStatusCode().is2xxSuccessful() && res.getBody() != null) {
+                Object usersObj = res.getBody().get("users");
+                if (usersObj instanceof List<?> users && !users.isEmpty() && users.get(0) instanceof Map<?, ?> u) {
+                    Object emailObj = u.get("email");
+                    if (emailObj != null && !emailObj.toString().isBlank()) {
+                        Map<String, String> verified = new HashMap<>();
+                        verified.put("email", emailObj.toString().trim().toLowerCase());
+                        Object nameObj = u.get("displayName");
+                        if (nameObj != null && !nameObj.toString().isBlank()) {
+                            verified.put("name", nameObj.toString().trim());
+                        }
+                        return verified;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Fall through to Google OAuth tokeninfo check
+        }
+
+        // 2. Fallback: verify raw Google OAuth id_token (e.g. from Expo AuthSession)
+        try {
+            String url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + token;
+            ResponseEntity<Map<String, Object>> res = restTemplate.exchange(url, HttpMethod.GET, null, mapType);
+            if (res.getStatusCode().is2xxSuccessful() && res.getBody() != null) {
+                Map<String, Object> body = res.getBody();
+                Object audObj = body.get("aud");
+                Object emailObj = body.get("email");
+                if (emailObj != null && !emailObj.toString().isBlank()
+                        && (audObj == null || audObj.toString().equals(googleOauthClientId))) {
+                    Map<String, String> verified = new HashMap<>();
+                    verified.put("email", emailObj.toString().trim().toLowerCase());
+                    Object nameObj = body.get("name");
+                    if (nameObj != null && !nameObj.toString().isBlank()) {
+                        verified.put("name", nameObj.toString().trim());
+                    }
+                    return verified;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        return null;
+    }
+
+    /**
      * POST /api/auth/google
-     * Seamless OAuth login/signup - automatically registers new Google users into MongoDB
+     * Seamless OAuth login/signup - verifies Firebase/Google idToken and registers/logs in user
      */
     @PostMapping("/google")
     public ResponseEntity<?> googleAuth(@RequestBody Map<String, String> googleData) {
+        String idToken = googleData.get("idToken");
         String email = googleData.get("email");
         String name = googleData.get("name");
+
+        if (idToken != null && !idToken.trim().isEmpty()) {
+            Map<String, String> verified = verifyFirebaseOrGoogleToken(idToken);
+            if (verified == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("success", false, "message", "Invalid or expired Google/Firebase token"));
+            }
+            email = verified.get("email");
+            if (verified.containsKey("name")) {
+                name = verified.get("name");
+            }
+        }
+
         if (email == null || email.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Google email required"));
         }
 
         email = email.trim().toLowerCase();
         Optional<CustomerUser> existingOpt = customerUserRepository.findByEmail(email);
+        boolean isNewUser = existingOpt.isEmpty();
 
         CustomerUser customer;
         if (existingOpt.isPresent()) {
@@ -225,7 +322,8 @@ public class CustomerAuthController {
 
         Map<String, Object> resp = new HashMap<>();
         resp.put("success", true);
-        resp.put("message", "Google authentication successful");
+        resp.put("isNewUser", isNewUser);
+        resp.put("message", isNewUser ? "Welcome to Atomy India!" : "Google authentication successful");
         resp.put("customer", saved);
         activeMemOpt.ifPresent(mem -> resp.put("membership", mem));
         return ResponseEntity.ok(resp);

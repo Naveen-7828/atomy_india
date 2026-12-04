@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
+import * as WebBrowser from 'expo-web-browser';
+import * as Google from 'expo-auth-session/providers/google';
 import { COLORS } from '../../constants/theme';
 import {
   loginCustomerApi,
@@ -25,7 +27,14 @@ import {
   verifyPasswordOtp,
   resetCustomerPassword,
 } from '../../services/api';
+import {
+  GOOGLE_WEB_CLIENT_ID,
+  signInWithGoogleIdToken,
+  signInWithGoogleWebPopup,
+} from '../../services/firebase';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
+
+WebBrowser.maybeCompleteAuthSession();
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -265,44 +274,91 @@ export default function SignInPage({
     }
   };
 
-  // Google Fast Auth Handler
-  const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-    setErrorMsg(null);
-    try {
-      const mockGoogleData = {
-        name: 'Google User',
-        email: 'customer.google@atomy.in',
-        googleId: 'g_' + Date.now(),
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&q=80',
-      };
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
+    clientId: GOOGLE_WEB_CLIENT_ID,
+    webClientId: GOOGLE_WEB_CLIENT_ID,
+  });
 
-      const res = await googleAuthCustomerApi(mockGoogleData);
-      if (res.success && res.data?.customer) {
-        const cust = res.data.customer;
-        const userSession = {
-          name: cust.fullName || cust.name || 'Google User',
-          email: cust.email || mockGoogleData.email,
-          phone: cust.phone || '',
-          gender: cust.gender || '',
-          dob: cust.dob || '',
-          memberId: cust.customerId || '',
-          address: cust.address || '',
-          city: cust.city || '',
-          state: cust.state || '',
-          pincode: cust.pincode || '',
-          isMember: Boolean(cust.isMember),
-          pv: Number(cust.pv || 0),
-        };
-        if (onAuthSuccess) {
-          onAuthSuccess(userSession);
-        }
-      } else {
-        setErrorMsg(res.data?.message || 'Google sign-in could not authenticate with backend.');
+  const completeBackendGoogleLogin = async (googlePayload) => {
+    const res = await googleAuthCustomerApi(googlePayload);
+    if (res.success && res.data?.customer) {
+      const cust = res.data.customer;
+      const userSession = {
+        name: cust.fullName || cust.name || googlePayload.name || 'Google User',
+        email: cust.email || googlePayload.email,
+        phone: cust.phone || '',
+        gender: cust.gender || '',
+        dob: cust.dob || '',
+        memberId: cust.customerId || '',
+        address: cust.address || '',
+        city: cust.city || '',
+        state: cust.state || '',
+        pincode: cust.pincode || '',
+        isMember: Boolean(cust.isMember),
+        pv: Number(cust.pv || 0),
+      };
+      if (onAuthSuccess) {
+        onAuthSuccess(userSession, Boolean(res.data.isNewUser));
       }
+    } else {
+      setErrorMsg(res.data?.message || 'Google sign-in could not authenticate with backend.');
+    }
+  };
+
+  useEffect(() => {
+    if (response?.type === 'success') {
+      const googleIdToken = response.params?.id_token || response.authentication?.idToken;
+      if (!googleIdToken) {
+        setErrorMsg('Google sign-in did not return an ID token.');
+        setIsLoading(false);
+        return;
+      }
+      (async () => {
+        try {
+          setIsLoading(true);
+          const fbUser = await signInWithGoogleIdToken(googleIdToken);
+          await completeBackendGoogleLogin(fbUser);
+        } catch (err) {
+          setErrorMsg(err?.message || 'Google sign-in encountered an issue.');
+        } finally {
+          setIsLoading(false);
+        }
+      })();
+    } else if (response?.type === 'error') {
+      setErrorMsg(response.error?.message || 'Google sign-in was cancelled or failed.');
+      setIsLoading(false);
+    } else if (response?.type === 'cancel' || response?.type === 'dismiss') {
+      setIsLoading(false);
+    }
+  }, [response]);
+
+  // Google Fast Auth Handler (Firebase on Web, Expo AuthSession + Firebase on Mobile)
+  const handleGoogleSignIn = async () => {
+    setErrorMsg(null);
+    if (Platform.OS === 'web') {
+      setIsLoading(true);
+      try {
+        const fbUser = await signInWithGoogleWebPopup();
+        await completeBackendGoogleLogin(fbUser);
+      } catch (err) {
+        if (err?.code !== 'auth/popup-closed-by-user' && err?.code !== 'auth/cancelled-popup-request') {
+          setErrorMsg(err?.message || 'Google sign-in encountered an issue.');
+        }
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    if (!request) {
+      setErrorMsg('Google Sign-In is still initializing. Please try again.');
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await promptAsync();
     } catch (err) {
-      setErrorMsg('Google sign-in encountered an issue.');
-    } finally {
+      setErrorMsg(err?.message || 'Unable to open Google Sign-In.');
       setIsLoading(false);
     }
   };
@@ -596,7 +652,11 @@ export default function SignInPage({
             </TouchableOpacity>
             <Text style={styles.footerDivider}>|</Text>
             <TouchableOpacity
-              onPress={() => Alert.alert('Forgot Password', 'A password reset link will be sent to your registered email.')}
+              onPress={() => {
+                setForgotStep('EMAIL');
+                setForgotError('');
+                setIsForgotModalOpen(true);
+              }}
               activeOpacity={0.7}
             >
               <Text style={styles.footerLinkText}>Forgot Password</Text>

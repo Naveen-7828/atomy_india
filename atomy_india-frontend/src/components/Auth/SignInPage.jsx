@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Check, X, User, Mail, Eye, EyeOff, KeyRound, ArrowLeft, RefreshCw, ShieldCheck } from 'lucide-react';
 import { clearAdSuppressionForLogin } from '../../services/adPromotionService';
 import { registerCustomer, loginCustomer, googleAuthCustomer, requestForgotPasswordOtp, resetCustomerPassword } from '../../services/api';
+import { signInWithGooglePopup } from '../../services/firebase';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
 import brandLogo from '../../assets/logo.png';
 import './SignInPage.css';
@@ -37,10 +38,8 @@ export default function SignInPage({
   const [forgotSuccess, setForgotSuccess] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
-  // Google OAuth Modal state
-  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
-  const [customGoogleEmail, setCustomGoogleEmail] = useState('');
-  const [isCustomGoogleInput, setIsCustomGoogleInput] = useState(false);
+  // Google OAuth loading state
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   useEffect(() => {
     setIsSignUp(initialMode === 'signup');
@@ -253,19 +252,24 @@ export default function SignInPage({
     }
   };
 
-  const handleGoogleAccountSelect = async (googleUser) => {
-    setIsGoogleModalOpen(false);
+  const handleGoogleSignIn = async () => {
+    if (isGoogleLoading) return;
+    setErrorMessage('');
+    setIsGoogleLoading(true);
     clearAdSuppressionForLogin();
-    localStorage.setItem('atomy_saved_id', googleUser.name);
 
     try {
+      const googleUser = await signInWithGooglePopup();
+      localStorage.setItem('atomy_saved_id', googleUser.name);
+
       const gRes = await googleAuthCustomer({
+        idToken: googleUser.idToken,
         email: googleUser.email,
-        name: googleUser.name
+        name: googleUser.name,
       });
 
       if (!gRes || !gRes.customer) {
-        throw new Error('Google authentication failed');
+        throw new Error(gRes?.message || 'Google authentication failed');
       }
 
       const userData = {
@@ -283,24 +287,19 @@ export default function SignInPage({
         pincode: gRes.customer.pincode || '',
         isMember: Boolean(gRes.customer.isMember),
         membership: gRes.membership || gRes.customer.membership || null,
-        role: 'customer'
+        role: 'customer',
       };
 
-      onLoginSuccess && onLoginSuccess(userData, false);
+      onLoginSuccess && onLoginSuccess(userData, Boolean(gRes.isNewUser));
     } catch (err) {
-      setErrorMessage('Google sign-in error: ' + err.message);
+      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') {
+        // User closed popup — don't show scary error
+      } else {
+        setErrorMessage('Google sign-in error: ' + (err?.message || 'Unable to authenticate with Google.'));
+      }
+    } finally {
+      setIsGoogleLoading(false);
     }
-  };
-
-  const handleCustomGoogleSubmit = (e) => {
-    e.preventDefault();
-    if (!customGoogleEmail.trim()) return;
-    const derivedName = customGoogleEmail.split('@')[0].replace(/[._-]/g, ' ');
-    const formattedName = derivedName.charAt(0).toUpperCase() + derivedName.slice(1);
-    handleGoogleAccountSelect({
-      name: formattedName,
-      email: customGoogleEmail.trim()
-    });
   };
 
   const isFormValid = isSignUp
@@ -754,7 +753,8 @@ export default function SignInPage({
             <button
               type="button"
               className="google-signin-prominent-btn"
-              onClick={() => setIsGoogleModalOpen(true)}
+              onClick={handleGoogleSignIn}
+              disabled={isGoogleLoading}
               aria-label={isSignUp ? "Sign up with Google" : "Continue with Google"}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
@@ -775,7 +775,7 @@ export default function SignInPage({
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
                 />
               </svg>
-              <span>{isSignUp ? 'Sign up with Google' : 'Continue with Google'}</span>
+              <span>{isGoogleLoading ? 'Connecting to Google...' : (isSignUp ? 'Sign up with Google' : 'Continue with Google')}</span>
             </button>
 
             {/* Bottom Customer Support Links */}
@@ -818,118 +818,6 @@ export default function SignInPage({
           </a>
         </div>
       </div>
-
-      {/* Google Sign In Account Chooser Modal */}
-      {isGoogleModalOpen && (
-        <div className="google-oauth-overlay" onClick={() => setIsGoogleModalOpen(false)}>
-          <div className="google-oauth-card animate-zoom-in" onClick={(e) => e.stopPropagation()}>
-            <div className="google-oauth-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z" />
-                  <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z" />
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
-                </svg>
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#1f2937' }}>
-                  Sign in with Google
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="google-close-btn"
-                onClick={() => setIsGoogleModalOpen(false)}
-                aria-label="Close Google sign in"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <p style={{ margin: '14px 0 16px', fontSize: '13.5px', color: '#4b5563', lineHeight: 1.5 }}>
-              Choose a Google account to continue to <strong>Atomy India Shopping Mall</strong>:
-            </p>
-
-            <div className="google-accounts-list">
-              <button
-                type="button"
-                className="google-account-item"
-                onClick={() => handleGoogleAccountSelect({ name: 'Alex Verma', email: 'alex.verma@gmail.com' })}
-              >
-                <div className="google-avatar-circle" style={{ background: '#08267e' }}>
-                  A
-                </div>
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: '600', color: '#111827', fontSize: '14px' }}>Alex Verma</div>
-                  <div style={{ color: '#6b7280', fontSize: '12.5px' }}>alex.verma@gmail.com</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="google-account-item"
-                onClick={() => handleGoogleAccountSelect({ name: 'Naveen Kumar', email: 'naveen.atomy@gmail.com' })}
-              >
-                <div className="google-avatar-circle" style={{ background: '#7c3aed' }}>
-                  N
-                </div>
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: '600', color: '#111827', fontSize: '14px' }}>Naveen Kumar</div>
-                  <div style={{ color: '#6b7280', fontSize: '12.5px' }}>naveen.atomy@gmail.com</div>
-                </div>
-              </button>
-
-              {!isCustomGoogleInput ? (
-                <button
-                  type="button"
-                  className="google-account-item custom-choice"
-                  onClick={() => setIsCustomGoogleInput(true)}
-                >
-                  <div className="google-avatar-circle" style={{ background: '#64748b' }}>
-                    <User size={16} />
-                  </div>
-                  <div style={{ textAlign: 'left', fontWeight: '500', color: '#374151', fontSize: '13.5px' }}>
-                    Use another Google account...
-                  </div>
-                </button>
-              ) : (
-                <form onSubmit={handleCustomGoogleSubmit} style={{ marginTop: '10px' }}>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <input
-                      type="email"
-                      placeholder="Enter your Gmail address"
-                      value={customGoogleEmail}
-                      onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                      className="signin-input"
-                      style={{ height: '40px', fontSize: '13px' }}
-                      autoFocus
-                      required
-                    />
-                    <button
-                      type="submit"
-                      style={{
-                        background: '#08267e',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '4px',
-                        padding: '0 16px',
-                        fontWeight: '600',
-                        fontSize: '13px',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Continue
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-
-            <div style={{ marginTop: '20px', paddingTop: '12px', borderTop: '1px solid #f3f4f6', fontSize: '12px', color: '#9ca3af', textAlign: 'center' }}>
-              To continue, Google will share your name and email with Atomy India.
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

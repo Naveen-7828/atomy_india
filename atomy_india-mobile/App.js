@@ -990,10 +990,11 @@ export default function App() {
   };
 
   // Auth Success Handler: updates user, live syncs membership, resumes pending orders
-  const handleAuthSuccess = async (user) => {
+  const handleAuthSuccess = async (user, isNewSignUp = false) => {
     setAuthNotice(null);
     handleUpdateUser(user);
-    showToast(`Welcome back, ${user.name || user.fullName || 'User'}!`);
+    const displayName = user.name || user.fullName || 'User';
+    showToast(isNewSignUp ? `Welcome to Atomy, ${displayName}!` : `Welcome back, ${displayName}!`);
 
     // Strictly sync live membership status for this specific user
     try {

@@ -71,8 +71,7 @@ class MembershipServiceTest {
                 "email", "user@test.com",
                 "name", "Test User",
                 "plan", "MONTHLY",
-                "paymentId", "pay_1"
-        );
+                "paymentId", "pay_1");
         Membership m = (Membership) membershipService.processMembershipTransaction(joinReq).get("membership");
         assertEquals("ACTIVE", m.getStatus());
         assertEquals("MONTHLY", m.getPlan());
@@ -97,8 +96,7 @@ class MembershipServiceTest {
                 "name", "Test User",
                 "plan", "ANNUAL",
                 "actionType", "UPGRADE",
-                "paymentId", "pay_2"
-        );
+                "paymentId", "pay_2");
         Membership upgraded = (Membership) membershipService.processMembershipTransaction(upgReq).get("membership");
         assertEquals("ANNUAL", upgraded.getPlan());
         assertEquals("ACTIVE", upgraded.getStatus());
@@ -110,7 +108,8 @@ class MembershipServiceTest {
 
     @Test
     void testUpgradeWithOneDayRemainingAndAfterExpiry() {
-        Membership m = new Membership("ATM-1", "Test", "one@test.com", "9999999999", "MONTHLY", BigDecimal.valueOf(500), "UPI", "pay_a");
+        Membership m = new Membership("ATM-1", "Test", "one@test.com", "9999999999", "MONTHLY", BigDecimal.valueOf(500),
+                "UPI", "pay_a");
         LocalDateTime now = LocalDateTime.now();
         m.setStartDate(now.minusDays(29));
         m.setExpiryDate(now.plusDays(1));
@@ -134,8 +133,7 @@ class MembershipServiceTest {
                 "name", "Dup User",
                 "plan", "MONTHLY",
                 "paymentId", "pay_dup_1",
-                "idempotencyKey", "idemp_1"
-        );
+                "idempotencyKey", "idemp_1");
         Membership first = (Membership) membershipService.processMembershipTransaction(req).get("membership");
         assertEquals(1, first.getPurchaseHistory().size());
 
@@ -149,8 +147,7 @@ class MembershipServiceTest {
                 "email", "dup@test.com",
                 "name", "Dup User",
                 "plan", "MONTHLY",
-                "paymentId", "pay_dup_2"
-        );
+                "paymentId", "pay_dup_2");
         assertThrows(IllegalStateException.class, () -> membershipService.processMembershipTransaction(earlyRenew));
 
         // Failed payment does not activate or modify
@@ -159,8 +156,7 @@ class MembershipServiceTest {
                 "name", "Fail User",
                 "plan", "ANNUAL",
                 "paymentStatus", "FAILED",
-                "paymentId", "pay_fail_1"
-        );
+                "paymentId", "pay_fail_1");
         Map<String, Object> failRes = membershipService.processMembershipTransaction(failedPay);
         assertTrue(failRes.containsKey("error"));
         assertNull(inMemoryStore.get("fail@test.com"));

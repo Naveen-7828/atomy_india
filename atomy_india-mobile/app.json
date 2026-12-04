@@ -37,7 +37,8 @@
           "icon": "./assets/icon.png",
           "color": "#002C6C"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {
