@@ -979,7 +979,7 @@ export default function FinanceSettlementPage({
           <div className="finance-kpi-header">
             <div>
               <span className="finance-kpi-title">TOP HUB THIS MONTH</span>
-              <span className="kpi-micro-tag tag-amber">👑 SALES CHAMPION</span>
+              <span className="kpi-micro-tag tag-amber">ðŸ‘‘ SALES CHAMPION</span>
             </div>
             <div className="finance-kpi-icon-circle amber-circle">
               <Trophy size={19} />
@@ -1119,19 +1119,19 @@ export default function FinanceSettlementPage({
                   <span className="champion-rank-badge">#1 SALES LEADER</span>
                 </div>
                 <h3 className="champion-hub-name">{hubSalesAnalytics.topHubOfMonth.businessName}</h3>
-                <p className="champion-meta-line">
+                <div className="champion-meta-line">
                   <span className="meta-item">
-                    <UserCheck size={14} /> Primary Hub Manager: <strong>{hubSalesAnalytics.topHubOfMonth.contactPerson}</strong>
+                    <UserCheck size={14} className="meta-icon" />
+                    <span>Primary Hub Manager: <strong>{hubSalesAnalytics.topHubOfMonth.contactPerson}</strong></span>
                   </span>
-                  <span className="meta-sep">•</span>
                   <span className="meta-item">
-                    <MapPin size={14} /> PIN: <strong>{hubSalesAnalytics.topHubOfMonth.primaryPincode}</strong> ({hubSalesAnalytics.topHubOfMonth.city}, {hubSalesAnalytics.topHubOfMonth.state})
+                    <MapPin size={14} className="meta-icon" />
+                    <span>PIN: <strong>{hubSalesAnalytics.topHubOfMonth.primaryPincode}</strong> ({hubSalesAnalytics.topHubOfMonth.city}, {hubSalesAnalytics.topHubOfMonth.state})</span>
                   </span>
-                  <span className="meta-sep">•</span>
                   <span className="meta-item">
-                    Hub ID: <span className="hub-id-badge">{hubSalesAnalytics.topHubOfMonth.distributorId}</span>
+                    <span>Hub ID: <span className="hub-id-badge">{hubSalesAnalytics.topHubOfMonth.distributorId}</span></span>
                   </span>
-                </p>
+                </div>
               </div>
 
               <div className="champion-kpis">
@@ -1231,7 +1231,7 @@ export default function FinanceSettlementPage({
                         <div className="hub-item-top">
                           <div className="hub-item-identity">
                             <div className="hub-icon-square">
-                              <Building2 size={18} color="#0284c7" />
+                              <Building2 size={18} color="#08267E" />
                             </div>
                             <div>
                               <div className="hub-title-line">
@@ -1419,9 +1419,9 @@ export default function FinanceSettlementPage({
                     >
                       <defs>
                         <linearGradient id="hubSalesGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#00A3E0" stopOpacity="0.35" />
-                          <stop offset="60%" stopColor="#00A3E0" stopOpacity="0.08" />
-                          <stop offset="100%" stopColor="#00A3E0" stopOpacity="0.00" />
+                          <stop offset="0%" stopColor="#08267E" stopOpacity="0.35" />
+                          <stop offset="60%" stopColor="#08267E" stopOpacity="0.08" />
+                          <stop offset="100%" stopColor="#08267E" stopOpacity="0.00" />
                         </linearGradient>
                       </defs>
 
@@ -1472,7 +1472,7 @@ export default function FinanceSettlementPage({
                         <path
                           d={selectedHubChartData.linePath}
                           fill="none"
-                          stroke="#00A3E0"
+                          stroke="#08267E"
                           strokeWidth="2.6"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1519,8 +1519,8 @@ export default function FinanceSettlementPage({
                                 cx={pt.x}
                                 cy={pt.y}
                                 r={isHovered ? 6 : 4}
-                                fill={isHovered ? '#0284c7' : '#ffffff'}
-                                stroke="#00A3E0"
+                                fill={isHovered ? '#08267E' : '#ffffff'}
+                                stroke="#08267E"
                                 strokeWidth={isHovered ? 3 : 2}
                                 style={{ transition: 'all 0.15s ease' }}
                               />
@@ -1576,7 +1576,7 @@ export default function FinanceSettlementPage({
           {/* Payment Method Distribution Strip */}
           <div className="payment-distribution-card">
             <div className="payment-dist-title">
-              <CreditCard size={17} color="#00a3e0" />
+              <CreditCard size={17} color="#08267E" />
               <span>Real-Time Payment Gateway &amp; Channel Settlement</span>
             </div>
             <div className="payment-methods-grid">
@@ -1779,7 +1779,7 @@ export default function FinanceSettlementPage({
             <div className="hub-refund-header">
               <div className="hub-refund-title-wrap">
                 <div className="refund-icon-circle">
-                  <Building2 size={20} color="#00a3e0" />
+                  <Building2 size={20} color="#08267E" />
                 </div>
                 <div>
                   <h4>Hub-Wise Refund &amp; Cancellation Performance</h4>
@@ -1889,7 +1889,7 @@ export default function FinanceSettlementPage({
       {activeFinanceSubTab === 'rules' && (
         <div className="finance-subtab-pane">
           <div className="rules-hero-header">
-            <ShieldCheck size={28} color="#00a3e0" />
+            <ShieldCheck size={28} color="#08267E" />
             <div>
               <h3>Official Atomy India Cancellation, Refund &amp; Replacement Rules Engine</h3>
               <p>Standard Operating Procedures (SOP) governing customer rights, administrative authorizations, and financial accounting</p>

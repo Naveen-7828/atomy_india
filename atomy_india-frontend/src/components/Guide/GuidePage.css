@@ -108,7 +108,7 @@
 }
 
 .guide-tab-btn.active {
-  background-color: #00A3E0;
+  background-color: #08267E;
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 4px 12px rgba(0, 163, 224, 0.3);
@@ -133,7 +133,7 @@
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.1em;
-  color: #00A3E0;
+  color: #08267E;
   display: block;
   margin-bottom: 6px;
 }
@@ -174,7 +174,7 @@
   display: inline-block;
   align-self: flex-start;
   background-color: #f1f5f9;
-  color: #00A3E0;
+  color: #08267E;
   font-size: 12px;
   font-weight: 800;
   padding: 4px 10px;
@@ -269,7 +269,7 @@
 }
 
 .guide-cta-btn {
-  background-color: #00A3E0;
+  background-color: #08267E;
   color: #ffffff;
   border: none;
   padding: 12px 24px;

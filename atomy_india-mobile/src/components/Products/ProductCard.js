@@ -347,7 +347,9 @@ const styles = StyleSheet.create({
   strikeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    flexWrap: 'wrap',
+    columnGap: 4,
+    rowGap: 3,
     marginBottom: 2,
   },
   mrpLabel: {

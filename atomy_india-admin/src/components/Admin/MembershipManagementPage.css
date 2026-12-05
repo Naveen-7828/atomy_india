@@ -28,8 +28,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #e0f2fe;
-  color: #0284c7;
+  background-color: #EEF2FF;
+  color: #08267E;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -68,7 +68,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background-color: #00A3E0;
+  background-color: #08267E;
   color: #ffffff;
   border: none;
   border-radius: 6px;
@@ -101,8 +101,8 @@
 
 .membership-btn-secondary:hover {
   background-color: #f8fafc;
-  border-color: #00A3E0;
-  color: #00A3E0;
+  border-color: #08267E;
+  color: #08267E;
 }
 
 /* Success Toast */
@@ -135,8 +135,8 @@
 
 .kpi-gradient-wave-card {
   position: relative;
-  background: var(--card-grad, linear-gradient(145deg, #f0f9ff 0%, #e0f2fe 100%));
-  border: 1px solid var(--card-border, #bae6fd);
+  background: var(--card-grad, linear-gradient(145deg, #EEF2FF 0%, #EEF2FF 100%));
+  border: 1px solid var(--card-border, #C7D2FE);
   border-radius: 18px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.08);
   padding: 18px 20px 14px;
@@ -167,7 +167,7 @@
 .kpi-grad-title {
   font-size: 13px;
   font-weight: 700;
-  color: var(--card-title-color, #0369a1);
+  color: var(--card-title-color, #08267E);
   letter-spacing: 0.02em;
 }
 
@@ -211,7 +211,7 @@
 .kpi-grad-trend {
   font-size: 11px;
   font-weight: 700;
-  color: var(--card-title-color, #0369a1);
+  color: var(--card-title-color, #08267E);
   z-index: 2;
   display: flex;
   align-items: center;
@@ -258,8 +258,8 @@
 }
 
 .single-tier-pill {
-  background-color: #e0f2fe;
-  color: #0369a1;
+  background-color: #EEF2FF;
+  color: #08267E;
   font-size: 12px;
   font-weight: 700;
   padding: 4px 10px;
@@ -301,23 +301,23 @@
 }
 
 .plan-setting-card.recommended {
-  border: 2px solid #00A3E0;
-  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 28%);
-  box-shadow: 0 4px 16px rgba(0, 163, 224, 0.08);
+  border: 2px solid #08267E;
+  background: linear-gradient(180deg, #EEF2FF 0%, #ffffff 28%);
+  box-shadow: 0 4px 16px rgba(8, 38, 126, 0.08);
 }
 
 .plan-recommended-tag {
   position: absolute;
   top: -12px;
   right: 20px;
-  background-color: #00A3E0;
+  background-color: #08267E;
   color: #ffffff;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.6px;
   padding: 4px 12px;
   border-radius: 999px;
-  box-shadow: 0 2px 6px rgba(0, 163, 224, 0.3);
+  box-shadow: 0 2px 6px rgba(8, 38, 126, 0.3);
   text-transform: uppercase;
 }
 
@@ -346,7 +346,7 @@
 
 .plan-icon-wrap.monthly {
   background-color: #f1f5f9;
-  color: #0284c7;
+  color: #08267E;
 }
 
 .plan-icon-wrap.annual {
@@ -431,8 +431,8 @@
 }
 
 .plan-number-input:focus {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.15);
+  border-color: #08267E;
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.15);
 }
 
 .fee-period {
@@ -556,8 +556,8 @@
 }
 
 .toolbar-search-input:focus {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.12);
+  border-color: #08267E;
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.12);
 }
 
 .toolbar-filter-tabs {
@@ -586,7 +586,7 @@
 
 .filter-tab-pill.active {
   background-color: #ffffff;
-  color: #00A3E0;
+  color: #08267E;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -641,8 +641,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
-  color: #0284c7;
+  background: linear-gradient(135deg, #EEF2FF 0%, #C7D2FE 100%);
+  color: #08267E;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -675,8 +675,8 @@
 }
 
 .plan-pill.monthly {
-  background-color: #e0f2fe;
-  color: #0369a1;
+  background-color: #EEF2FF;
+  color: #08267E;
 }
 
 .member-pv-val {
@@ -840,8 +840,8 @@
 }
 
 .enroll-input:focus {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.15);
+  border-color: #08267E;
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.15);
 }
 
 .plan-selector-grid {
@@ -866,8 +866,8 @@
 }
 
 .plan-choice-card.selected {
-  border-color: #00A3E0;
-  background-color: #f0f9ff;
+  border-color: #08267E;
+  background-color: #EEF2FF;
 }
 
 .choice-title {
@@ -879,7 +879,7 @@
 .choice-price {
   font-size: 13px;
   font-weight: 600;
-  color: #00A3E0;
+  color: #08267E;
 }
 
 .choice-sub {

@@ -31,7 +31,7 @@ import './TerritoryManagementPage.css';
 // Helper to resolve order stage and label for high-level overview
 function getOrderStageOverview(order) {
   if (!order) {
-    return { stage: 1, stageTag: 'Stage 1: Placed', color: '#0284c7', bg: '#e0f2fe' };
+    return { stage: 1, stageTag: 'Stage 1: Placed', color: '#08267E', bg: '#EEF2FF' };
   }
   const isPickup = Boolean(
     order.fulfillmentType === 'STORE_PICKUP' ||
@@ -53,12 +53,12 @@ function getOrderStageOverview(order) {
       return { stage: 4, stageTag: 'Stage 4: Delivered', color: '#16a34a', bg: '#dcfce7' };
     }
     if (orderStatus.includes('READY')) {
-      return { stage: 3, stageTag: 'Stage 3: Ready for Pickup', color: '#0284c7', bg: '#e0f2fe' };
+      return { stage: 3, stageTag: 'Stage 3: Ready for Pickup', color: '#08267E', bg: '#EEF2FF' };
     }
     if (orderStatus.includes('PREPAR') || orderStatus.includes('PROCESS')) {
       return { stage: 2, stageTag: 'Stage 2: Preparing', color: '#d97706', bg: '#fef3c7' };
     }
-    return { stage: 1, stageTag: 'Stage 1: Placed', color: '#0284c7', bg: '#e0f2fe' };
+    return { stage: 1, stageTag: 'Stage 1: Placed', color: '#08267E', bg: '#EEF2FF' };
   }
 
   if (orderStatus.includes('DELIVER') || trackingStatus.includes('DELIVER')) {
@@ -68,12 +68,12 @@ function getOrderStageOverview(order) {
     return { stage: 4, stageTag: 'Stage 4: Out for Delivery', color: '#7c3aed', bg: '#f3e8ff' };
   }
   if (orderStatus.includes('SHIPPED') || orderStatus.includes('TRANSIT') || trackingStatus.includes('SHIPPED') || trackingStatus.includes('TRANSIT')) {
-    return { stage: 3, stageTag: 'Stage 3: In Transit', color: '#0284c7', bg: '#e0f2fe' };
+    return { stage: 3, stageTag: 'Stage 3: In Transit', color: '#08267E', bg: '#EEF2FF' };
   }
   if (orderStatus.includes('PREPAR') || orderStatus.includes('PROCESS') || trackingStatus.includes('PREPAR') || trackingStatus.includes('PROCESS')) {
     return { stage: 2, stageTag: 'Stage 2: Preparing', color: '#d97706', bg: '#fef3c7' };
   }
-  return { stage: 1, stageTag: 'Stage 1: Placed', color: '#0284c7', bg: '#e0f2fe' };
+  return { stage: 1, stageTag: 'Stage 1: Placed', color: '#08267E', bg: '#EEF2FF' };
 }
 
 // Helper to resolve product items from order
@@ -370,7 +370,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
             <div className="territory-header-divider" style={{ height: '28px', width: '1px', background: '#cbd5e1' }} />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <Building2 size={20} color="#0284c7" />
+                <Building2 size={20} color="#08267E" />
                 <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
                   {dist.businessName || dist.distributorName} — Overall Overview
                 </h3>
@@ -379,10 +379,10 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                 </span>
                 {dist.onLeave && (
                   <span style={{ fontSize: '11px', fontWeight: 800, background: '#fef3c7', color: '#b45309', padding: '2px 8px', borderRadius: '6px', border: '1px solid #fde68a' }}>
-                    🌴 ON LEAVE (DELEGATED)
+                    ðŸŒ´ ON LEAVE (DELEGATED)
                   </span>
                 )}
-                <span style={{ fontSize: '11.5px', fontWeight: 700, background: '#e0f2fe', color: '#0369a1', padding: '3px 10px', borderRadius: '12px', border: '1px solid #bae6fd' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, background: '#EEF2FF', color: '#08267E', padding: '3px 10px', borderRadius: '12px', border: '1px solid #C7D2FE' }}>
                   PIN: {dist.primaryPincode}
                 </span>
               </div>
@@ -393,7 +393,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '12px', color: '#0369a1', background: '#e0f2fe', padding: '6px 14px', borderRadius: '14px', fontWeight: 700, border: '1px solid #bae6fd' }}>
+            <span style={{ fontSize: '12px', color: '#08267E', background: '#EEF2FF', padding: '6px 14px', borderRadius: '14px', fontWeight: 700, border: '1px solid #C7D2FE' }}>
               Commission Rate: {dist.commissionRate || 7.5}%
             </span>
           </div>
@@ -402,12 +402,12 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
         {/* 2. Top Overview 4 KPI Cards for this Distributor */}
         <div className="territory-stats-grid" style={{ marginBottom: '24px' }}>
           {/* Card 1: Total Sales */}
-          <div className="territory-stat-card" style={{ borderLeft: '4px solid #0284c7' }}>
+          <div className="territory-stat-card" style={{ borderLeft: '4px solid #08267E' }}>
             <div className="territory-stat-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span>Total Territory Sales</span>
-              <IndianRupee size={16} color="#0284c7" />
+              <IndianRupee size={16} color="#08267E" />
             </div>
-            <div className="territory-stat-value" style={{ color: '#0284c7', whiteSpace: 'nowrap' }}>
+            <div className="territory-stat-value" style={{ color: '#08267E', whiteSpace: 'nowrap' }}>
               ₹&nbsp;{Number(dist.totalSales || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </div>
             <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '4px' }}>
@@ -467,7 +467,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
               padding: '9px 18px',
               borderRadius: '8px',
               border: 'none',
-              background: overviewTab === 'customers' ? '#0284c7' : '#f1f5f9',
+              background: overviewTab === 'customers' ? '#08267E' : '#f1f5f9',
               color: overviewTab === 'customers' ? '#ffffff' : '#475569',
               fontWeight: 700,
               fontSize: '13.5px',
@@ -489,7 +489,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
               padding: '9px 18px',
               borderRadius: '8px',
               border: 'none',
-              background: overviewTab === 'orders' ? '#0284c7' : '#f1f5f9',
+              background: overviewTab === 'orders' ? '#08267E' : '#f1f5f9',
               color: overviewTab === 'orders' ? '#ffffff' : '#475569',
               fontWeight: 700,
               fontSize: '13.5px',
@@ -566,8 +566,8 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                               width: '34px',
                               height: '34px',
                               borderRadius: '50%',
-                              background: '#e0f2fe',
-                              color: '#0284c7',
+                              background: '#EEF2FF',
+                              color: '#08267E',
                               fontWeight: 800,
                               fontSize: '13px',
                               display: 'flex',
@@ -613,7 +613,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                           </div>
                         </td>
                         <td style={{ padding: '14px 18px', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                          <span style={{ padding: '4px 10px', background: '#e0f2fe', color: '#0369a1', borderRadius: '12px', fontWeight: 700, fontSize: '12px' }}>
+                          <span style={{ padding: '4px 10px', background: '#EEF2FF', color: '#08267E', borderRadius: '12px', fontWeight: 700, fontSize: '12px' }}>
                             {c.computedOrders || 1} order{(c.computedOrders || 1) !== 1 ? 's' : ''}
                           </span>
                         </td>
@@ -815,7 +815,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
               <div style={{ background: '#ffffff', borderRadius: '16px', width: '100%', maxWidth: '840px', maxHeight: 'calc(100vh - 110px)', overflowY: 'auto', padding: '24px 28px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', margin: 'auto 0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #f1f5f9', paddingBottom: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#e0f2fe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0284c7' }}>
+                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#08267E' }}>
                       <Users size={20} />
                     </div>
                     <div>
@@ -846,7 +846,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                   </div>
                   <div style={{ background: '#ffffff', padding: '12px', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
                     <div style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>Total Orders</div>
-                    <div style={{ fontSize: '18px', fontWeight: 800, color: '#0284c7', marginTop: '2px' }}>{ordersToShow.length || inspectedCustomer.computedOrders || 1}</div>
+                    <div style={{ fontSize: '18px', fontWeight: 800, color: '#08267E', marginTop: '2px' }}>{ordersToShow.length || inspectedCustomer.computedOrders || 1}</div>
                     <div style={{ fontSize: '11px', color: '#64748b' }}>lifetime placed</div>
                   </div>
                   <div style={{ background: '#ffffff', padding: '12px', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
@@ -862,7 +862,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                 <div style={{ marginBottom: '20px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Package size={17} color="#0284c7" />
+                      <Package size={17} color="#08267E" />
                       <h4 style={{ margin: 0, fontSize: '13.5px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         Customer Orders & Fulfillment Stage ({ordersToShow.length})
                       </h4>
@@ -901,7 +901,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                             return (
                               <tr key={ord.orderId || ord.id || idx} style={{ borderBottom: idx < ordersToShow.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
                                 <td style={{ padding: '12px 14px' }}>
-                                  <div style={{ fontWeight: 800, color: '#0284c7', fontFamily: 'monospace', fontSize: '12.5px' }}>
+                                  <div style={{ fontWeight: 800, color: '#08267E', fontFamily: 'monospace', fontSize: '12.5px' }}>
                                     {ord.orderId || ord.id}
                                   </div>
                                   <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
@@ -945,9 +945,9 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                                     style={{
                                       padding: '5px 12px',
                                       borderRadius: '6px',
-                                      border: '1px solid #bae6fd',
+                                      border: '1px solid #C7D2FE',
                                       background: '#f0f9ff',
-                                      color: '#0284c7',
+                                      color: '#08267E',
                                       fontSize: '12px',
                                       fontWeight: 700,
                                       cursor: 'pointer',
@@ -974,7 +974,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                   <button
                     type="button"
                     onClick={() => setInspectedCustomer(null)}
-                    style={{ padding: '9px 20px', background: '#0284c7', color: '#ffffff', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                    style={{ padding: '9px 20px', background: '#08267E', color: '#ffffff', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
                   >
                     Close
                   </button>
@@ -995,7 +995,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
               <div style={{ background: '#ffffff', borderRadius: '16px', width: '100%', maxWidth: '840px', maxHeight: 'calc(100vh - 110px)', overflowY: 'auto', padding: '24px 28px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', margin: 'auto 0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #f1f5f9', paddingBottom: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#e0f2fe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0284c7' }}>
+                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#08267E' }}>
                       <Package size={20} />
                     </div>
                     <div>
@@ -1026,7 +1026,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                 <div style={{ marginBottom: '18px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <ShoppingBag size={15} color="#0284c7" />
+                      <ShoppingBag size={15} color="#08267E" />
                       <h4 style={{ margin: 0, fontSize: '12.5px', fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         Purchased Products Breakdown ({orderItems.length} {orderItems.length === 1 ? 'item' : 'items'})
                       </h4>
@@ -1092,7 +1092,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                   <button
                     type="button"
                     onClick={() => setInspectedOrder(null)}
-                    style={{ padding: '9px 20px', background: '#0284c7', color: '#ffffff', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                    style={{ padding: '9px 20px', background: '#08267E', color: '#ffffff', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
                   >
                     Close
                   </button>
@@ -1121,10 +1121,10 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
       {/* 2. Top 3 KPI Cards as requested: Total Distributors, Total Covered Area, Commission */}
       <div className="territory-stats-grid" style={{ marginBottom: '24px' }}>
         {/* KPI 1: Total Distributors */}
-        <div className="territory-stat-card" style={{ borderLeft: '4px solid #0284c7' }}>
+        <div className="territory-stat-card" style={{ borderLeft: '4px solid #08267E' }}>
           <div className="territory-stat-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span>Total Distributors</span>
-            <Building2 size={18} color="#0284c7" />
+            <Building2 size={18} color="#08267E" />
           </div>
           <div className="territory-stat-value" style={{ color: '#0f172a' }}>
             {totalDistributorsCount} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>Active Regional Hub{totalDistributorsCount !== 1 ? 's' : ''}</span>
@@ -1226,7 +1226,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                   {/* Hub & ID */}
                   <td style={{ padding: '12px 10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#e0f2fe', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#EEF2FF', color: '#08267E', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <Building2 size={18} />
                       </div>
                       <div style={{ minWidth: 0 }}>
@@ -1239,13 +1239,13 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
                               Co-Manager (Shared Hub)
                             </span>
                           ) : (
-                            <span style={{ fontSize: '10px', background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
+                            <span style={{ fontSize: '10px', background: '#EEF2FF', color: '#08267E', border: '1px solid #C7D2FE', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
                               Primary Franchise
                             </span>
                           )}
                           {d.onLeave && (
                             <span style={{ fontSize: '10px', background: '#fef3c7', color: '#b45309', border: '1px solid #fde68a', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
-                              🌴 On Leave
+                              ðŸŒ´ On Leave
                             </span>
                           )}
                         </div>
@@ -1258,7 +1258,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
 
                   {/* Assigned Territory */}
                   <td style={{ padding: '12px 10px' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700, color: '#0284c7', fontSize: '12.5px' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700, color: '#08267E', fontSize: '12.5px' }}>
                       <MapPin size={13} />
                       <span>PIN: {d.primaryPincode}</span>
                     </div>

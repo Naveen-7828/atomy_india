@@ -7,6 +7,7 @@ export const HERO_SLIDES = [
     bg: "#072044",
     textColor: "#ffffff",
     hasTextOverlay: false,
+    fitMode: "cover",
     viewTarget: "seminars"
   },
   {
@@ -17,6 +18,7 @@ export const HERO_SLIDES = [
     bg: "#ced3d6",
     textColor: "#222222",
     hasTextOverlay: false,
+    fitMode: "cover",
     viewTarget: "about"
   },
   {
@@ -28,6 +30,7 @@ export const HERO_SLIDES = [
     bg: "#f3f5f8",
     textColor: "#222222",
     hasTextOverlay: false,
+    fitMode: "cover",
     viewTarget: "membership"
   },
   {

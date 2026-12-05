@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    COUPONS & PROMOTIONAL VOUCHERS MANAGER STYLES (Admin Dashboard)
    ========================================================================== */
 
@@ -43,8 +43,8 @@
 }
 
 .kpi-icon-wrap.blue {
-  background: #f0f9ff;
-  color: #00A3E0;
+  background: #EEF2FF;
+  color: #08267E;
 }
 
 .kpi-icon-wrap.green {
@@ -128,8 +128,8 @@
 }
 
 .coupon-search-box .search-input:focus {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.12);
+  border-color: #08267E;
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.12);
 }
 
 .search-clear-btn {
@@ -173,13 +173,13 @@
 }
 
 .coupon-select-trigger:hover {
-  border-color: #00A3E0;
+  border-color: #08267E;
   background-color: #f8fafc;
 }
 
 .coupon-select-trigger.active {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.14);
+  border-color: #08267E;
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.14);
   background-color: #ffffff;
 }
 
@@ -258,13 +258,13 @@
 
 .coupon-manager-root .custom-dropdown-item:hover {
   background: #f8fafc;
-  color: #00A3E0;
+  color: #08267E;
 }
 
 .coupon-manager-root .custom-dropdown-item.selected {
   font-weight: 700;
-  color: #0284c7;
-  background: #f0f9ff;
+  color: #08267E;
+  background: #EEF2FF;
 }
 
 .filter-group {
@@ -289,7 +289,7 @@
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300A3E0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2308267E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   background-size: 14px;
@@ -299,13 +299,13 @@
 }
 
 .filter-select:hover {
-  border-color: #00A3E0;
+  border-color: #08267E;
   background-color: #f8fafc;
 }
 
 .filter-select:focus {
-  border-color: #00A3E0;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.15);
+  border-color: #08267E;
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.15);
 }
 
 /* 3. Empty State */
@@ -358,8 +358,8 @@
 }
 
 .coupon-management-card:hover {
-  border-color: #00A3E0;
-  box-shadow: 0 8px 24px rgba(0, 163, 224, 0.1);
+  border-color: #08267E;
+  box-shadow: 0 8px 24px rgba(8, 38, 126, 0.1);
   transform: translateY(-2px);
 }
 
@@ -387,9 +387,9 @@
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 1px;
-  color: #00A3E0;
-  background: #f0f9ff;
-  border: 1.5px dashed #00A3E0;
+  color: #08267E;
+  background: #EEF2FF;
+  border: 1.5px dashed #08267E;
   padding: 4px 10px;
   border-radius: 6px;
 }
@@ -409,9 +409,9 @@
 }
 
 .copy-btn:hover {
-  background: #e0f2fe;
-  color: #0284c7;
-  border-color: #bae6fd;
+  background: #EEF2FF;
+  color: #08267E;
+  border-color: #C7D2FE;
 }
 
 .status-scope-cluster {
@@ -476,14 +476,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #00A3E0 0%, #0284c7 100%);
+  background: linear-gradient(135deg, #08267E 0%, #08267E 100%);
   color: #ffffff;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.5px;
   padding: 4px 10px;
   border-radius: 6px;
-  box-shadow: 0 2px 6px rgba(0, 163, 224, 0.25);
+  box-shadow: 0 2px 6px rgba(8, 38, 126, 0.25);
 }
 
 .coupon-card-title {
@@ -548,7 +548,7 @@
 
 .progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #00A3E0, #10b981);
+  background: linear-gradient(90deg, #08267E, #10b981);
   border-radius: 999px;
   transition: width 0.3s ease;
 }
@@ -593,9 +593,9 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 6px;
-  border: 1px solid #bae6fd;
-  background: #f0f9ff;
-  color: #0284c7;
+  border: 1px solid #C7D2FE;
+  background: #EEF2FF;
+  color: #08267E;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -603,7 +603,7 @@
 }
 
 .edit-action-btn:hover {
-  background: #e0f2fe;
+  background: #EEF2FF;
 }
 
 .delete-action-btn {
@@ -632,16 +632,16 @@
   padding: 3px 8px;
   font-size: 11px;
   font-weight: 700;
-  color: #0284c7;
-  background: #e0f2fe;
-  border: 1px solid #bae6fd;
+  color: #08267E;
+  background: #EEF2FF;
+  border: 1px solid #C7D2FE;
   border-radius: 5px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .generate-code-btn:hover {
-  background: #bae6fd;
+  background: #C7D2FE;
 }
 
 .coupon-preview-strip {
@@ -675,7 +675,7 @@
 
 .preview-pill .p-code {
   font-weight: 800;
-  color: #00A3E0;
+  color: #08267E;
   font-family: monospace;
 }
 

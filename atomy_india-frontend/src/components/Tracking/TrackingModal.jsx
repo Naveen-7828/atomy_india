@@ -63,7 +63,7 @@ export default function TrackingModal({ isOpen, onClose, initialOrderId = '' }) 
       <div className="tracking-modal" onClick={(e) => e.stopPropagation()}>
         <div className="tracking-header">
           <div className="tracking-header-title">
-            <Truck size={20} color="#00A3E0" />
+            <Truck size={20} color="#08267E" />
             <span>Track Order & Delivery Status</span>
           </div>
           <button className="tracking-close-btn" onClick={onClose}>

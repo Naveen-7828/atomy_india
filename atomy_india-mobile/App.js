@@ -602,11 +602,12 @@ export default function App() {
         if (Array.isArray(remoteOrders) && remoteOrders.length > 0) {
           const mapStatus = (st) => {
             const raw = (st || '').toUpperCase();
-            if (raw.includes('DELIVER')) return 'Delivered';
+            if (raw.includes('CANCEL')) return 'Cancelled';
             if (raw.includes('OUT')) return 'Out for Delivery';
+            if (raw.includes('DELIVER') || raw.includes('COLLECT')) return 'Delivered';
+            if (raw.includes('READY')) return 'Ready for Pickup';
             if (raw.includes('TRANSIT') || raw.includes('SHIPPED') || raw.includes('DISPATCH')) return 'In Transit';
             if (raw.includes('PREPAR') || raw.includes('PACK') || raw.includes('PROCESS')) return 'Preparing Shipment';
-            if (raw.includes('CANCEL')) return 'Cancelled';
             return 'Order Placed';
           };
 
@@ -867,71 +868,82 @@ export default function App() {
     }
   };
 
-  // Stack-based Back navigation (restores previous screen and its exact state)
+  // Stack-based Back navigation (synchronous return for BackHandler & swipe-back)
   const handleNavigateBack = () => {
-    if (isCategoryModalOpen) {
+    if (isCategoryModalOpenRef.current) {
       setIsCategoryModalOpen(false);
       return true;
     }
-    if (isMembershipModalOpen) {
+    if (isMembershipModalOpenRef.current) {
       setIsMembershipModalOpen(false);
       return true;
     }
+    if (isRecentlyViewedModalOpenRef.current) {
+      setIsRecentlyViewedModalOpen(false);
+      return true;
+    }
 
-    let handled = false;
-    setNavHistory((prev) => {
-      if (prev.length === 0) {
-        if (currentScreen !== 'home') {
-          setCurrentScreen('home');
-          setActiveBottomTab('home');
-          setSelectedProduct(null);
-          setSelectedCategory(null);
-          handled = true;
-        }
-        return [];
+    const history = navHistoryRef.current;
+    const activeScreen = currentScreenRef.current;
+
+    if (!history || history.length === 0) {
+      if (activeScreen !== 'home') {
+        currentScreenRef.current = 'home';
+        setCurrentScreen('home');
+        setActiveBottomTab('home');
+        setSelectedProduct(null);
+        setSelectedCategory(null);
+        return true;
+      }
+      if (selectedCategoryRef.current) {
+        selectedCategoryRef.current = null;
+        setSelectedCategory(null);
+        return true;
+      }
+      return false;
+    }
+
+    const nextHistory = [...history];
+    const prevEntry = nextHistory.pop();
+    navHistoryRef.current = nextHistory;
+    setNavHistory(nextHistory);
+
+    const prevScreen =
+      typeof prevEntry === 'string' ? prevEntry : prevEntry?.screen || 'home';
+    currentScreenRef.current = prevScreen;
+    setCurrentScreen(prevScreen);
+
+    if (prevEntry && typeof prevEntry === 'object') {
+      if (prevEntry.product !== undefined) {
+        setSelectedProduct(prevEntry.product);
+      } else if (prevScreen !== 'product_detail') {
+        setSelectedProduct(null);
       }
 
-      handled = true;
-      const nextHistory = [...prev];
-      const prevEntry = nextHistory.pop();
+      if (prevEntry.category !== undefined) {
+        selectedCategoryRef.current = prevEntry.category;
+        setSelectedCategory(prevEntry.category);
+      }
 
-      const prevScreen =
-        typeof prevEntry === 'string' ? prevEntry : prevEntry?.screen || 'home';
-      setCurrentScreen(prevScreen);
-
-      if (prevEntry && typeof prevEntry === 'object') {
-        if (prevEntry.product !== undefined) {
-          setSelectedProduct(prevEntry.product);
-        } else if (prevScreen !== 'product_detail') {
-          setSelectedProduct(null);
-        }
-
-        if (prevEntry.category !== undefined) {
-          setSelectedCategory(prevEntry.category);
-        }
-
-        if (prevEntry.activeBottomTab !== undefined) {
-          setActiveBottomTab(prevEntry.activeBottomTab);
-        } else if (['home', 'favorites', 'profile'].includes(prevScreen)) {
-          setActiveBottomTab(prevScreen);
-        } else {
-          setActiveBottomTab(null);
-        }
+      if (prevEntry.activeBottomTab !== undefined) {
+        setActiveBottomTab(prevEntry.activeBottomTab);
+      } else if (['home', 'favorites', 'profile'].includes(prevScreen)) {
+        setActiveBottomTab(prevScreen);
       } else {
-        if (prevScreen !== 'product_detail') {
-          setSelectedProduct(null);
-        }
-        if (['home', 'favorites', 'profile'].includes(prevScreen)) {
-          setActiveBottomTab(prevScreen);
-        } else {
-          setActiveBottomTab(null);
-        }
+        setActiveBottomTab(null);
       }
+    } else {
+      if (prevScreen !== 'product_detail') {
+        setSelectedProduct(null);
+      }
+      if (['home', 'favorites', 'profile'].includes(prevScreen)) {
+        setActiveBottomTab(prevScreen);
+      } else {
+        setActiveBottomTab(null);
+      }
+    }
 
-      return nextHistory;
-    });
-
-    return handled;
+    return true;
   };
 
   // Return directly to Home screen and reset navigation stack
@@ -1120,34 +1132,30 @@ export default function App() {
     navigateTo('payment_summary');
   };
 
-  // Refs to allow PanResponder callbacks to always have latest state without recreation
+  // Refs to allow BackHandler & PanResponder callbacks to always read latest state synchronously
   const currentScreenRef = useRef(currentScreen);
   const navHistoryRef = useRef(navHistory);
-  useEffect(() => {
-    currentScreenRef.current = currentScreen;
-    navHistoryRef.current = navHistory;
-  }, [currentScreen, navHistory]);
+  const selectedCategoryRef = useRef(selectedCategory);
+  const isCategoryModalOpenRef = useRef(isCategoryModalOpen);
+  const isMembershipModalOpenRef = useRef(isMembershipModalOpen);
+  const isRecentlyViewedModalOpenRef = useRef(isRecentlyViewedModalOpen);
+  const handleNavigateBackRef = useRef(handleNavigateBack);
 
-  // Mobile in-built back button listener (Android Hardware / System Back button)
+  currentScreenRef.current = currentScreen;
+  navHistoryRef.current = navHistory;
+  selectedCategoryRef.current = selectedCategory;
+  isCategoryModalOpenRef.current = isCategoryModalOpen;
+  isMembershipModalOpenRef.current = isMembershipModalOpen;
+  isRecentlyViewedModalOpenRef.current = isRecentlyViewedModalOpen;
+  handleNavigateBackRef.current = handleNavigateBack;
+
+  // Mobile in-built back button listener (Android Hardware / System Back & Edge Back Gesture)
   useEffect(() => {
-    const onBackPress = () => {
-      if (isCategoryModalOpen) {
-        setIsCategoryModalOpen(false);
-        return true;
-      }
-      if (isMembershipModalOpen) {
-        setIsMembershipModalOpen(false);
-        return true;
-      }
-      if (currentScreen !== 'home' || navHistory.length > 0) {
-        return handleNavigateBack();
-      }
-      return false;
-    };
+    const onBackPress = () => handleNavigateBackRef.current();
 
     const backSub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => backSub.remove();
-  }, [currentScreen, navHistory, isCategoryModalOpen, isMembershipModalOpen]);
+  }, []);
 
   // Global mobile edge swipe-back gesture responder (swiping from left screen edge towards right)
   const panResponder = useRef(
@@ -1158,12 +1166,17 @@ export default function App() {
           gestureState.dx > 20 &&
           Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.5;
         const canGoBack =
-          currentScreenRef.current !== 'home' || navHistoryRef.current.length > 0;
+          currentScreenRef.current !== 'home' ||
+          navHistoryRef.current.length > 0 ||
+          Boolean(selectedCategoryRef.current) ||
+          isCategoryModalOpenRef.current ||
+          isMembershipModalOpenRef.current ||
+          isRecentlyViewedModalOpenRef.current;
         return isFromLeftEdge && isSwipingRight && canGoBack;
       },
       onPanResponderRelease: (evt, gestureState) => {
         if (gestureState.dx > 60 || gestureState.vx > 0.4) {
-          handleNavigateBack();
+          handleNavigateBackRef.current();
         }
       },
     })
@@ -2295,7 +2308,7 @@ export default function App() {
                             ? 'checkmark'
                             : 'information-circle'
                   }
-                  size={15}
+                  size={18}
                   color="#FFFFFF"
                 />
               </View>
@@ -2324,7 +2337,7 @@ export default function App() {
                   }}
                 >
                   <Text style={styles.toastActionText}>{toast.actionLabel}</Text>
-                  <Ionicons name="arrow-forward" size={11} color="#FFFFFF" />
+                  <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
                 </TouchableOpacity>
               )}
 
@@ -2432,16 +2445,17 @@ const styles = StyleSheet.create({
   // Modern Interactive Web-Style Toast Notification Styles (Compact & Theme-Aligned)
   webStyleToastCard: {
     position: 'absolute',
-    bottom: 76,
+    bottom: 78,
     alignSelf: 'center',
-    minWidth: 230,
-    maxWidth: 310,
+    width: '92%',
+    minWidth: 280,
+    maxWidth: 380,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    paddingVertical: 7,
-    paddingHorizontal: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -2455,15 +2469,15 @@ const styles = StyleSheet.create({
   toastLeftGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     flexShrink: 1,
     minWidth: 0,
-    marginRight: 8,
+    marginRight: 10,
   },
   toastIconBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -2489,32 +2503,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   toastTitleText: {
-    fontSize: 12.5,
+    fontSize: 14.5,
     fontWeight: '700',
     color: '#0F172A',
     letterSpacing: -0.2,
-    lineHeight: 16,
+    lineHeight: 19,
   },
   toastMessageText: {
-    fontSize: 11,
+    fontSize: 12.5,
     color: '#475569',
-    marginTop: 1,
-    lineHeight: 14,
+    marginTop: 2,
+    lineHeight: 17,
   },
   toastRightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
     flexShrink: 0,
   },
   toastActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     backgroundColor: '#08267E',
-    paddingVertical: 4,
-    paddingHorizontal: 9,
-    borderRadius: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 16,
     shadowColor: '#08267E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.28,
@@ -2522,14 +2536,14 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   toastActionText: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   toastCloseBtn: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',

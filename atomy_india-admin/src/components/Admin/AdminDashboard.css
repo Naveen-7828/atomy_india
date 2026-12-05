@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    ATOMY INDIA - MASTER ADMIN CONTROL CENTER STYLES
    ========================================================================== */
 
@@ -280,9 +280,9 @@
 }
 
 .sound-pill-btn:hover {
-  background-color: #e0f2fe;
+  background-color: #EEF2FF;
   color: #08267e;
-  border-color: #bae6fd;
+  border-color: #C7D2FE;
 }
 
 .simulate-pill-btn {
@@ -652,6 +652,8 @@
 .profile-avatar-large {
   width: 64px;
   height: 64px;
+  min-width: 64px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: linear-gradient(135deg, #08267e, #002c6c);
   color: #ffffff;
@@ -676,7 +678,7 @@
   letter-spacing: 0.06em;
   padding: 2px 7px;
   border-radius: 4px;
-  background: #e0f2fe;
+  background: #EEF2FF;
   color: #08267e;
 }
 
@@ -701,21 +703,29 @@
 
 .profile-hero-right {
   display: flex;
-  align-items: center;
-  gap: 18px;
+  align-items: stretch;
+  flex-shrink: 0;
+  gap: 14px;
 }
 
 .profile-stat-box {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  padding: 10px 16px;
+  padding: 12px 18px;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .stat-label {
   display: block;
   font-size: 11px;
+  white-space: nowrap;
   color: #64748b;
   font-weight: 600;
 }
@@ -800,7 +810,7 @@
 
 .refund-workflow-box {
   background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  border: 1px solid #C7D2FE;
   border-radius: 10px;
   padding: 16px 20px;
 }
@@ -1434,8 +1444,8 @@
 
 .kpi-gradient-wave-card {
   position: relative;
-  background: var(--card-grad, linear-gradient(145deg, #f0f9ff 0%, #e0f2fe 100%));
-  border: 1px solid var(--card-border, #bae6fd);
+  background: var(--card-grad, linear-gradient(145deg, #f0f9ff 0%, #EEF2FF 100%));
+  border: 1px solid var(--card-border, #C7D2FE);
   border-radius: 18px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.08);
   padding: 18px 20px 14px;
@@ -2715,7 +2725,7 @@
 .order-id-badge {
   display: inline-block;
   background-color: #f0f9ff;
-  border: 1px solid #bae6fd;
+  border: 1px solid #C7D2FE;
   border-radius: 6px;
   padding: 3px 8px;
   margin-bottom: 4px;
@@ -2847,9 +2857,9 @@
 }
 
 .status-select.placed {
-  background-color: #e0f2fe;
+  background-color: #EEF2FF;
   color: #08267e;
-  border-color: #bae6fd;
+  border-color: #C7D2FE;
 }
 
 .status-select.processing {
@@ -2900,7 +2910,7 @@
 .action-pill-btn.detail:hover {
   background-color: #f0f9ff;
   color: #08267e;
-  border-color: #bae6fd;
+  border-color: #C7D2FE;
 }
 
 .action-pill-btn.tracking:hover {
@@ -3201,7 +3211,7 @@ select.atomy-dropdown:focus,
 }
 
 .status-badge-chip.status-open {
-  background: #e0f2fe;
+  background: #EEF2FF;
   color: #08267e;
 }
 
@@ -3235,7 +3245,7 @@ select.atomy-dropdown:focus,
 .support-empty-icon-bubble {
   width: 76px;
   height: 76px;
-  background: #e0f2fe;
+  background: #EEF2FF;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -3311,7 +3321,7 @@ select.atomy-dropdown:focus,
 }
 
 .ticket-summary-item.selected {
-  background-color: #e0f2fe;
+  background-color: #EEF2FF;
   border-left: 4px solid #08267e;
 }
 
@@ -3648,9 +3658,9 @@ select.atomy-dropdown:focus,
 }
 
 .switch-status-pill.on {
-  background-color: #e0f2fe !important;
+  background-color: #EEF2FF !important;
   color: #08267e !important;
-  border: 1px solid #bae6fd !important;
+  border: 1px solid #C7D2FE !important;
 }
 
 .switch-status-pill.off {
@@ -3926,7 +3936,7 @@ input:checked + .slider:before {
   letter-spacing: 0.05em;
   margin-bottom: 12px;
   padding-bottom: 6px;
-  border-bottom: 1px solid #e0f2fe;
+  border-bottom: 1px solid #EEF2FF;
 }
 
 .modal-row-2 {
@@ -5038,12 +5048,12 @@ input:checked + .slider:before {
 
 .sub-sidebar-item:hover {
   background: #f0f9ff;
-  border-color: #e0f2fe;
+  border-color: #EEF2FF;
 }
 
 .sub-sidebar-item.active {
   background: #f0f9ff;
-  border-color: #bae6fd;
+  border-color: #C7D2FE;
   box-shadow: 0 2px 8px rgba(8, 38, 126, 0.12);
 }
 
@@ -5204,7 +5214,7 @@ input:checked + .slider:before {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #e0f2fe;
+  background: #EEF2FF;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6050,7 +6060,7 @@ input:checked + .slider:before {
   /* Vibrant Colors for Mobile Inventory Tiles */
   .inv-summary-tile.tile-blue {
     background: #ffffff !important;
-    border: 1px solid #bae6fd !important;
+    border: 1px solid #C7D2FE !important;
     border-left: 4.5px solid #08267e !important;
   }
   .inv-summary-tile.tile-blue .tile-label { color: #08267e !important; }
@@ -7387,7 +7397,7 @@ input:checked + .slider:before {
   align-items: center;
   gap: 6px;
   background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  border: 1px solid #C7D2FE;
   color: #08267e;
   padding: 6px 12px;
   border-radius: 8px;
@@ -7399,7 +7409,7 @@ input:checked + .slider:before {
 }
 
 .mobile-hamburger-btn:hover {
-  background: #e0f2fe;
+  background: #EEF2FF;
 }
 
 .mobile-hamburger-text {
@@ -7504,7 +7514,7 @@ input:checked + .slider:before {
 .mobile-drawer-pin {
   font-size: 11px;
   font-weight: 600;
-  color: #e0f2fe;
+  color: #EEF2FF;
 }
 
 .mobile-drawer-close-btn {
@@ -7749,7 +7759,7 @@ input:checked + .slider:before {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #e0f2fe;
+  background: #EEF2FF;
   display: flex;
   align-items: center;
   justify-content: center;

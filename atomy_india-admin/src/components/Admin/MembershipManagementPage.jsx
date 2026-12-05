@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Crown, 
-  ShieldCheck, 
-  TrendingUp, 
-  Gift, 
-  Percent, 
-  Sparkles, 
-  Users, 
-  Search, 
-  Plus, 
-  CheckCircle2, 
-  Zap, 
+import {
+  Crown,
+  ShieldCheck,
+  TrendingUp,
+  Gift,
+  Percent,
+  Sparkles,
+  Users,
+  Search,
+  Plus,
+  CheckCircle2,
+  Zap,
   Calendar,
   Save,
   Check,
@@ -22,10 +22,10 @@ import {
   RotateCw,
   Clock
 } from 'lucide-react';
-import { 
-  getMembershipSettings, 
-  saveMembershipSettings, 
-  getMembersRegistry, 
+import {
+  getMembershipSettings,
+  saveMembershipSettings,
+  getMembersRegistry,
   saveMembersRegistry,
   addMemberToRegistry,
   updateMemberStatus,
@@ -53,7 +53,7 @@ export default function MembershipManagementPage() {
       return String(dateStr).split('T')[0];
     }
   };
-  
+
   // New Member form state
   const [newMemberForm, setNewMemberForm] = useState({
     name: '',
@@ -145,8 +145,8 @@ export default function MembershipManagementPage() {
     // Optimistic UI update
     setMembers(prev => prev.map(m => {
       if (m.id === memberId) {
-        return { 
-          ...m, 
+        return {
+          ...m,
           status: newStatus,
           ...(newExpiryDate ? { expiryDate: newExpiryDate, startDate: now.toISOString().split('T')[0] } : {})
         };
@@ -186,8 +186,8 @@ export default function MembershipManagementPage() {
 
   // Filter members
   const filteredMembers = members.filter((m) => {
-    const matchPlan = 
-      planFilter === 'ALL' || 
+    const matchPlan =
+      planFilter === 'ALL' ||
       (planFilter === 'MONTHLY' && m.plan === 'MONTHLY') ||
       (planFilter === 'ANNUAL' && m.plan === 'ANNUAL') ||
       (planFilter === 'ACTIVE' && m.status === 'ACTIVE') ||
@@ -200,9 +200,9 @@ export default function MembershipManagementPage() {
     const id = (m.id || '').toLowerCase();
     const payId = (m.paymentId || '').toLowerCase();
 
-    const matchSearch = !q || 
-      name.includes(q) || 
-      email.includes(q) || 
+    const matchSearch = !q ||
+      name.includes(q) ||
+      email.includes(q) ||
       id.includes(q) ||
       phone.includes(q) ||
       payId.includes(q);
@@ -223,7 +223,7 @@ export default function MembershipManagementPage() {
           const isToday = exp.getFullYear() === now.getFullYear() && exp.getMonth() === now.getMonth() && exp.getDate() === now.getDate();
           return exp <= now && !isToday;
         }
-      } catch {}
+      } catch { }
     }
     return false;
   };
@@ -247,37 +247,37 @@ export default function MembershipManagementPage() {
           </div>
           <h2 className="membership-page-title">Membership Management</h2>
           <p className="membership-page-subtitle">
-            Single class membership model with Monthly & Annual billing plans. Active members automatically unlock wholesale 
+            Single class membership model with Monthly & Annual billing plans. Active members automatically unlock wholesale
             <strong> Distributor Price (DP)</strong> instead of MRP and earn <strong>Personal PV Points</strong> on every purchase.
           </p>
         </div>
 
         <div className="membership-header-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="membership-btn-secondary"
             onClick={handleSyncDatabase}
             disabled={isLoading}
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '6px', 
-              padding: '9px 14px', 
-              borderRadius: '6px', 
-              border: '1px solid #cbd5e1', 
-              background: '#ffffff', 
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '9px 14px',
+              borderRadius: '6px',
+              border: '1px solid #cbd5e1',
+              background: '#ffffff',
               color: '#334155',
-              cursor: 'pointer', 
-              fontWeight: 600, 
-              fontSize: '13px' 
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: '13px'
             }}
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
             <span>{isLoading ? 'Syncing...' : 'Sync Database'}</span>
           </button>
 
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="membership-btn-primary"
             onClick={() => setIsEnrollModalOpen(true)}
           >
@@ -299,22 +299,22 @@ export default function MembershipManagementPage() {
         <div
           className="kpi-gradient-wave-card"
           style={{
-            '--card-grad': 'linear-gradient(145deg, #f0f9ff 0%, #e0f2fe 100%)',
-            '--card-border': '#bae6fd',
-            '--card-title-color': '#0369a1'
+            '--card-grad': 'linear-gradient(145deg, #EEF2FF 0%, #EEF2FF 100%)',
+            '--card-border': '#C7D2FE',
+            '--card-title-color': '#08267E'
           }}
         >
           <div className="kpi-grad-top">
             <div className="kpi-grad-title">Active Distributor Members</div>
             <div className="kpi-grad-icon-wrap">
-              <Users size={19} color="#0284c7" />
+              <Users size={19} color="#08267E" />
             </div>
           </div>
           <div className="kpi-grad-val">{activeMembers.length} <span className="kpi-grad-unit">members</span></div>
           <div className="kpi-grad-bottom">
             <div className="kpi-grad-trend">▲ Wholesale DP & PV unlocked</div>
             <svg viewBox="0 0 160 35" preserveAspectRatio="none" className="kpi-grad-wave-svg">
-              <path d="M 0 25 Q 20 10 40 22 T 80 14 T 120 24 T 160 8" fill="none" stroke="#0284c7" strokeWidth="2.2" strokeOpacity="0.6" />
+              <path d="M 0 25 Q 20 10 40 22 T 80 14 T 120 24 T 160 8" fill="none" stroke="#08267E" strokeWidth="2.2" strokeOpacity="0.6" />
               <path d="M 0 25 Q 20 10 40 22 T 80 14 T 120 24 T 160 8 L 160 35 L 0 35 Z" fill="rgba(2, 132, 199, 0.08)" />
             </svg>
           </div>
@@ -507,7 +507,7 @@ export default function MembershipManagementPage() {
           {/* Pricing Rule Description Box */}
           <div className="pricing-rules-summary-box">
             <div className="rule-item">
-              <ShieldCheck size={18} color="#00A3E0" />
+              <ShieldCheck size={18} color="#08267E" />
               <div>
                 <strong className="rule-item-title">Wholesale DP Price Behavior:</strong>
                 <p>When a signed-in customer has an active membership, the store dynamically replaces MRP with the <strong>Wholesale DP Price</strong> and displays their earnable <strong>PV points.</strong></p>
@@ -547,7 +547,7 @@ export default function MembershipManagementPage() {
         <div className="membership-table-toolbar">
           <div className="toolbar-search-wrap">
             <Search size={16} className="search-icon" />
-            <input 
+            <input
               type="text"
               placeholder="Search member by Name, Email, or Member Code..."
               value={searchQuery}
@@ -704,8 +704,8 @@ export default function MembershipManagementPage() {
                       </td>
                       <td style={{ textAlign: 'center', padding: '12px 10px' }}>
                         {active ? (
-                          <button 
-                            type="button" 
+                          <button
+                            type="button"
                             onClick={() => handleToggleMemberStatus(member.id, member.status)}
                             style={{
                               display: 'inline-flex',
@@ -727,8 +727,8 @@ export default function MembershipManagementPage() {
                             <span>Suspend</span>
                           </button>
                         ) : expired ? (
-                          <button 
-                            type="button" 
+                          <button
+                            type="button"
                             onClick={() => handleToggleMemberStatus(member.id, member.status, true)}
                             style={{
                               display: 'inline-flex',
@@ -750,8 +750,8 @@ export default function MembershipManagementPage() {
                             <span>Renew Plan</span>
                           </button>
                         ) : (
-                          <button 
-                            type="button" 
+                          <button
+                            type="button"
                             onClick={() => handleToggleMemberStatus(member.id, member.status)}
                             style={{
                               display: 'inline-flex',
@@ -759,9 +759,9 @@ export default function MembershipManagementPage() {
                               gap: '4px',
                               padding: '5px 12px',
                               borderRadius: '6px',
-                              border: '1px solid #bae6fd',
-                              background: '#f0f9ff',
-                              color: '#0284c7',
+                              border: '1px solid #C7D2FE',
+                              background: '#EEF2FF',
+                              color: '#08267E',
                               fontSize: '11.5px',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -789,11 +789,11 @@ export default function MembershipManagementPage() {
           <div className="enroll-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="enroll-modal-header">
               <div className="enroll-header-left">
-                <Crown size={20} color="#00A3E0" />
+                <Crown size={20} color="#08267E" />
                 <h3>Enroll Customer into Atomy Membership</h3>
               </div>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="modal-close-btn"
                 onClick={() => setIsEnrollModalOpen(false)}
               >
@@ -869,8 +869,8 @@ export default function MembershipManagementPage() {
               </div>
 
               <div className="enroll-modal-footer">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   className="membership-btn-secondary"
                   onClick={() => setIsEnrollModalOpen(false)}
                 >

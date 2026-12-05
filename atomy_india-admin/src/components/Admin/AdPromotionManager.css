@@ -1,4 +1,4 @@
-/* AdPromotionManager.css */
+﻿/* AdPromotionManager.css */
 .ad-promotion-manager-root {
   padding: 0 0 40px;
 }
@@ -297,8 +297,8 @@
 }
 
 .ad-card-tag.category-tag {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: #EEF2FF;
+  color: #08267E;
 }
 
 .ad-card-actions {
@@ -574,7 +574,7 @@
 .ad-modal-body textarea.atomy-form-input:focus,
 .ad-modal-body input.atomy-form-input:focus {
   border-color: #08267e;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.12);
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.12);
 }
 
 .atomy-form-select {
@@ -592,7 +592,7 @@
 
 .atomy-form-select:focus {
   border-color: #08267e;
-  box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.12);
+  box-shadow: 0 0 0 3px rgba(8, 38, 126, 0.12);
 }
 
 .modal-photo-dropzone {
@@ -697,7 +697,7 @@
   background-color: #08267e;
   color: #ffffff;
   border: none;
-  box-shadow: 0 2px 6px rgba(0, 163, 224, 0.25);
+  box-shadow: 0 2px 6px rgba(8, 38, 126, 0.25);
 }
 
 .ad-modal-footer .atomy-btn-primary:hover {

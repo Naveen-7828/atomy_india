@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingLeft: 8, // Flush to the left corner edge
     paddingRight: 12,
-    paddingBottom: 12,
+    paddingBottom: 15,
     paddingTop: 6,
   },
   brandContainer: {
@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(0, 0, 0, 0.05)',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
-    paddingVertical: 3,
+    paddingVertical: 5,
   },
   subNavBarContent: {
     paddingHorizontal: 10,
@@ -503,11 +503,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   subNavItem: {
-    paddingVertical: 8,
-    paddingHorizontal: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
   },
   subNavItemText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
     color: '#334155',
     letterSpacing: -0.2,

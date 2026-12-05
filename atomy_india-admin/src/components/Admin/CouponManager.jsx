@@ -546,7 +546,7 @@ export default function CouponManager({ showToast }) {
                     }}
                   >
                     <span>{opt.label}</span>
-                    {statusFilter === opt.id && <Check size={14} color="#0284c7" />}
+                    {statusFilter === opt.id && <Check size={14} color="#08267E" />}
                   </button>
                 ))}
               </div>
@@ -594,7 +594,7 @@ export default function CouponManager({ showToast }) {
                     }}
                   >
                     <span>{opt.label}</span>
-                    {typeFilter === opt.id && <Check size={14} color="#0284c7" />}
+                    {typeFilter === opt.id && <Check size={14} color="#08267E" />}
                   </button>
                 ))}
               </div>
@@ -644,7 +644,7 @@ export default function CouponManager({ showToast }) {
                     }}
                   >
                     <span>{opt.label}</span>
-                    {scopeFilter === opt.id && <Check size={14} color="#0284c7" />}
+                    {scopeFilter === opt.id && <Check size={14} color="#08267E" />}
                   </button>
                 ))}
               </div>
@@ -739,7 +739,7 @@ export default function CouponManager({ showToast }) {
 
                   <div className="rule-item">
                     <span className="rule-label">Expiry Date</span>
-                    <span className="rule-val" style={{ color: '#0369a1', fontWeight: 700 }}>
+                    <span className="rule-val" style={{ color: '#08267E', fontWeight: 700 }}>
                       {coupon.validTill || 'No Expiry'}
                     </span>
                   </div>
@@ -747,7 +747,7 @@ export default function CouponManager({ showToast }) {
                   <div className="rule-item">
                     <span className="rule-label">Claims / Limit</span>
                     <span className="rule-val">
-                      {coupon.usageCount || 0} / {coupon.usageLimit || '∞'}
+                      {coupon.usageCount || 0} / {coupon.usageLimit || 'âˆž'}
                     </span>
                   </div>
                 </div>
@@ -808,7 +808,7 @@ export default function CouponManager({ showToast }) {
           <div className="atomy-modal-box wide" onClick={(e) => e.stopPropagation()}>
             <div className="atomy-modal-header">
               <div className="modal-title-cluster">
-                <Ticket size={20} color="#00A3E0" />
+                <Ticket size={20} color="#08267E" />
                 <h3>{editingCoupon ? `Edit Coupon: ${editingCoupon.code}` : 'Create New Promotional Coupon'}</h3>
               </div>
               <button type="button" className="atomy-modal-close" onClick={() => setIsModalOpen(false)}>

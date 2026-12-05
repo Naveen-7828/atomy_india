@@ -1,4 +1,4 @@
-/* Header Container */
+﻿/* Header Container */
 .header-wrapper {
   width: 100%;
   position: relative;
@@ -577,7 +577,7 @@
 }
 
 .search-section-header .sparkle-icon {
-  color: #00b6f0;
+  color: #08267E;
 }
 
 /* Popular Search Chips */
@@ -605,9 +605,9 @@
 }
 
 .popular-tag-btn:hover {
-  background: #00b6f0;
+  background: #08267E;
   color: #ffffff;
-  border-color: #00b6f0;
+  border-color: #08267E;
   transform: translateY(-1px);
 }
 
@@ -695,7 +695,7 @@
 .search-result-cat {
   font-size: 10px;
   font-weight: 700;
-  color: #00b6f0;
+  color: #08267E;
   letter-spacing: 0.5px;
 }
 
@@ -710,7 +710,7 @@
 }
 
 .search-result-item:hover .search-result-title {
-  color: #00b6f0;
+  color: #08267E;
 }
 
 .search-result-price-row {
@@ -889,8 +889,8 @@
 .all-menu-toggle:hover,
 .all-menu-toggle.active {
   background-color: #f0f9ff;
-  border-color: #bae6fd;
-  color: #0088cc;
+  border-color: #C7D2FE;
+  color: #061c5e;
 }
 
 .nav-links-list {
@@ -951,8 +951,8 @@
   gap: 8px;
   height: 38px;
   padding: 0 14px 0 12px;
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-  border: 1px solid #bae6fd;
+  background: linear-gradient(135deg, #f0f9ff 0%, #EEF2FF 100%);
+  border: 1px solid #C7D2FE;
   border-radius: 20px;
   color: #08267e;
   font-size: 13.5px;
@@ -1682,7 +1682,7 @@
   font-size: 11px;
   font-weight: 700;
   color: #08267e;
-  background: #e0f2fe;
+  background: #EEF2FF;
   padding: 2px 9px;
   border-radius: 9999px;
 }
@@ -1795,7 +1795,7 @@
 }
 
 .notif-clear-btn:hover {
-  background: #e0f2fe;
+  background: #EEF2FF;
   color: #08267e;
 }
 
@@ -1879,7 +1879,7 @@
 .admin-master-assigned-pin {
   font-size: 10.5px;
   font-weight: 600;
-  color: #e0f2fe;
+  color: #EEF2FF;
   white-space: nowrap;
   display: block;
 }

@@ -100,12 +100,12 @@
 
 /* Hover effect */
 .promo-banner-box:hover .promo-banner-text-word {
-  color: #00A3E0;
+  color: #08267E;
   transform: translateX(2px);
 }
 
 .promo-banner-box:hover .promo-banner-chevron {
-  color: #00A3E0;
+  color: #08267E;
   transform: translateX(8px);
 }
 

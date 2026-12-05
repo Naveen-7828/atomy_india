@@ -2,7 +2,10 @@
   "expo": {
     "name": "atomy_india-mobile",
     "slug": "atomy_india-mobile",
-    "scheme": "atomyindia",
+    "scheme": [
+      "atomyindia",
+      "com.googleusercontent.apps.419085565010-8n3gj1usfi8i3u7prhse88us2s96a4gg"
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

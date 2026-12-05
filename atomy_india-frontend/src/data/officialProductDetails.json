@@ -17,7 +17,7 @@
     "brochureImages": [
       "/images/brochures/detail_d00101_clean.jpg"
     ],
-    "goodsDescHtml": "<div><br />\r\n<br />\r\n<br />\r\n<br />\r\n<img src=\"/images/brochures/detail_d00101_clean.jpg\" /></div>\r\n",
+    "goodsDescHtml": "<div><img src=\"/images/brochures/detail_d00101_clean.jpg\" /></div>\r\n",
     "precautions": ""
   },
   "D00207": {

@@ -1,26 +1,44 @@
 {
   "project_info": {
-    "project_number": "505342330268",
-    "project_id": "atomy-india-3b38f",
-    "storage_bucket": "atomy-india-3b38f.firebasestorage.app"
+    "project_number": "419085565010",
+    "project_id": "atomy-india-d973a",
+    "storage_bucket": "atomy-india-d973a.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:505342330268:android:713ee03279f007e91cb459",
+        "mobilesdk_app_id": "1:419085565010:android:d880f573b1ebbf1a81338b",
         "android_client_info": {
           "package_name": "com.atomyindia.phoenix"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "419085565010-8n3gj1usfi8i3u7prhse88us2s96a4gg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.atomyindia.phoenix",
+            "certificate_hash": "74366ee3c95813c4ac34c15d240bba812cd9c151"
+          }
+        },
+        {
+          "client_id": "419085565010-5lk1km3fjq0hg3s8cr6tb9e2a5eh5rvc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyA-kLflMVcYgpAFCpxWfIy2gdkhe0dAjLM"
+          "current_key": "AIzaSyD9x8aOrxiG8xBsQFIVQW8JM3JcZpffyC8"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "419085565010-5lk1km3fjq0hg3s8cr6tb9e2a5eh5rvc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

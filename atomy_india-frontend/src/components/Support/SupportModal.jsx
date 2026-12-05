@@ -152,7 +152,7 @@ export default function SupportModal({ isOpen, onClose }) {
         {/* Header */}
         <div className="support-header">
           <div className="support-header-title">
-            <Headphones size={20} color="#00A3E0" />
+            <Headphones size={20} color="#08267E" />
             <span>Atomy India Customer Care & Help Desk</span>
           </div>
           <button className="support-close-btn" onClick={onClose}>

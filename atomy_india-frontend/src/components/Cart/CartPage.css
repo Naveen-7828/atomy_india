@@ -461,9 +461,11 @@
 }
 
 .cart-item .cls {
-  position: absolute;
-  right: 14px;
-  top: 14px;
+  position: static;
+  flex-shrink: 0;
+  margin-left: 8px;
+  display: flex;
+  align-items: center;
 }
 
 .cart-item .cls button {
@@ -957,10 +959,14 @@
     font-size: 14px;
     line-height: 1.35;
   }
+  .cart-item .cls,
   .cls {
+    position: static;
+    margin-left: 0;
     grid-column: 3 / 4;
     grid-row: 1 / 2;
     align-self: start;
+    justify-self: end;
   }
   .option {
     grid-column: 2 / 3;

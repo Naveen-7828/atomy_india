@@ -92,18 +92,18 @@
 
 .hq-card-link:hover {
   transform: translateY(-3px);
-  border-color: #00A3E0;
+  border-color: #08267E;
   box-shadow: 0 10px 24px rgba(0, 163, 224, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
 .hq-card-link:hover .hq-icon-box {
-  background-color: #00A3E0;
+  background-color: #08267E;
   color: #ffffff;
   transform: scale(1.06);
 }
 
 .hq-card-link:hover .hq-val {
-  color: #00A3E0;
+  color: #08267E;
 }
 
 .hq-icon-box {
@@ -111,7 +111,7 @@
   height: 44px;
   border-radius: 10px;
   background: #e8f7fc;
-  color: #00A3E0;
+  color: #08267E;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -145,7 +145,7 @@
 }
 
 .hq-ext-icon {
-  color: #00A3E0;
+  color: #08267E;
   opacity: 0.75;
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
@@ -185,13 +185,13 @@
 }
 
 .contact-tab-btn:hover {
-  color: #00A3E0;
+  color: #08267E;
 }
 
 .contact-tab-btn.active {
-  color: #00A3E0;
+  color: #08267E;
   background: #ffffff;
-  border-bottom: 2px solid #00A3E0;
+  border-bottom: 2px solid #08267E;
   margin-bottom: -2px;
 }
 
@@ -265,7 +265,7 @@
 }
 
 .centres-count-indicator strong {
-  color: #00A3E0;
+  color: #08267E;
 }
 
 /* REAL LEAFLET MAP WRAPPER */
@@ -302,7 +302,7 @@
 }
 
 .map-active-target strong {
-  color: #00A3E0;
+  color: #08267E;
 }
 
 .leaflet-interactive-map-canvas {
@@ -328,7 +328,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50% 50% 50% 0;
-  background: #00A3E0;
+  background: #08267E;
   transform: rotate(-45deg);
   display: flex;
   align-items: center;
@@ -414,7 +414,7 @@
 }
 
 .popup-meta a {
-  color: #00A3E0;
+  color: #08267E;
   text-decoration: none;
   font-weight: 600;
 }
@@ -423,7 +423,7 @@
   display: block;
   font-size: 11px;
   font-weight: 700;
-  color: #00A3E0;
+  color: #08267E;
   text-decoration: none;
 }
 
@@ -489,7 +489,7 @@
 }
 
 .detail-icon {
-  color: #00A3E0;
+  color: #08267E;
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -515,7 +515,7 @@
 }
 
 .phone-link {
-  color: #00A3E0;
+  color: #08267E;
   font-weight: 600;
   text-decoration: none;
 }
@@ -536,7 +536,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: #00A3E0;
+  background: #08267E;
   color: #ffffff;
   padding: 10px;
   border-radius: 8px;
@@ -609,14 +609,14 @@
 }
 
 .centre-list-card:hover {
-  border-color: #00A3E0;
+  border-color: #08267E;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .centre-list-card.selected {
-  border-color: #00A3E0;
+  border-color: #08267E;
   background: #f0f9ff;
-  box-shadow: 0 0 0 1px #00A3E0;
+  box-shadow: 0 0 0 1px #08267E;
 }
 
 .card-top-row {
@@ -671,7 +671,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #00A3E0;
+  color: #08267E;
   font-weight: 600;
 }
 
@@ -703,7 +703,7 @@
 }
 
 .reset-filters-btn {
-  background: #00A3E0;
+  background: #08267E;
   color: #ffffff;
   border: none;
   padding: 8px 18px;
@@ -726,7 +726,7 @@
 
 .form-intro-banner {
   background: #f8fafc;
-  border-left: 4px solid #00A3E0;
+  border-left: 4px solid #08267E;
   padding: 16px;
   border-radius: 0 8px 8px 0;
   display: flex;
@@ -810,7 +810,7 @@
   right: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #00A3E0;
+  color: #08267E;
   pointer-events: none;
   transition: transform 0.2s ease, color 0.2s ease;
 }
@@ -839,7 +839,7 @@
 }
 
 .form-input:focus {
-  border-color: #00A3E0;
+  border-color: #08267E;
   box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.12);
 }
 
@@ -858,7 +858,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #00A3E0;
+  background: #08267E;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -911,7 +911,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #00A3E0;
+  background: #08267E;
   color: #ffffff;
   border: none;
   padding: 10px 22px;
@@ -983,7 +983,7 @@
 }
 
 .inquiry-subtab-btn.active {
-  background: #00A3E0;
+  background: #08267E;
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(0, 163, 224, 0.25);
 }
@@ -1070,7 +1070,7 @@
 }
 
 .tracker-search-input:focus {
-  border-color: #00A3E0;
+  border-color: #08267E;
   box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.15);
 }
 
@@ -1078,7 +1078,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #00A3E0;
+  background: #08267E;
   color: #ffffff;
   border: none;
   padding: 0 24px;
@@ -1155,7 +1155,7 @@
 
 .tracker-chip-btn.active {
   background: #e0f2fe;
-  border-color: #00A3E0;
+  border-color: #08267E;
 }
 
 .chip-ticket-id {
@@ -1394,12 +1394,12 @@
 .from-support .tracker-bubble {
   background: #ffffff;
   border: 1px solid #e0f2fe;
-  border-left: 4px solid #00A3E0;
+  border-left: 4px solid #08267E;
   border-top-left-radius: 4px;
 }
 
 .from-customer .tracker-bubble {
-  background: linear-gradient(135deg, #00A3E0, #0077b6);
+  background: linear-gradient(135deg, #08267E, #061c5c);
   color: #ffffff;
   border-top-right-radius: 4px;
 }
@@ -1497,7 +1497,7 @@
 }
 
 .tracker-reply-input:focus {
-  border-color: #00A3E0;
+  border-color: #08267E;
   box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.15);
 }
 
@@ -1505,7 +1505,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #00A3E0;
+  background: #08267E;
   color: #ffffff;
   border: none;
   padding: 0 20px;

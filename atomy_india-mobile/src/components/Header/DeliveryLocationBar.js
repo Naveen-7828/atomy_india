@@ -174,7 +174,7 @@ export default function DeliveryLocationBar({ onLocationChange }) {
         onPress={() => setIsModalOpen(true)}
       >
         <View style={styles.stripLeft}>
-          <Ionicons name="location-sharp" size={14} color="#08267E" style={styles.stripIcon} />
+          <Ionicons name="location-sharp" size={15} color="#08267E" style={styles.stripIcon} />
           <Text style={styles.stripText} numberOfLines={1}>
             <Text style={styles.stripLabel}>Current Area: </Text>
             <Text style={styles.stripLocationBold}>{shortLabel}</Text>
@@ -183,7 +183,7 @@ export default function DeliveryLocationBar({ onLocationChange }) {
 
         <View style={styles.stripRight}>
           <Text style={styles.changeText}>Change</Text>
-          <Ionicons name="chevron-down" size={13} color="#08267E" />
+          <Ionicons name="chevron-down" size={14} color="#08267E" />
         </View>
       </TouchableOpacity>
 
@@ -347,8 +347,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#EEF2FF',
     borderBottomWidth: 1,
     borderBottomColor: '#C7D2FE',
-    paddingVertical: 7,
-    paddingHorizontal: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
   },
   stripLeft: {
     flexDirection: 'row',
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   stripText: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#334155',
   },
   stripLabel: {
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     paddingLeft: 6,
   },
   changeText: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '700',
     color: '#08267E',
   },

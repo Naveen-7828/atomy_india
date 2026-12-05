@@ -13,7 +13,10 @@ import {
   Modal,
   Share,
   ActivityIndicator,
+  Image,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { getMembershipExpiryInfo } from '../Membership/MembershipExpiryBanner';
@@ -154,6 +157,7 @@ export default function ProfilePage({
     gender: currentUser?.gender || '',
     dob: currentUser?.dob || '',
     memberId: currentUser?.memberId || '',
+    avatar: currentUser?.avatar || '',
   });
 
   // Edit Profile Form State
@@ -161,6 +165,7 @@ export default function ProfilePage({
 
   // Sync state dynamically when currentUser or isMember prop changes
   useEffect(() => {
+    const emailKey = (currentUser?.email || '').trim().toLowerCase();
     const updated = {
       name: currentUser?.name || 'Guest User',
       email: currentUser?.email || '',
@@ -168,17 +173,36 @@ export default function ProfilePage({
       gender: currentUser?.gender || '',
       dob: currentUser?.dob || '',
       memberId: isMember ? (currentUser?.memberId || '') : '',
+      avatar: currentUser?.avatar || '',
     };
     setUserData(updated);
     setEditForm(updated);
+
+    if (emailKey) {
+      AsyncStorage.getItem(`@atomy_profile_avatar_${emailKey}`)
+        .then((savedAvatar) => {
+          if (savedAvatar) {
+            setUserData((prev) => ({ ...prev, avatar: savedAvatar }));
+            setEditForm((prev) => ({ ...prev, avatar: savedAvatar }));
+          }
+        })
+        .catch(() => {});
+    }
   }, [currentUser, isMember]);
 
   // Live fetch fresh profile from MongoDB backend on mount / email change
   useEffect(() => {
     if (!currentUser?.email) return;
     let isMounted = true;
-    fetchCustomerProfileApi(currentUser.email).then((remoteCustomer) => {
+    fetchCustomerProfileApi(currentUser.email).then(async (remoteCustomer) => {
       if (!isMounted || !remoteCustomer) return;
+      const emailKey = (currentUser.email || '').trim().toLowerCase();
+      let savedAvatar = currentUser?.avatar || '';
+      try {
+        const stored = await AsyncStorage.getItem(`@atomy_profile_avatar_${emailKey}`);
+        if (stored) savedAvatar = stored;
+      } catch {}
+
       const liveData = {
         name: remoteCustomer.fullName || remoteCustomer.name || currentUser.name || 'User',
         email: remoteCustomer.email || currentUser.email || '',
@@ -190,6 +214,7 @@ export default function ProfilePage({
         city: remoteCustomer.city || currentUser.city || '',
         state: remoteCustomer.state || currentUser.state || '',
         pincode: remoteCustomer.pincode || currentUser.pincode || '',
+        avatar: remoteCustomer.avatar || savedAvatar || '',
       };
       setUserData(liveData);
       setEditForm(liveData);
@@ -706,6 +731,60 @@ export default function ProfilePage({
     return str;
   };
 
+  const handlePickProfilePhoto = async () => {
+    try {
+      if (Platform.OS !== 'web') {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert('Permission Needed', 'Please allow photo library access to set your profile picture.');
+          return;
+        }
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.6,
+        base64: true,
+      });
+
+      if (result.canceled || !result.assets || result.assets.length === 0) {
+        return;
+      }
+
+      const asset = result.assets[0];
+      const photoUri = asset.base64
+        ? `data:image/jpeg;base64,${asset.base64}`
+        : asset.uri;
+
+      setEditForm((prev) => ({ ...prev, avatar: photoUri }));
+      setUserData((prev) => ({ ...prev, avatar: photoUri }));
+
+      const emailKey = (editForm.email || currentUser?.email || '').trim().toLowerCase();
+      if (emailKey) {
+        await AsyncStorage.setItem(`@atomy_profile_avatar_${emailKey}`, photoUri);
+      }
+      if (onUpdateUser) {
+        onUpdateUser({ ...currentUser, ...userData, avatar: photoUri });
+      }
+    } catch (err) {
+      Alert.alert('Upload Error', 'Could not update profile picture. Please try again.');
+    }
+  };
+
+  const handleRemoveProfilePhoto = async () => {
+    setEditForm((prev) => ({ ...prev, avatar: '' }));
+    setUserData((prev) => ({ ...prev, avatar: '' }));
+    const emailKey = (editForm.email || currentUser?.email || '').trim().toLowerCase();
+    if (emailKey) {
+      await AsyncStorage.removeItem(`@atomy_profile_avatar_${emailKey}`).catch(() => {});
+    }
+    if (onUpdateUser) {
+      onUpdateUser({ ...currentUser, ...userData, avatar: '' });
+    }
+  };
+
   // Save edited personal details directly to MongoDB Atlas
   const handleSaveProfile = async () => {
     if (!editForm.name.trim()) {
@@ -738,6 +817,7 @@ export default function ProfilePage({
       ...currentUser,
       name: editForm.name.trim(),
       fullName: editForm.name.trim(),
+      avatar: editForm.avatar || userData.avatar || '',
       email: (editForm.email || currentUser?.email || '').trim(),
       phone: cleanedPhone,
       gender: editForm.gender || '',
@@ -918,13 +998,29 @@ export default function ProfilePage({
         >
           {/* Avatar Section */}
           <View style={styles.editAvatarSection}>
-            <View style={styles.editAvatarCircle}>
-              <Text style={styles.editAvatarText}>{getInitials()}</Text>
+            <TouchableOpacity
+              style={styles.editAvatarCircle}
+              onPress={handlePickProfilePhoto}
+              activeOpacity={0.8}
+              accessibilityLabel="Update profile picture"
+            >
+              {editForm.avatar ? (
+                <Image source={{ uri: editForm.avatar }} style={styles.editAvatarImage} />
+              ) : (
+                <Text style={styles.editAvatarText}>{getInitials()}</Text>
+              )}
               <View style={styles.cameraBadge}>
                 <Ionicons name="camera" size={14} color="#FFFFFF" />
               </View>
-            </View>
-            <Text style={styles.editAvatarHint}>Update profile details</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handlePickProfilePhoto} activeOpacity={0.7}>
+              <Text style={styles.editAvatarHint}>Tap camera to update profile photo</Text>
+            </TouchableOpacity>
+            {editForm.avatar ? (
+              <TouchableOpacity onPress={handleRemoveProfilePhoto} activeOpacity={0.7} style={{ marginTop: 4 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#DC2626' }}>Remove Photo</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           {/* Form Fields Card */}
@@ -1186,7 +1282,7 @@ export default function ProfilePage({
                     </TouchableOpacity>
 
                     {/* Eligible for cancellation if not already Delivered or Cancelled */}
-                    {!((ord.status || '').toLowerCase().includes('deliver') || (ord.status || '').toLowerCase().includes('cancel')) && (
+                    {!(((ord.status || '').toLowerCase().includes('deliver') && !(ord.status || '').toLowerCase().includes('out')) || (ord.status || '').toLowerCase().includes('cancel')) && (
                       <TouchableOpacity
                         style={styles.orderCancelBtn}
                         onPress={() => handleCancelOrder(ord)}
@@ -3079,7 +3175,11 @@ export default function ProfilePage({
           <View style={styles.userHeroContentRow}>
             {/* Avatar Circle */}
             <View style={styles.avatarCircle}>
-              <Text style={styles.avatarInitials}>{getInitials()}</Text>
+              {userData.avatar ? (
+                <Image source={{ uri: userData.avatar }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarInitials}>{getInitials()}</Text>
+              )}
             </View>
 
             {/* Name, Email, Phone */}
@@ -3445,6 +3545,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
   },
   avatarInitials: {
     color: '#FFFFFF',
@@ -3758,6 +3864,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  editAvatarImage: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
   },
   editAvatarText: {
     fontSize: 26,

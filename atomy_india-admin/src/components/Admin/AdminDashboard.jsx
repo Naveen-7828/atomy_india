@@ -1249,7 +1249,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
       time: 'Just now',
       targetId: order.orderId
     });
-    sendDesktopNotification(`🚨 Atomy India: New Order #${order.orderId}`, {
+    sendDesktopNotification(`ðŸš¨ Atomy India: New Order #${order.orderId}`, {
       body: `Customer ${order.customerName} placed an order for ₹ ${Number(order.totalAmount || order.grandTotal || 0).toLocaleString('en-IN')}`
     });
   };
@@ -1281,7 +1281,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
       time: 'Just now',
       targetId: ticket.ticketId
     });
-    sendDesktopNotification(`🎧 Atomy Support: Inquiry from ${ticket.customerName}`, {
+    sendDesktopNotification(`ðŸŽ§ Atomy Support: Inquiry from ${ticket.customerName}`, {
       body: ticket.subject || ticket.message || 'New customer support inquiry received'
     });
   };
@@ -1663,12 +1663,12 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
   // Test sound triggers
   const handleTestOrderSound = () => {
     playOrderAlertSound(soundSettings.volume);
-    showToast('🔔 Sound Tested: High-impact order chime played');
+    showToast('ðŸ”” Sound Tested: High-impact order chime played');
   };
 
   const handleTestSupportSound = () => {
     playSupportAlertSound(soundSettings.volume);
-    showToast('🎧 Sound Tested: Urgent support notification played');
+    showToast('ðŸŽ§ Sound Tested: Urgent support notification played');
   };
 
   // 1. CALCULATE DASHBOARD OVERVIEW METRICS
@@ -2987,7 +2987,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                     {/* Row 1 - Card 2: Today's Sale From Overall Hubs (Clickable to Finance) */}
                     <div
                       className="kpi-curve-card interactive-kpi-card"
-                      style={{ '--accent-color': '#0284c7', cursor: 'pointer' }}
+                      style={{ '--accent-color': '#08267E', cursor: 'pointer' }}
                       onClick={() => setActiveTab('finance')}
                       title="View Today's Financial Settlement & Hub Billings"
                     >
@@ -2998,15 +2998,15 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                           ₹ {overviewStats.todaySale.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </div>
                         <div className="kpi-curve-sub">
-                          Across all regional dispatch centers • <span style={{ color: '#0284c7', fontWeight: 600 }}>View Finance →</span>
+                          Across all regional dispatch centers • <span style={{ color: '#08267E', fontWeight: 600 }}>View Finance →</span>
                         </div>
                       </div>
                       <div className="kpi-curve-right-wing">
                         <svg viewBox="0 0 120 140" preserveAspectRatio="none" className="kpi-curve-wing-svg">
-                          <path d="M 50 0 C 15 35 15 105 50 140 L 120 140 L 120 0 Z" fill="#e0f2fe" />
+                          <path d="M 50 0 C 15 35 15 105 50 140 L 120 140 L 120 0 Z" fill="#EEF2FF" />
                         </svg>
                         <div className="kpi-curve-icon-badge">
-                          <TrendingUp size={22} color="#0284c7" />
+                          <TrendingUp size={22} color="#08267E" />
                         </div>
                       </div>
                     </div>
@@ -3025,7 +3025,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                           ₹ {overviewStats.overallSale.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </div>
                         <div className="kpi-curve-sub">
-                          Across all regional hubs • <span style={{ color: '#00a3e0', fontWeight: 600, whiteSpace: 'nowrap' }}>Ledger &amp; Audit →</span>
+                          Across all regional hubs • <span style={{ color: '#08267E', fontWeight: 600, whiteSpace: 'nowrap' }}>Ledger &amp; Audit →</span>
                         </div>
                       </div>
                       <div className="kpi-curve-right-wing">
@@ -3127,7 +3127,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       <div className="sales-chart-top-bar">
                         <div className="sales-chart-title-group">
                           <div className="sales-chart-icon-badge">
-                            <TrendingUp size={22} color="#0284c7" />
+                            <TrendingUp size={22} color="#08267E" />
                           </div>
                           <div>
                             <h3 className="sales-chart-title">Sales Analytics &amp; Revenue Velocity</h3>
@@ -3180,7 +3180,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
 
                         <div className="chart-metric-tile">
                           <span className="metric-lbl">Total Orders in Range</span>
-                          <span className="metric-val" style={{ color: '#0284c7' }}>
+                          <span className="metric-val" style={{ color: '#08267E' }}>
                             {salesAnalyticsData.totalOrders} <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>orders</span>
                           </span>
                           <span className="metric-sub">
@@ -3226,9 +3226,9 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                         >
                           <defs>
                             <linearGradient id="salesOverviewAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#0284c7" stopOpacity="0.32" />
-                              <stop offset="60%" stopColor="#0284c7" stopOpacity="0.08" />
-                              <stop offset="100%" stopColor="#0284c7" stopOpacity="0.00" />
+                              <stop offset="0%" stopColor="#08267E" stopOpacity="0.32" />
+                              <stop offset="60%" stopColor="#08267E" stopOpacity="0.08" />
+                              <stop offset="100%" stopColor="#08267E" stopOpacity="0.00" />
                             </linearGradient>
                           </defs>
 
@@ -3277,7 +3277,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                             <path
                               d={salesAnalyticsData.linePath}
                               fill="none"
-                              stroke="#0284c7"
+                              stroke="#08267E"
                               strokeWidth="2.8"
                               strokeLinecap="round"
                               strokeLinejoin="round"
@@ -3291,7 +3291,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                               y1={salesAnalyticsData.padTop}
                               x2={hoveredChartPoint.x}
                               y2={salesAnalyticsData.svgH - salesAnalyticsData.padBottom}
-                              stroke="#0284c7"
+                              stroke="#08267E"
                               strokeWidth="1.5"
                               strokeDasharray="3 3"
                             />
@@ -3308,7 +3308,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                   textAnchor="middle"
                                   fontSize="10.5"
                                   fontWeight={hoveredChartPoint?.key === p.key ? '700' : '500'}
-                                  fill={hoveredChartPoint?.key === p.key ? '#0284c7' : '#64748b'}
+                                  fill={hoveredChartPoint?.key === p.key ? '#08267E' : '#64748b'}
                                 >
                                   {p.tickLabel}
                                 </text>
@@ -3329,8 +3329,8 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                 cx={p.x}
                                 cy={p.y}
                                 r={hoveredChartPoint?.key === p.key ? 6 : p.revenue > 0 ? 3.8 : 2.5}
-                                fill={hoveredChartPoint?.key === p.key ? '#0284c7' : p.revenue > 0 ? '#ffffff' : '#e2e8f0'}
-                                stroke="#0284c7"
+                                fill={hoveredChartPoint?.key === p.key ? '#08267E' : p.revenue > 0 ? '#ffffff' : '#e2e8f0'}
+                                stroke="#08267E"
                                 strokeWidth={hoveredChartPoint?.key === p.key ? 2.5 : p.revenue > 0 ? 2.2 : 1.2}
                                 style={{ pointerEvents: 'none', transition: 'all 0.15s ease' }}
                               />
@@ -3350,7 +3350,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       <div className="inv-health-top-bar">
                         <div className="inv-health-title-group">
                           <div className="inv-header-icon-badge">
-                            <Boxes size={22} color="#0284c7" />
+                            <Boxes size={22} color="#08267E" />
                           </div>
                           <div>
                             <h3 className="inv-health-title">Inventory &amp; Stock Health</h3>
@@ -3401,7 +3401,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
 
                         <div className="inv-summary-tile tile-slate" onClick={() => setActiveTab('inventory')}>
                           <span className="tile-label">Readiness</span>
-                          <span className="tile-val" style={{ color: '#0284c7' }}>
+                          <span className="tile-val" style={{ color: '#08267E' }}>
                             {products.length > 0
                               ? Math.round(((products.length - overviewStats.outOfStockCount) / products.length) * 100)
                               : 100}%
@@ -3635,7 +3635,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                               }}
                             >
                               <span>All Stock Statuses</span>
-                              {productStockFilter === 'ALL' && <Check size={14} color="#0284c7" />}
+                              {productStockFilter === 'ALL' && <Check size={14} color="#08267E" />}
                             </button>
 
                             <button
@@ -3647,7 +3647,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                               }}
                             >
                               <span>Low Stock Only (&le; 10)</span>
-                              {productStockFilter === 'LOW' && <Check size={14} color="#0284c7" />}
+                              {productStockFilter === 'LOW' && <Check size={14} color="#08267E" />}
                             </button>
 
                             <button
@@ -3659,7 +3659,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                               }}
                             >
                               <span>Out of Stock (0)</span>
-                              {productStockFilter === 'OUT' && <Check size={14} color="#0284c7" />}
+                              {productStockFilter === 'OUT' && <Check size={14} color="#08267E" />}
                             </button>
                           </div>
                         )}
@@ -3696,7 +3696,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                         <tr>
                           <th style={{ width: '80px' }}>Thumbnail</th>
                           <th style={{ minWidth: '120px', width: '120px', whiteSpace: 'nowrap' }}>Product ID</th>
-                          <th>Product Name</th>
+                          <th style={{ minWidth: '240px' }}>Product Name</th>
                           <th>Category</th>
                           <th>Customer Price</th>
                           <th>PV Points</th>
@@ -3730,17 +3730,17 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                               <td className="mono-col product-id-cell" style={{ minWidth: '120px', whiteSpace: 'nowrap' }}>
                                 <span className="product-id-pill">{p.id}</span>
                               </td>
-                              <td>
+                              <td style={{ minWidth: '240px' }}>
                                 <div className="cell-primary-text">{p.name}</div>
                                 <div className="cell-secondary-text">{p.subcategory || 'Standard Catalog'}</div>
                                 <div style={{ display: 'flex', gap: '5px', marginTop: '5px', flexWrap: 'wrap' }}>
                                   {p.gstReduced && (
-                                    <span style={{ fontSize: '10.5px', fontWeight: 700, background: '#e0f2fe', color: '#0284c7', border: '1px solid #bae6fd', padding: '1px 7px', borderRadius: '4px' }}>
+                                    <span style={{ fontSize: '10.5px', fontWeight: 700, background: '#EEF2FF', color: '#08267E', border: '1px solid #C7D2FE', padding: '1px 7px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
                                       5% GST Reduced
                                     </span>
                                   )}
                                   {p.freeDelivery && (
-                                    <span style={{ fontSize: '10.5px', fontWeight: 700, background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '1px 7px', borderRadius: '4px' }}>
+                                    <span style={{ fontSize: '10.5px', fontWeight: 700, background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '1px 7px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
                                       Free Delivery
                                     </span>
                                   )}
@@ -3883,7 +3883,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       { id: 'SHIPPED', label: 'Shipped & Out for Delivery', count: orders.filter(o => o.orderStatus === 'SHIPPED' || o.orderStatus === 'OUT_FOR_DELIVERY').length },
                       { id: 'DELIVERED', label: 'Delivered', count: orders.filter(o => o.orderStatus === 'DELIVERED').length },
                       { id: 'CANCELLED', label: 'Cancelled', count: orders.filter(o => o.orderStatus === 'CANCELLED').length },
-                      { id: 'DELAYED', label: '⚠️ Delayed Deliveries', count: overviewStats.delayedCount, isDelayedTab: true }
+                      { id: 'DELAYED', label: '⚠ï¸ Delayed Deliveries', count: overviewStats.delayedCount, isDelayedTab: true }
                     ].map(tab => (
                       <button
                         key={tab.id}
@@ -3985,7 +3985,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                   return (
                                     <>
                                       <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px', fontWeight: 600 }}>
-                                        Deadline: <strong style={{ color: sla.isDelayed ? '#dc2626' : '#0369a1' }}>{sla.targetDateStr}</strong>
+                                        Deadline: <strong style={{ color: sla.isDelayed ? '#dc2626' : '#08267E' }}>{sla.targetDateStr}</strong>
                                       </div>
                                       <div style={{ marginTop: '4px' }}>
                                         {sla.isDelivered ? (
@@ -4025,7 +4025,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                   return (
                                     <div style={{
                                       fontSize: '11px',
-                                      color: sla.isDelayed ? '#dc2626' : '#0284c7',
+                                      color: sla.isDelayed ? '#dc2626' : '#08267E',
                                       fontWeight: sla.isDelayed ? 700 : 600,
                                       marginTop: '5px',
                                       display: 'flex',
@@ -4197,15 +4197,15 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                     <div
                       className="kpi-gradient-wave-card"
                       style={{
-                        '--card-grad': 'linear-gradient(145deg, #f0f9ff 0%, #e0f2fe 100%)',
-                        '--card-border': '#bae6fd',
-                        '--card-title-color': '#0369a1'
+                        '--card-grad': 'linear-gradient(145deg, #f0f9ff 0%, #EEF2FF 100%)',
+                        '--card-border': '#C7D2FE',
+                        '--card-title-color': '#08267E'
                       }}
                     >
                       <div className="kpi-grad-top">
                         <div className="kpi-grad-title">Registered Accounts</div>
                         <div className="kpi-grad-icon-wrap">
-                          <Users size={19} color="#0284c7" />
+                          <Users size={19} color="#08267E" />
                         </div>
                       </div>
                       <div className="kpi-grad-val">
@@ -4214,7 +4214,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       <div className="kpi-grad-bottom">
                         <div className="kpi-grad-trend">▲ Active registered shoppers</div>
                         <svg viewBox="0 0 160 35" preserveAspectRatio="none" className="kpi-grad-wave-svg">
-                          <path d="M 0 25 Q 20 10 40 22 T 80 14 T 120 24 T 160 8" fill="none" stroke="#0284c7" strokeWidth="2.2" strokeOpacity="0.6" />
+                          <path d="M 0 25 Q 20 10 40 22 T 80 14 T 120 24 T 160 8" fill="none" stroke="#08267E" strokeWidth="2.2" strokeOpacity="0.6" />
                           <path d="M 0 25 Q 20 10 40 22 T 80 14 T 120 24 T 160 8 L 160 35 L 0 35 Z" fill="rgba(2, 132, 199, 0.08)" />
                         </svg>
                       </div>
@@ -4326,7 +4326,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                   <div>
                                     <div className="cell-primary-text">{c.name}</div>
                                     {c.customerId && (
-                                      <div className="cell-secondary-text" style={{ fontSize: '11px', color: '#00A3E0', fontWeight: '700' }}>
+                                      <div className="cell-secondary-text" style={{ fontSize: '11px', color: '#08267E', fontWeight: '700' }}>
                                         {c.customerId}
                                       </div>
                                     )}
@@ -4426,7 +4426,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
 
                   {/* Support KPI Metrics Cards - Design 1 (Image 1: Curved Wave with Circular Icon Badge) */}
                   <div className="kpi-curve-grid four-cols">
-                    <div className="kpi-curve-card" style={{ '--accent-color': '#0284c7' }}>
+                    <div className="kpi-curve-card" style={{ '--accent-color': '#08267E' }}>
                       <div className="kpi-curve-corner-accent"></div>
                       <div className="kpi-curve-content">
                         <div className="kpi-curve-tag">TOTAL INQUIRIES</div>
@@ -4435,10 +4435,10 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       </div>
                       <div className="kpi-curve-right-wing">
                         <svg viewBox="0 0 120 140" preserveAspectRatio="none" className="kpi-curve-wing-svg">
-                          <path d="M 50 0 C 15 35 15 105 50 140 L 120 140 L 120 0 Z" fill="#e0f2fe" />
+                          <path d="M 50 0 C 15 35 15 105 50 140 L 120 140 L 120 0 Z" fill="#EEF2FF" />
                         </svg>
                         <div className="kpi-curve-icon-badge">
-                          <Headphones size={22} color="#0284c7" />
+                          <Headphones size={22} color="#08267E" />
                         </div>
                       </div>
                     </div>
@@ -4545,7 +4545,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                   {tickets.length === 0 ? (
                     <div className="support-empty-state-box">
                       <div className="support-empty-icon-bubble">
-                        <Headphones size={38} color="#00A3E0" />
+                        <Headphones size={38} color="#08267E" />
                       </div>
                       <h3 className="support-empty-headline">Customer Support Inbox is Clear</h3>
                       <p className="support-empty-description">
@@ -4623,7 +4623,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                   {selectedTicket.orderId && (
                                     <button
                                       className="link-button"
-                                      style={{ color: '#00A3E0', fontWeight: '700', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                                      style={{ color: '#08267E', fontWeight: '700', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                                       onClick={() => {
                                         setActiveTab('orders');
                                         setOrderSearchQuery(selectedTicket.orderId);
@@ -4641,7 +4641,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                   value={selectedTicket.status}
                                   onChange={(val) => handleUpdateTicketStatus(selectedTicket.ticketId, val)}
                                   options={[
-                                    { value: 'OPEN', label: 'OPEN', badge: true, bg: '#e0f2fe', color: '#0284c7' },
+                                    { value: 'OPEN', label: 'OPEN', badge: true, bg: '#EEF2FF', color: '#08267E' },
                                     { value: 'IN_PROGRESS', label: 'IN PROGRESS', badge: true, bg: '#fef3c7', color: '#d97706' },
                                     { value: 'RESOLVED', label: 'RESOLVED', badge: true, bg: '#dcfce7', color: '#16a34a' },
                                     { value: 'CLOSED', label: 'CLOSED', badge: true, bg: '#f1f5f9', color: '#64748b' }
@@ -4932,10 +4932,6 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                             </div>
                             <div className="profile-hero-right">
                               <div className="profile-stat-box">
-                                <span className="stat-label">Security Protocol</span>
-                                <span className="stat-value" style={{ color: '#16a34a' }}>2FA Protected</span>
-                              </div>
-                              <div className="profile-stat-box">
                                 <span className="stat-label">Last Session Audit</span>
                                 <span className="stat-value">{adminProfile.lastLogin}</span>
                               </div>
@@ -4944,7 +4940,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
 
                           <div className="settings-section-card">
                             <div className="settings-card-header">
-                              <User size={20} color="#00A3E0" />
+                              <User size={20} color="#08267E" />
                               <div>
                                 <h3>Administrator Details</h3>
                                 <p>Personal profile &amp; office station credentials</p>
@@ -5039,7 +5035,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                     fontWeight: '700',
                                     borderRadius: '8px',
                                     width: 'auto',
-                                    boxShadow: '0 4px 12px rgba(0, 163, 224, 0.25)',
+                                    boxShadow: '0 4px 12px rgba(8, 38, 126, 0.25)',
                                     cursor: 'pointer'
                                   }}
                                   disabled={isSavingProfile}
@@ -5141,7 +5137,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       {settingsSubTab === 'audio' && (
                         <div className="settings-section-card">
                           <div className="settings-card-header">
-                            <Volume2 size={20} color="#00A3E0" />
+                            <Volume2 size={20} color="#08267E" />
                             <div>
                               <h3>Real-Time Strong Audio Alerts</h3>
                               <p>High-impact synthesizer chimes when orders and customer inquiries arrive</p>
@@ -5238,7 +5234,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                         <div className="settings-cards-grid" style={{ gridTemplateColumns: '1fr' }}>
                           <div className="settings-section-card">
                             <div className="settings-card-header">
-                              <ShieldCheck size={20} color="#00A3E0" />
+                              <ShieldCheck size={20} color="#08267E" />
                               <div>
                                 <h3>Official Store Profile & Contacts</h3>
                                 <p>Business information displayed on customer order sheets and invoices</p>
@@ -5290,7 +5286,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
 
                           <div className="settings-section-card">
                             <div className="settings-card-header">
-                              <Truck size={20} color="#00A3E0" />
+                              <Truck size={20} color="#08267E" />
                               <div>
                                 <h3>Fulfillment & Logistics Rules</h3>
                                 <p>Default couriers and inventory warning thresholds</p>
@@ -5352,7 +5348,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       {settingsSubTab === 'policies' && (
                         <div className="settings-section-card">
                           <div className="settings-card-header">
-                            <RotateCcw size={20} color="#00A3E0" />
+                            <RotateCcw size={20} color="#08267E" />
                             <div>
                               <h3>Atomy India Refund & Replacement Policy and Operations Center</h3>
                               <p>Official policy standards, return rules, and administrative execution workflows</p>
@@ -5387,7 +5383,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                             </div>
 
                             <div className="refund-workflow-box" style={{ marginTop: '20px' }}>
-                              <h4 style={{ margin: '0 0 12px', color: '#0369a1', fontSize: '14px', fontWeight: '800' }}>
+                              <h4 style={{ margin: '0 0 12px', color: '#08267E', fontSize: '14px', fontWeight: '800' }}>
                                 How Admins Process Refunds & Replacements in this Console:
                               </h4>
                               <div className="workflow-steps">
@@ -5711,7 +5707,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                     </div>
                     <div
                       className="meta-card-main"
-                      style={{ color: sla.isDelayed ? '#dc2626' : '#00A3E0', fontWeight: 700 }}
+                      style={{ color: sla.isDelayed ? '#dc2626' : '#08267E', fontWeight: 700 }}
                     >
                       {sla.targetDateStr ? `Deadline: ${sla.targetDateStr}` : getFormattedEstimatedDelivery(selectedOrderDetail)}
                     </div>
@@ -5847,7 +5843,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
           <div className="atomy-modal-box wide" onClick={(e) => e.stopPropagation()}>
             <div className="atomy-modal-header">
               <div className="modal-title-cluster">
-                <Truck size={20} color="#00A3E0" />
+                <Truck size={20} color="#08267E" />
                 <h3>Shipment Tracking: {editingTrackingOrder.orderId}</h3>
               </div>
               <button className="atomy-modal-close" onClick={() => setEditingTrackingOrder(null)}>
@@ -5871,7 +5867,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               <div className="modal-form-group" style={{ marginBottom: '16px' }}>
                 <label style={{ fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                   <span>Fulfillment & Delivery Stage</span>
-                  <span style={{ fontSize: '11.5px', color: '#00A3E0', fontWeight: 'normal' }}>
+                  <span style={{ fontSize: '11.5px', color: '#08267E', fontWeight: 'normal' }}>
                     Select a stage to preview vehicle movement animation
                   </span>
                 </label>
@@ -5886,9 +5882,9 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                     { value: 'DELIVERED', label: 'Stage 5: DELIVERED (Package Received)' }
                   ]}
                   triggerStyle={{
-                    border: '1.5px solid #00A3E0',
+                    border: '1.5px solid #08267E',
                     background: '#f0f9ff',
-                    color: '#0284c7',
+                    color: '#08267E',
                     fontWeight: 700
                   }}
                 />
@@ -5983,7 +5979,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
             <div className="atomy-modal-box wide" onClick={(e) => e.stopPropagation()}>
               <div className="atomy-modal-header">
                 <div className="modal-title-cluster">
-                  <Users size={20} color="#00A3E0" />
+                  <Users size={20} color="#08267E" />
                   <h3>Customer Profile: {custName}</h3>
                 </div>
                 <button className="atomy-modal-close" onClick={handleCloseCustomerDetail}>
@@ -6097,7 +6093,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
           <div className="atomy-modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
             <div className="atomy-modal-header">
               <div className="modal-title-cluster">
-                <Headphones size={20} color="#00A3E0" />
+                <Headphones size={20} color="#08267E" />
                 <h3>Log New Customer Support Ticket</h3>
               </div>
               <button className="atomy-modal-close" onClick={() => { setIsNewTicketModalOpen(false); setTicketPhoneError(''); }}>

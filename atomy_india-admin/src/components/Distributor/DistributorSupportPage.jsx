@@ -456,7 +456,7 @@ export default function DistributorSupportPage({
           messageId: `MSG-REP-${Date.now()}`,
           sender: 'ADMIN',
           senderName: `${distributor?.businessName || 'Regional Hub'} (Authorized Action)`,
-          message: `🔄 REPLACEMENT UNIT DISPATCHED: A replacement unit has been dispatched from Krishnagiri Hub stock for Order #${orderId}. Reason: ${replacementReason}.${replacementNotes ? ' Dispatch note: ' + replacementNotes : ''}`,
+          message: `ðŸ”„ REPLACEMENT UNIT DISPATCHED: A replacement unit has been dispatched from Krishnagiri Hub stock for Order #${orderId}. Reason: ${replacementReason}.${replacementNotes ? ' Dispatch note: ' + replacementNotes : ''}`,
           timestamp: new Date().toISOString()
         };
 
@@ -597,12 +597,12 @@ export default function DistributorSupportPage({
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexShrink: 0 }}>
           <button
             type="button"
             className="quick-refresh-btn"
             onClick={fetchTickets}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#475569', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#475569', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
             title="Refresh Tickets"
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
@@ -613,10 +613,10 @@ export default function DistributorSupportPage({
             type="button"
             className="btn-create-category"
             onClick={() => setIsCreateModalOpen(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#08267e', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#08267e', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
           >
             <Plus size={16} />
-            <span>+ Log Customer Inquiry</span>
+            <span>Log Customer Inquiry</span>
           </button>
         </div>
       </div>
@@ -1291,13 +1291,13 @@ export default function DistributorSupportPage({
                             boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
                           }}
                         >
-                          <div style={{ fontSize: '11px', fontWeight: 700, color: isAdmin ? '#e0f2fe' : '#64748b', marginBottom: '4px' }}>
+                          <div style={{ fontSize: '11px', fontWeight: 700, color: isAdmin ? '#EEF2FF' : '#64748b', marginBottom: '4px' }}>
                             {isAdmin ? `${distributor?.businessName || 'Hub Logistics Support'} (You)` : selectedTicket.customerName}
                           </div>
                           <p style={{ margin: 0, fontSize: '13.5px', lineHeight: '1.5' }}>
                             {m.message}
                           </p>
-                          <div style={{ fontSize: '10.5px', textAlign: 'right', marginTop: '6px', color: isAdmin ? '#bae6fd' : '#94a3b8' }}>
+                          <div style={{ fontSize: '10.5px', textAlign: 'right', marginTop: '6px', color: isAdmin ? '#C7D2FE' : '#94a3b8' }}>
                             {m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                           </div>
                         </div>

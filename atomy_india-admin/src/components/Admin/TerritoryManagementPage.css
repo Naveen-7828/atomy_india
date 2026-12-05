@@ -1,4 +1,4 @@
-.territory-page-wrap {
+﻿.territory-page-wrap {
   padding: 24px;
 }
 
@@ -59,7 +59,7 @@
 }
 
 .territory-search-input:focus {
-  border-color: #0284c7;
+  border-color: #08267E;
 }
 
 .territory-filter-select {
@@ -73,7 +73,7 @@
 
 .territory-btn-add {
   padding: 10px 20px;
-  background: #0284c7;
+  background: #08267E;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -87,7 +87,7 @@
 }
 
 .territory-btn-add:hover {
-  background: #0369a1;
+  background: #08267E;
 }
 
 .territory-badge-assigned {

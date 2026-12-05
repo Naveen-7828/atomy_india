@@ -7,12 +7,11 @@ import {
   ScrollView,
   TouchableOpacity,
   Animated,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import LandingProductCard from '../Products/LandingProductCard';
 
-const CARD_WIDTH = 158;
-const ITEM_CARD_OFFSET = 170; // 158 card width + 12 margin
 const TRACK_WIDTH = 76;
 
 export default function BrandShowcaseSection({
@@ -28,11 +27,15 @@ export default function BrandShowcaseSection({
   isMember = false,
   onJoinMemberPress,
 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.max(162, Math.floor((Math.min(screenWidth, 640) - 44) / 2));
+  const itemCardOffset = cardWidth + 12;
+
   const scrollRef = useRef(null);
   const scrollX = useRef(new Animated.Value(0)).current;
   const [activeIndex, setActiveIndex] = useState(0);
-  const [contentWidth, setContentWidth] = useState(Math.max(1, products.length * ITEM_CARD_OFFSET));
-  const [containerWidth, setContainerWidth] = useState(360);
+  const [contentWidth, setContentWidth] = useState(Math.max(1, products.length * itemCardOffset));
+  const [containerWidth, setContainerWidth] = useState(screenWidth || 360);
 
   const maxScroll = Math.max(1, contentWidth - containerWidth);
   const thumbWidth = Math.max(20, Math.min(40, Math.round(TRACK_WIDTH * (containerWidth / Math.max(containerWidth, contentWidth)))));
@@ -48,7 +51,7 @@ export default function BrandShowcaseSection({
     setActiveIndex(clamped);
     if (scrollRef.current) {
       scrollRef.current.scrollTo({
-        x: clamped * ITEM_CARD_OFFSET,
+        x: clamped * itemCardOffset,
         animated: true,
       });
     }
@@ -100,7 +103,7 @@ export default function BrandShowcaseSection({
                 const offsetX = e.nativeEvent.contentOffset.x;
                 const idx = Math.min(
                   products.length - 1,
-                  Math.max(0, Math.round(offsetX / ITEM_CARD_OFFSET))
+                  Math.max(0, Math.round(offsetX / itemCardOffset))
                 );
                 if (idx !== activeIndex) {
                   setActiveIndex(idx);
@@ -122,7 +125,7 @@ export default function BrandShowcaseSection({
                 onPress={onProductClick}
                 isMember={isMember}
                 onJoinMemberPress={onJoinMemberPress}
-                cardWidth={CARD_WIDTH}
+                cardWidth={cardWidth}
               />
             );
           })}
@@ -278,6 +281,7 @@ const styles = StyleSheet.create({
   productsScroll: {
     paddingHorizontal: 16,
     paddingBottom: 4,
+    alignItems: 'stretch',
   },
   floatingRightArrow: {
     position: 'absolute',

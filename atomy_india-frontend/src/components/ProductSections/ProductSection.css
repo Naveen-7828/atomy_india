@@ -1373,6 +1373,7 @@
   .brand-products-grid {
     display: flex;
     flex-direction: row;
+    align-items: stretch;
     overflow-x: auto;
     gap: 12px;
     padding: 4px 2px 14px;
@@ -1386,8 +1387,9 @@
   }
 
   .brand-product-card {
-    flex: 0 0 162px;
-    width: 162px;
+    flex: 0 0 calc((100% - 12px) / 2);
+    width: calc((100% - 12px) / 2);
+    min-width: calc((100% - 12px) / 2);
     flex-direction: column;
     gap: 0;
     padding: 0;
@@ -1521,10 +1523,17 @@
 }
 
 @media (max-width: 640px) {
+  .product-cards-slider:not(.best-products-display):not(.mobile-two-col-grid),
+  .hair-body-cards {
+    gap: 12px;
+    align-items: stretch;
+  }
 
   .product-cards-slider:not(.best-products-display):not(.mobile-two-col-grid) .product-card,
   .hair-body-cards .product-card {
-    flex: 0 0 195px;
+    flex: 0 0 calc((100% - 12px) / 2);
+    width: calc((100% - 12px) / 2);
+    min-width: calc((100% - 12px) / 2);
     min-height: auto;
   }
 
@@ -1548,7 +1557,9 @@
 
   .product-cards-slider:not(.best-products-display):not(.mobile-two-col-grid) .product-card,
   .hair-body-cards .product-card {
-    flex: 0 0 168px;
+    flex: 0 0 calc((100% - 12px) / 2);
+    width: calc((100% - 12px) / 2);
+    min-width: calc((100% - 12px) / 2);
   }
 
   .product-info-details {

@@ -43,16 +43,23 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 12px;
-  transition: transform 0.2s ease;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .category-item-card:hover .category-icon-wrapper {
-  transform: scale(1.1);
+  transform: scale(1.06);
+  background-color: #eef2ff;
+  border-color: #c7d2fe;
+  box-shadow: 0 4px 12px rgba(8, 38, 126, 0.1);
 }
 
 .category-svg-icon {
-  width: 62px;
-  height: 62px;
+  width: 50px;
+  height: 50px;
   object-fit: contain;
 }
 
@@ -94,13 +101,14 @@
     flex-shrink: 0;
   }
   .category-icon-wrapper {
-    width: 50px;
-    height: 50px;
-    margin-bottom: 4px;
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    margin-bottom: 6px;
   }
   .category-svg-icon {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
   .category-name-text {
     font-size: 11px;

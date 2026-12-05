@@ -805,7 +805,7 @@ export default function ContactCentrePage({ onNavigateHome, onNavigateBack, curr
             <div className="real-leaflet-map-wrapper">
               <div className="map-top-bar">
                 <div className="map-bar-title">
-                  <Navigation size={16} color="#00A3E0" />
+                  <Navigation size={16} color="#08267E" />
                   <span>Interactive Map • Click any pin or list card to zoom</span>
                 </div>
                 {selectedCentre && (
@@ -1027,7 +1027,7 @@ export default function ContactCentrePage({ onNavigateHome, onNavigateBack, curr
                 ) : (
                   <form onSubmit={handleInquirySubmit} className="inquiry-form">
                     <div className="form-intro-banner">
-                      <MessageSquare size={20} color="#00A3E0" />
+                      <MessageSquare size={20} color="#08267E" />
                       <div>
                         <h4>1:1 Customer Support Desk</h4>
                         <p>Submit inquiries regarding orders, products, commissions, or membership verification.</p>
@@ -1299,7 +1299,7 @@ export default function ContactCentrePage({ onNavigateHome, onNavigateBack, curr
                                 <div className="tracker-bubble-author">
                                   {isAdmin ? (
                                     <>
-                                      <Headphones size={13} color="#00A3E0" />
+                                      <Headphones size={13} color="#08267E" />
                                       <span>Atomy Operations Support (Agent Reply)</span>
                                     </>
                                   ) : (

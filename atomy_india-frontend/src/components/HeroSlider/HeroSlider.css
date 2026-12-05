@@ -732,7 +732,7 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   scrollbar-width: thin;
-  scrollbar-color: #00a3e0 #f1f1f1;
+  scrollbar-color: #08267E #f1f1f1;
 }
 
 /* Custom Cyan Scrollbar matching Atomy Official design */
@@ -746,7 +746,7 @@
 }
 
 .view-all-modal-body::-webkit-scrollbar-thumb {
-  background: #00a3e0;
+  background: #08267E;
   border-radius: 10px;
 }
 
@@ -776,7 +776,7 @@
 }
 
 .view-all-banner-item.active {
-  border-color: #00a3e0;
+  border-color: #08267E;
 }
 
 .view-all-banner-img {
@@ -868,13 +868,26 @@
   }
 
   .hero-card-container {
-    padding: 14px 12px 12px !important;
-    border-radius: 16px !important;
-    gap: 10px !important;
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .hero-card-ambient-bg,
+  .hero-card-ambient-overlay {
+    display: none !important;
   }
 
   .hero-left-panel {
     display: none !important;
+  }
+
+  .hero-right-panel {
+    width: 100% !important;
   }
 
   .hero-promo-carousel-frame {
@@ -994,7 +1007,12 @@
 
   .hero-carousel-bottom-bar {
     margin-top: 10px !important;
-    justify-content: space-between !important;
+    justify-content: center !important;
+    gap: 14px !important;
+  }
+
+  .hero-carousel-dots {
+    margin-right: 4px !important;
   }
 
   .slider-controls-badge {
@@ -1041,9 +1059,5 @@
   .hero-main-heading {
     font-size: 20px !important;
     line-height: 1.2 !important;
-  }
-
-  .hero-promo-carousel-frame {
-    min-height: 200px !important;
   }
 }

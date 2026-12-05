@@ -370,24 +370,24 @@ export default function ProductEditorPage({
     const templateHtml = `
       <div style="text-align: center; margin-bottom: 24px;">
         <h1 style="color: #002c6c; font-size: 26px; font-weight: 800; margin-bottom: 6px;">${formData.name || 'Atomy Official Product Brochure'}</h1>
-        <p style="color: #00A3E0; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Absolute Quality • Absolute Price</p>
+        <p style="color: #08267E; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Absolute Quality • Absolute Price</p>
       </div>
 
       <div style="text-align: center; margin: 20px 0;">
         <img src="${formData.image}" alt="${formData.name}" style="max-width: 320px; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);" />
       </div>
 
-      <h2 style="color: #00A3E0; border-bottom: 2px solid #e0f2fe; padding-bottom: 6px;">1. Product Information & Description</h2>
+      <h2 style="color: #08267E; border-bottom: 2px solid #EEF2FF; padding-bottom: 6px;">1. Product Information & Description</h2>
       <p style="line-height: 1.6; font-size: 14.5px;">This premium Atomy formulation provides comprehensive wellness support utilizing advanced bio-fermentation extraction technology. Tested rigorously for purity, high bioavailability, and maximum consumer satisfaction.</p>
 
-      <h2 style="color: #00A3E0; border-bottom: 2px solid #e0f2fe; padding-bottom: 6px; margin-top: 24px;">2. Key Benefits & Technological Highlights</h2>
+      <h2 style="color: #08267E; border-bottom: 2px solid #EEF2FF; padding-bottom: 6px; margin-top: 24px;">2. Key Benefits & Technological Highlights</h2>
       <ul style="line-height: 1.8; font-size: 14px;">
         <li><strong>Patented Biotechnology:</strong> Engineered through advanced natural purification systems.</li>
         <li><strong>Immunity & Vitality:</strong> Designed to replenish energy and awaken body defense mechanisms.</li>
         <li><strong>Clean Formula:</strong> Free from harmful chemicals, heavy metals, or synthetic fillers.</li>
       </ul>
 
-      <h2 style="color: #00A3E0; border-bottom: 2px solid #e0f2fe; padding-bottom: 6px; margin-top: 24px;">3. Recommended Usage & Directions</h2>
+      <h2 style="color: #08267E; border-bottom: 2px solid #EEF2FF; padding-bottom: 6px; margin-top: 24px;">3. Recommended Usage & Directions</h2>
       <p style="line-height: 1.6; font-size: 14px;">Consume 1 packet twice daily with water or take as directed by your healthcare specialist. Store in a cool, dry place away from direct sunlight.</p>
     `;
     editorRef.current.innerHTML = templateHtml;

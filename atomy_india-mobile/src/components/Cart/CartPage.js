@@ -128,7 +128,13 @@ export default function CartPage({
   // Best products recommendations for cart bottom section
   const recommendedProducts = useMemo(() => {
     const inCartIds = cartItems.map((c) => c.id);
-    return ALL_PRODUCTS.filter((p) => !inCartIds.includes(p.id)).slice(0, 8);
+    return ALL_PRODUCTS.filter((p) => {
+      if (!p || inCartIds.includes(p.id)) return false;
+      const imgUrl = String(p.image || p.img || '').trim();
+      if (!imgUrl || imgUrl.includes('no_img_square')) return false;
+      if (/^atomy product$/i.test(String(p.name || '').trim())) return false;
+      return true;
+    }).slice(0, 8);
   }, [cartItems]);
 
   return (
@@ -1224,9 +1230,10 @@ const styles = StyleSheet.create({
   recScrollContent: {
     paddingHorizontal: 12,
     gap: 12,
+    alignItems: 'stretch',
   },
   recCard: {
-    width: 140,
+    width: Math.max(160, Math.floor((Math.min(SCREEN_WIDTH, 640) - 40) / 2)),
     backgroundColor: '#FFFFFF',
     borderRadius: 8,
     borderWidth: 1,

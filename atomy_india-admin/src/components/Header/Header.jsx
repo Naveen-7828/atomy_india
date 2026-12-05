@@ -716,7 +716,7 @@ export default function Header({
                                     <strong>New Order: #{orderId}</strong>
                                     <span>{ro.customerName} • ₹{Number(ro.totalAmount || ro.grandTotal || 0).toLocaleString('en-IN')}</span>
                                     {ro.estimatedDeliveryDate && (
-                                      <span className="notif-eta-badge" style={{ display: 'block', fontSize: '11px', color: '#0284c7', fontWeight: 600, marginTop: '2px' }}>
+                                      <span className="notif-eta-badge" style={{ display: 'block', fontSize: '11px', color: '#08267E', fontWeight: 600, marginTop: '2px' }}>
                                         Est. Delivery: {ro.estimatedDeliveryDate}
                                       </span>
                                     )}

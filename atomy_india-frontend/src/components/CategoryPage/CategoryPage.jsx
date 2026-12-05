@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ShoppingCart, Heart, ArrowLeft, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ShoppingCart, Heart, ArrowLeft, X, Sparkles, ArrowRight, Check, Lock } from 'lucide-react';
 import { CATEGORIES, CATEGORY_CONFIGS, ALL_CATALOG_PRODUCTS, GST_BADGE_IMAGE } from '../../data/mockData';
 import { getCategoryBanners } from '../../services/bannerService';
 import { onCatalogUpdate } from '../../services/catalogSyncService';
@@ -7,6 +7,7 @@ import { getProductStats, isProductFavorited } from '../../services/productStats
 import { CarouselPauseIcon, CarouselPlayIcon, CarouselLayersIcon } from '../common/CarouselControlsIcons';
 import ProductPriceDisplay from '../ProductSections/ProductPriceDisplay';
 import ProductCornerRibbon, { getProductRibbonInfo } from '../ProductSections/ProductCornerRibbon';
+import '../HeroSlider/HeroSlider.css';
 import './CategoryPage.css';
 
 const FALLBACK_PRODUCT_IMAGE = "https://resources.atomy.com/20261001111257/common/images/no_img_square.jpg";
@@ -46,7 +47,8 @@ export default function CategoryPage({
   isMember = false,
   favorites = [],
   onToggleFavorite,
-  cartItems = []
+  cartItems = [],
+  onNavigateMembership
 }) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeSubcategory, setActiveSubcategory] = useState('All');
@@ -523,120 +525,185 @@ export default function CategoryPage({
       </div>
 
       <div className="container category-container">
-        {/* 2. Category Hero Banner (matches official in.atomy.com) */}
-        {banners.length > 0 && (
-          <div className="cate-mnBn">
-            <div
-              className="cate-mnBn-track"
-              style={{
-                transform: `translateX(-${bannerTrackIdx * 100}%)`,
-                transition: isBannerTransitionEnabled
-                  ? 'transform 0.65s cubic-bezier(0.25, 1, 0.4, 1)'
-                  : 'none'
-              }}
-              onTransitionEnd={handleBannerTransitionEnd}
-            >
-              {extendedBanners.map((bn, eIdx) => {
-                const itemRealIdx = hasMultipleBanners
-                  ? (eIdx === 0
-                      ? banners.length - 1
-                      : eIdx === banners.length + 1
-                        ? 0
-                        : eIdx - 1)
-                  : 0;
-                const isActive = itemRealIdx === realBannerIdx;
-                return (
-                  <div
-                    key={eIdx}
-                    className={`slideBx ${isActive ? 'active' : ''}`}
-                  >
-                    <div className="slideBx_img">
-                      <img
-                        src={bn.image}
-                        alt={bn.title}
-                        className="cate-hero-img"
-                        onError={handleImageError}
-                      />
+        {/* 2. Category Hero Banner (Split Promo Card matching Home HeroSlider) */}
+        {banners.length > 0 && (() => {
+          const activeBanner = banners[realBannerIdx] || banners[0];
+          return (
+            <section className="hero-slider-section" style={{ padding: 0, margin: '14px auto 18px' }} aria-label="Category Promotions">
+              <div className="hero-card-container">
+                <div
+                  className="hero-card-ambient-bg"
+                  style={{ backgroundImage: `url(${activeBanner.image})` }}
+                  aria-hidden="true"
+                />
+                <div className="hero-card-ambient-overlay" aria-hidden="true" />
+
+                {/* Left Panel */}
+                <div className="hero-left-panel">
+                  <div key={`${categoryKey}-${realBannerIdx}`} className="hero-left-anim-wrap">
+                    <div className="hero-left-badges">
+                      <span className="hero-eyebrow-pill">
+                        <Sparkles size={11} />
+                        <span>{(categoryData.name || categoryKey || 'CATEGORY').toUpperCase()}</span>
+                      </span>
                     </div>
-                    <div className="slideBx_txt">
-                      <h1 className="slideBx_txt_tit">{bn.title}</h1>
-                      {bn.subtitle && <p className="slideBx_txt_sub">{bn.subtitle}</p>}
-                      <div className="slideBx_txt_arw" title={bn.title}>
-                        <div className="arrow-draw-wrapper">
-                          <svg
-                            className="half-arrow-svg"
-                            viewBox="0 0 68 18"
-                            width="68"
-                            height="18"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M2 9H62L54 3M62 9L54 15"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </div>
-                      </div>
+
+                    <h1 className="hero-main-heading">
+                      {activeBanner.title || categoryData.name}
+                    </h1>
+                    <p className="hero-subtext">
+                      {activeBanner.subtitle || 'Shop authentic Atomy products with wholesale DP pricing & PV benefits.'}
+                    </p>
+
+                    <ul className="hero-left-bullets">
+                      <li>
+                        <Check size={13} strokeWidth={3} className="hero-check-icon" />
+                        <span>Exclusive member privileges &amp; PV rewards</span>
+                      </li>
+                      <li>
+                        <Check size={13} strokeWidth={3} className="hero-check-icon" />
+                        <span>Verified Atomy India official products</span>
+                      </li>
+                    </ul>
+
+                    <div className="hero-cta-row">
+                      <button
+                        type="button"
+                        className="hero-btn-primary"
+                        onClick={() => {
+                          const el = document.querySelector('.cate-subcategories-bar');
+                          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                      >
+                        <span>EXPLORE NOW</span>
+                        <ArrowRight size={15} strokeWidth={2.5} />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="hero-btn-secondary"
+                        onClick={() => onNavigateMembership && onNavigateMembership()}
+                      >
+                        <span>MEMBERSHIP</span>
+                        <Lock size={14} className="hero-lock-icon" />
+                      </button>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </div>
 
-            {/* Multi-slide banner navigation controls (matches Image 1) */}
-            {banners.length > 1 && (
-              <div className="swiper-control btn_bk">
-                <button
-                  type="button"
-                  className="swiper-button-prev"
-                  onClick={handlePrevBanner}
-                  aria-label="Previous Slide"
-                >
-                  <ChevronLeft size={22} />
-                </button>
-                <button
-                  type="button"
-                  className="swiper-button-next"
-                  onClick={handleNextBanner}
-                  aria-label="Next Slide"
-                >
-                  <ChevronRight size={22} />
-                </button>
-                <div className="auto_set">
-                  <span className="pg_num">
-                    {realBannerIdx + 1}/{banners.length}
-                  </span>
-                  <button
-                    type="button"
-                    className="auto-btn"
-                    onClick={() => setIsBannerPlaying(!isBannerPlaying)}
-                    aria-label={isBannerPlaying ? "Pause" : "Play"}
-                    title={isBannerPlaying ? "Pause" : "Play"}
-                  >
-                    {isBannerPlaying ? (
-                      <CarouselPauseIcon size={12} />
-                    ) : (
-                      <CarouselPlayIcon size={12} />
+                {/* Right Panel: Rounded Promo Slider */}
+                <div className="hero-right-panel">
+                  <div className="hero-promo-carousel-frame">
+                    <div
+                      className="hero-slider-track"
+                      style={{
+                        transform: `translateX(-${bannerTrackIdx * 100}%)`,
+                        transition: isBannerTransitionEnabled
+                          ? 'transform 0.65s cubic-bezier(0.25, 1, 0.4, 1)'
+                          : 'none'
+                      }}
+                      onTransitionEnd={handleBannerTransitionEnd}
+                    >
+                      {extendedBanners.map((bn, eIdx) => {
+                        const itemRealIdx = hasMultipleBanners
+                          ? (eIdx === 0
+                              ? banners.length - 1
+                              : eIdx === banners.length + 1
+                                ? 0
+                                : eIdx - 1)
+                          : 0;
+                        const isActive = itemRealIdx === realBannerIdx;
+                        return (
+                          <div
+                            key={eIdx}
+                            className={`hero-slide hero-slide-full-img has-mobile-split ${isActive ? 'active' : ''}`}
+                            style={{ backgroundColor: '#f1f5f9' }}
+                          >
+                            <img
+                              src={bn.image}
+                              alt={bn.title}
+                              className="promo-card-full-img is-fit-cover is-object-right hide-on-mobile-split"
+                              onError={handleImageError}
+                            />
+                            <div className="mobile-split-card-inner">
+                              <div className="mobile-slide-text-overlay" style={{ color: '#0f172a' }}>
+                                {bn.subtitle && <span className="mobile-slide-sub">{bn.subtitle}</span>}
+                                <h3 className="mobile-slide-tit">{bn.title}</h3>
+                                <span className="mobile-slide-cta">Explore →</span>
+                              </div>
+                              <div className="mobile-slide-product-thumb">
+                                <img
+                                  src={bn.image}
+                                  alt={bn.title}
+                                  className="mobile-thumb-banner"
+                                  onError={handleImageError}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {banners.length > 1 && (
+                      <>
+                        <button className="slider-arrow prev" onClick={handlePrevBanner} aria-label="Previous Slide">
+                          <ChevronLeft size={18} />
+                        </button>
+                        <button className="slider-arrow next" onClick={handleNextBanner} aria-label="Next Slide">
+                          <ChevronRight size={18} />
+                        </button>
+                      </>
                     )}
-                  </button>
-                  <button
-                    type="button"
-                    className="view-btn"
-                    aria-label="View all banners"
-                    title="View all banners"
-                    onClick={() => setIsViewAllBannersOpen(true)}
-                  >
-                    <CarouselLayersIcon size={13} />
-                  </button>
+                  </div>
+
+                  {banners.length > 1 && (
+                    <div className="hero-carousel-bottom-bar">
+                      <div className="hero-carousel-dots" role="tablist" aria-label="Category banner pagination">
+                        {banners.map((bn, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            className={`hero-dot-btn ${idx === realBannerIdx ? 'active' : ''}`}
+                            onClick={() => {
+                              setIsBannerTransitionEnabled(true);
+                              setBannerTrackIdx(hasMultipleBanners ? idx + 1 : idx);
+                            }}
+                            aria-label={`Go to slide ${idx + 1}`}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="slider-controls-badge">
+                        <span className="slider-counter">
+                          {realBannerIdx + 1}/{banners.length}
+                        </span>
+                        <button
+                          type="button"
+                          className="slider-btn-icon"
+                          onClick={() => setIsBannerPlaying(!isBannerPlaying)}
+                          aria-label={isBannerPlaying ? 'Pause' : 'Play'}
+                          title={isBannerPlaying ? 'Pause' : 'Play'}
+                        >
+                          {isBannerPlaying ? <CarouselPauseIcon size={11} /> : <CarouselPlayIcon size={11} />}
+                        </button>
+                        <button
+                          type="button"
+                          className="slider-btn-icon view-all-btn"
+                          onClick={() => setIsViewAllBannersOpen(true)}
+                          aria-label="View all banners"
+                          title="View all banners"
+                        >
+                          <CarouselLayersIcon size={12} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
-            )}
-          </div>
-        )}
+            </section>
+          );
+        })()}
 
         {/* 3. Subcategory Tab Filter (matches user's Image 1) */}
         <div className="cate-subcategories-bar">

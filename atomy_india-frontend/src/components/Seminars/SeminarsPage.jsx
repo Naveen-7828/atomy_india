@@ -12,7 +12,7 @@ export default function SeminarsPage({ onNavigateHome }) {
           <div style={{ fontSize: '13px', color: '#6b7280', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ cursor: 'pointer' }} onClick={onNavigateHome}>Home</span>
             <ChevronRight size={14} />
-            <span style={{ color: '#00A3E0', fontWeight: 600 }}>Seminars</span>
+            <span style={{ color: '#08267E', fontWeight: 600 }}>Seminars</span>
           </div>
         </div>
 

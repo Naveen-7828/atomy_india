@@ -566,10 +566,6 @@ export default function InviteDistributorsPage({ showToast }) {
       {/* Page Header */}
       <div className="invite-page-header">
         <div className="invite-header-content">
-          <div className="invite-header-badge">
-            <ShieldCheck size={12} />
-            <span>TERRITORY FRANCHISE & ONBOARDING</span>
-          </div>
           <h1 className="invite-page-title">Invite & Onboard Regional Distributors</h1>
           <p className="invite-page-subtitle">
             Authorize regional logistics partners by PIN code area. Send portal access invitations and credentials directly to their email via Brevo.
@@ -806,7 +802,7 @@ export default function InviteDistributorsPage({ showToast }) {
                     }}
                   >
                     <span>{st === 'ALL' ? 'All States' : st}</span>
-                    {stateFilter === st && <Check size={14} color="#0284c7" />}
+                    {stateFilter === st && <Check size={14} color="#08267E" />}
                   </button>
                 ))}
               </div>
@@ -853,7 +849,7 @@ export default function InviteDistributorsPage({ showToast }) {
                     }}
                   >
                     <span>{opt.label}</span>
-                    {statusFilter === opt.id && <Check size={14} color="#0284c7" />}
+                    {statusFilter === opt.id && <Check size={14} color="#08267E" />}
                   </button>
                 ))}
               </div>
@@ -879,7 +875,7 @@ export default function InviteDistributorsPage({ showToast }) {
             {isLoading ? (
               <tr>
                 <td colSpan={6} className="invite-table-empty">
-                  <RefreshCw size={36} className="animate-spin" style={{ color: '#0284c7', margin: '0 auto 12px' }} />
+                  <RefreshCw size={36} className="animate-spin" style={{ color: '#08267E', margin: '0 auto 12px' }} />
                   <h4>Loading Regional Distributors...</h4>
                   <p>Fetching active distributor franchises from database.</p>
                 </td>
@@ -908,7 +904,7 @@ export default function InviteDistributorsPage({ showToast }) {
                             </span>
                           ) : (
                             <>
-                              <span style={{ fontSize: '10.5px', background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                              <span style={{ fontSize: '10.5px', background: '#EEF2FF', color: '#08267E', border: '1px solid #C7D2FE', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
                                 Primary Hub
                               </span>
                               <button
@@ -935,7 +931,7 @@ export default function InviteDistributorsPage({ showToast }) {
                           )}
                           {dist.onLeave && (
                             <span style={{ fontSize: '10.5px', background: '#fef3c7', color: '#b45309', border: '1px solid #fde68a', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                              🌴 On Leave
+                              ðŸŒ´ On Leave
                             </span>
                           )}
                         </div>
@@ -947,7 +943,7 @@ export default function InviteDistributorsPage({ showToast }) {
                         )}
                         {dist.hubAddress ? (
                           <span style={{ fontSize: '11.5px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.35 }}>
-                            <MapPin size={12} color="#0284c7" style={{ flexShrink: 0, marginTop: '2px' }} />
+                            <MapPin size={12} color="#08267E" style={{ flexShrink: 0, marginTop: '2px' }} />
                             <span>{dist.hubAddress}</span>
                           </span>
                         ) : (
@@ -1107,7 +1103,7 @@ export default function InviteDistributorsPage({ showToast }) {
             <div className="invite-modal-header">
               <div className="modal-title-wrap">
                 <div className="modal-icon-bubble">
-                  <UserPlus size={22} color="#0284c7" />
+                  <UserPlus size={22} color="#08267E" />
                 </div>
                 <div>
                   <h3 className="modal-title">
@@ -1151,7 +1147,7 @@ export default function InviteDistributorsPage({ showToast }) {
                     }}
                   >
                     <label style={{ color: '#0f172a', fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                      <Building2 size={16} color="#0284c7" />
+                      <Building2 size={16} color="#08267E" />
                       <span>Choose Hub *</span>
                     </label>
 
@@ -1162,9 +1158,9 @@ export default function InviteDistributorsPage({ showToast }) {
                         display: 'flex',
                         alignItems: 'center',
                         background: '#ffffff',
-                        border: isHubDropdownOpen ? '1.5px solid #0284c7' : '1.5px solid #94a3b8',
+                        border: isHubDropdownOpen ? '1.5px solid #08267E' : '1.5px solid #94a3b8',
                         borderRadius: '6px',
-                        boxShadow: isHubDropdownOpen ? '0 0 0 3px rgba(2, 132, 199, 0.15)' : 'none',
+                        boxShadow: isHubDropdownOpen ? '0 0 0 3px rgba(8, 38, 126, 0.15)' : 'none',
                         transition: 'all 0.15s ease'
                       }}
                     >
@@ -1305,8 +1301,8 @@ export default function InviteDistributorsPage({ showToast }) {
                                     <span style={{
                                       fontSize: '11px',
                                       fontWeight: 700,
-                                      background: '#e0f2fe',
-                                      color: '#0369a1',
+                                      background: '#EEF2FF',
+                                      color: '#08267E',
                                       padding: '1px 6px',
                                       borderRadius: '4px'
                                     }}>
@@ -1319,7 +1315,7 @@ export default function InviteDistributorsPage({ showToast }) {
                                 </div>
 
                                 {isSelected && (
-                                  <Check size={16} color="#0284c7" />
+                                  <Check size={16} color="#08267E" />
                                 )}
                               </div>
                             );
@@ -1412,12 +1408,12 @@ export default function InviteDistributorsPage({ showToast }) {
 
                         {/* Send Email Checkbox */}
                         <div className="form-group full-width" style={{ marginTop: '4px' }}>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: 600, color: '#0369a1' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: 600, color: '#08267E' }}>
                             <input
                               type="checkbox"
                               checked={inviteForm.sendEmailInvite}
                               onChange={(e) => setInviteForm({ ...inviteForm, sendEmailInvite: e.target.checked })}
-                              style={{ width: '16px', height: '16px', accentColor: '#0284c7' }}
+                              style={{ width: '16px', height: '16px', accentColor: '#08267E' }}
                             />
                             <span>Automatically send onboarding invitation email & portal credentials via Brevo</span>
                           </label>
@@ -1594,12 +1590,12 @@ export default function InviteDistributorsPage({ showToast }) {
 
                   {/* Send Email Checkbox */}
                   <div className="form-group full-width" style={{ marginTop: '4px' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: 600, color: '#0369a1' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13.5px', fontWeight: 600, color: '#08267E' }}>
                       <input
                         type="checkbox"
                         checked={inviteForm.sendEmailInvite}
                         onChange={(e) => setInviteForm({ ...inviteForm, sendEmailInvite: e.target.checked })}
-                        style={{ width: '16px', height: '16px', accentColor: '#0284c7' }}
+                        style={{ width: '16px', height: '16px', accentColor: '#08267E' }}
                       />
                       <span>Automatically send onboarding invitation email & login portal link via Brevo</span>
                     </label>

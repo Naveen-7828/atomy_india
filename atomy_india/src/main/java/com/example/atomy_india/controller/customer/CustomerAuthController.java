@@ -25,7 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @RestController
-@RequestMapping({"/api/auth", "/api/customer"})
+@RequestMapping({ "/api/auth", "/api/customer" })
 @CrossOrigin(origins = "*")
 public class CustomerAuthController {
 
@@ -42,9 +42,9 @@ public class CustomerAuthController {
     private String googleOauthClientId;
 
     public CustomerAuthController(CustomerUserRepository customerUserRepository,
-                                  MembershipRepository membershipRepository,
-                                  PasswordResetTokenRepository passwordResetTokenRepository,
-                                  BrevoEmailService brevoEmailService) {
+            MembershipRepository membershipRepository,
+            PasswordResetTokenRepository passwordResetTokenRepository,
+            BrevoEmailService brevoEmailService) {
         this.customerUserRepository = customerUserRepository;
         this.membershipRepository = membershipRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
@@ -90,7 +90,8 @@ public class CustomerAuthController {
 
         CustomerUser customer = new CustomerUser();
         customer.setCustomerId(customerId);
-        customer.setFullName(req.getFullName() != null && !req.getFullName().trim().isEmpty() ? req.getFullName().trim() : username);
+        customer.setFullName(
+                req.getFullName() != null && !req.getFullName().trim().isEmpty() ? req.getFullName().trim() : username);
         customer.setUsername(username);
         customer.setEmail(email);
         customer.setPhone(req.getPhone() != null ? normalizeIndianPhone(req.getPhone()) : "");
@@ -110,7 +111,8 @@ public class CustomerAuthController {
         // Send welcome email to new customer via Brevo
         try {
             brevoEmailService.sendCustomerWelcomeEmail(saved.getEmail(), saved.getFullName());
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
         resp.put("success", true);
         resp.put("message", "Customer account registered successfully!");
@@ -166,7 +168,8 @@ public class CustomerAuthController {
 
         if (storedPassword.isEmpty() && "GOOGLE_OAUTH".equalsIgnoreCase(customer.getRegistrationSource())) {
             resp.put("success", false);
-            resp.put("message", "This account was created with Google. Tap 'Continue with Google' or use 'Forgot Password' to set a password.");
+            resp.put("message",
+                    "This account was created with Google. Tap 'Continue with Google' or use 'Forgot Password' to set a password.");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(resp);
         }
 
@@ -180,7 +183,8 @@ public class CustomerAuthController {
         Optional<Membership> activeMemOpt = Optional.empty();
         if (customer.getEmail() != null) {
             activeMemOpt = membershipRepository
-                    .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(customer.getEmail().trim().toLowerCase(), "ACTIVE");
+                    .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(
+                            customer.getEmail().trim().toLowerCase(), "ACTIVE");
         }
         boolean hasActiveMembership = activeMemOpt.isPresent();
         customer.setIsMember(hasActiveMembership);
@@ -196,7 +200,8 @@ public class CustomerAuthController {
     }
 
     /**
-     * Verifies a Firebase ID token via Identity Toolkit or a Google ID token via tokeninfo.
+     * Verifies a Firebase ID token via Identity Toolkit or a Google ID token via
+     * tokeninfo.
      * Returns verified {email, name} or null if verification fails.
      */
     private Map<String, String> verifyFirebaseOrGoogleToken(String idToken) {
@@ -204,7 +209,8 @@ public class CustomerAuthController {
             return null;
         }
         String token = idToken.trim();
-        ParameterizedTypeReference<Map<String, Object>> mapType = new ParameterizedTypeReference<>() {};
+        ParameterizedTypeReference<Map<String, Object>> mapType = new ParameterizedTypeReference<>() {
+        };
 
         // 1. Try Firebase Identity Toolkit accounts:lookup
         try {
@@ -259,7 +265,8 @@ public class CustomerAuthController {
 
     /**
      * POST /api/auth/google
-     * Seamless OAuth login/signup - verifies Firebase/Google idToken and registers/logs in user
+     * Seamless OAuth login/signup - verifies Firebase/Google idToken and
+     * registers/logs in user
      */
     @PostMapping("/google")
     public ResponseEntity<?> googleAuth(@RequestBody Map<String, String> googleData) {
@@ -291,7 +298,8 @@ public class CustomerAuthController {
         if (existingOpt.isPresent()) {
             customer = existingOpt.get();
             customer.setLastLoginAt(LocalDateTime.now());
-            if (name != null && !name.trim().isEmpty() && (customer.getFullName() == null || customer.getFullName().isEmpty())) {
+            if (name != null && !name.trim().isEmpty()
+                    && (customer.getFullName() == null || customer.getFullName().isEmpty())) {
                 customer.setFullName(name.trim());
             }
         } else {
@@ -314,7 +322,8 @@ public class CustomerAuthController {
 
         // Verify membership status live
         Optional<Membership> activeMemOpt = membershipRepository
-                .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(customer.getEmail().trim().toLowerCase(), "ACTIVE");
+                .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(
+                        customer.getEmail().trim().toLowerCase(), "ACTIVE");
         boolean hasActiveMembership = activeMemOpt.isPresent();
         customer.setIsMember(hasActiveMembership);
 
@@ -334,7 +343,7 @@ public class CustomerAuthController {
      * Also accessible via GET /api/customer/profile?email=...
      * Fetch customer profile details live from database
      */
-    @GetMapping({"/profile", "/user"})
+    @GetMapping({ "/profile", "/user" })
     public ResponseEntity<?> getCustomerProfile(@RequestParam String email) {
         if (email == null || email.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Email is required"));
@@ -342,12 +351,14 @@ public class CustomerAuthController {
 
         Optional<CustomerUser> userOpt = customerUserRepository.findByEmail(email.trim().toLowerCase());
         if (userOpt.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("success", false, "message", "Customer account not found"));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("success", false, "message", "Customer account not found"));
         }
 
         CustomerUser customer = userOpt.get();
         Optional<Membership> activeMemOpt = membershipRepository
-                .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(customer.getEmail().trim().toLowerCase(), "ACTIVE");
+                .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(
+                        customer.getEmail().trim().toLowerCase(), "ACTIVE");
         boolean hasActiveMembership = activeMemOpt.isPresent();
         customer.setIsMember(hasActiveMembership);
 
@@ -361,18 +372,21 @@ public class CustomerAuthController {
     /**
      * PUT /api/auth/profile
      * Also accessible via PUT /api/customer/profile
-     * Update customer profile in database (Name, Phone, Address, City, State, Pincode, Gender, DOB)
+     * Update customer profile in database (Name, Phone, Address, City, State,
+     * Pincode, Gender, DOB)
      */
-    @PutMapping({"/profile", "/user"})
+    @PutMapping({ "/profile", "/user" })
     public ResponseEntity<?> updateCustomerProfile(@RequestBody Map<String, Object> req) {
         String email = req.get("email") != null ? req.get("email").toString().trim().toLowerCase() : "";
         if (email.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Email is required to update profile"));
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", "Email is required to update profile"));
         }
 
         Optional<CustomerUser> userOpt = customerUserRepository.findByEmail(email);
         if (userOpt.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("success", false, "message", "Customer account not found"));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("success", false, "message", "Customer account not found"));
         }
 
         CustomerUser customer = userOpt.get();
@@ -411,16 +425,19 @@ public class CustomerAuthController {
         if (req.containsKey("walletBalance") && req.get("walletBalance") != null) {
             try {
                 customer.setWalletBalance(Double.parseDouble(req.get("walletBalance").toString()));
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }
         if (req.containsKey("redeemedPv") && req.get("redeemedPv") != null) {
             try {
                 customer.setRedeemedPv(Long.parseLong(req.get("redeemedPv").toString()));
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }
 
         boolean hasActiveMembership = membershipRepository
-                .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(customer.getEmail().trim().toLowerCase(), "ACTIVE")
+                .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(
+                        customer.getEmail().trim().toLowerCase(), "ACTIVE")
                 .isPresent();
         customer.setIsMember(hasActiveMembership);
 
@@ -463,24 +480,26 @@ public class CustomerAuthController {
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
                     "success", false,
-                    "message", "No account registered with \"" + rawEmail + "\". Please check your email or sign up."
-            ));
+                    "message", "No account registered with \"" + rawEmail + "\". Please check your email or sign up."));
         }
 
         CustomerUser customer = userOpt.get();
         String targetEmail = customer.getEmail();
         if (targetEmail == null || targetEmail.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Customer account has no associated email address."));
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", "Customer account has no associated email address."));
         }
 
         // Generate a 6-digit cryptographic numeric OTP
         int otpNum = 100000 + new Random().nextInt(900000);
         String otp = String.valueOf(otpNum);
 
-        // Delete any existing unused tokens for this email and save new token with 15-minute expiry
+        // Delete any existing unused tokens for this email and save new token with
+        // 15-minute expiry
         try {
             passwordResetTokenRepository.deleteByEmailIgnoreCase(targetEmail);
-        } catch (Exception e) {}
+        } catch (Exception e) {
+        }
 
         PasswordResetToken token = new PasswordResetToken(targetEmail, otp, LocalDateTime.now().plusMinutes(15));
         passwordResetTokenRepository.save(token);
@@ -491,8 +510,7 @@ public class CustomerAuthController {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "A 6-digit verification code has been sent to " + targetEmail + ". Please check your inbox.",
-                "email", targetEmail
-        ));
+                "email", targetEmail));
     }
 
     /**
@@ -505,7 +523,8 @@ public class CustomerAuthController {
         String otp = body.get("otp");
 
         if (email == null || email.trim().isEmpty() || otp == null || otp.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Email and OTP code are required."));
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", "Email and OTP code are required."));
         }
 
         Optional<PasswordResetToken> tokenOpt = passwordResetTokenRepository
@@ -514,27 +533,25 @@ public class CustomerAuthController {
         if (tokenOpt.isEmpty() || !tokenOpt.get().getOtp().equals(otp.trim())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
                     "success", false,
-                    "message", "Invalid verification code. Please check your email and try again."
-            ));
+                    "message", "Invalid verification code. Please check your email and try again."));
         }
 
         PasswordResetToken token = tokenOpt.get();
         if (token.isExpired()) {
             return ResponseEntity.status(HttpStatus.GONE).body(Map.of(
                     "success", false,
-                    "message", "This verification code has expired (15-minute validity). Please request a new one."
-            ));
+                    "message", "This verification code has expired (15-minute validity). Please request a new one."));
         }
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "Verification code validated successfully."
-        ));
+                "message", "Verification code validated successfully."));
     }
 
     /**
      * POST /api/auth/reset-password
-     * Verifies the OTP, updates the customer's password in MongoDB, and dispatches a confirmation email
+     * Verifies the OTP, updates the customer's password in MongoDB, and dispatches
+     * a confirmation email
      */
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
@@ -542,12 +559,15 @@ public class CustomerAuthController {
         String otp = body.get("otp");
         String newPassword = body.get("newPassword");
 
-        if (email == null || email.trim().isEmpty() || otp == null || otp.trim().isEmpty() || newPassword == null || newPassword.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Email, OTP, and new password are required."));
+        if (email == null || email.trim().isEmpty() || otp == null || otp.trim().isEmpty() || newPassword == null
+                || newPassword.trim().isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", "Email, OTP, and new password are required."));
         }
 
         if (newPassword.trim().length() < 6) {
-            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "New password must be at least 6 characters long."));
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", "New password must be at least 6 characters long."));
         }
 
         String cleanEmail = email.trim().toLowerCase();
@@ -557,21 +577,20 @@ public class CustomerAuthController {
         if (tokenOpt.isEmpty() || !tokenOpt.get().getOtp().equals(otp.trim())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
                     "success", false,
-                    "message", "Invalid or expired verification code."
-            ));
+                    "message", "Invalid or expired verification code."));
         }
 
         PasswordResetToken token = tokenOpt.get();
         if (token.isExpired()) {
             return ResponseEntity.status(HttpStatus.GONE).body(Map.of(
                     "success", false,
-                    "message", "This verification code has expired. Please request a new code."
-            ));
+                    "message", "This verification code has expired. Please request a new code."));
         }
 
         Optional<CustomerUser> userOpt = customerUserRepository.findByEmail(cleanEmail);
         if (userOpt.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("success", false, "message", "Customer account not found."));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("success", false, "message", "Customer account not found."));
         }
 
         CustomerUser customer = userOpt.get();
@@ -587,7 +606,6 @@ public class CustomerAuthController {
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "Password has been successfully updated. You can now sign in with your new password."
-        ));
-    }
+                "message", "Password has been successfully updated. You can now sign in with your new password."));
+        /*  */ }
 }

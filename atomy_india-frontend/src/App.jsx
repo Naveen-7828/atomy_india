@@ -2084,6 +2084,7 @@ export default function App() {
               favorites={favorites}
               onToggleFavorite={handleToggleFavorite}
               cartItems={cart}
+              onNavigateMembership={handleNavigateMembership}
             />
 
             {/* Notice Strip */}

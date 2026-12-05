@@ -439,7 +439,8 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    columnGap: 5,
+    rowGap: 3,
     marginTop: 2,
     marginBottom: 6,
     flexWrap: 'wrap',
@@ -448,7 +449,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    flexShrink: 1,
+    flexShrink: 0,
   },
   mrpLabel: {
     fontSize: 10,
@@ -459,7 +460,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#64748B',
     textDecorationLine: 'line-through',
-    flexShrink: 1,
   },
   discountBadgeWrap: {
     backgroundColor: '#DCFCE7',

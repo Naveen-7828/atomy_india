@@ -10,6 +10,7 @@ import {
   Share,
   Modal,
   Linking,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
@@ -64,6 +65,7 @@ const AutoHeightBrochureImage = React.memo(({ uri, onPressZoom }) => {
 
   useEffect(() => {
     let isMounted = true;
+    if (Platform.OS === 'web') return;
     if (imageSource) {
       if (typeof imageSource === 'number') {
         const resolved = Image.resolveAssetSource(imageSource);
@@ -91,20 +93,41 @@ const AutoHeightBrochureImage = React.memo(({ uri, onPressZoom }) => {
     };
   }, [imageSource]);
 
+  const webImgSrc =
+    Platform.OS === 'web'
+      ? typeof imageSource === 'string'
+        ? imageSource
+        : imageSource?.uri || imageSource?.default || cleanUri
+      : null;
+
   return (
     <TouchableOpacity
       activeOpacity={0.92}
       onPress={() => onPressZoom && onPressZoom(imageSource)}
       style={styles.brochureImageWrapper}
     >
-      <Image
-        source={imageSource}
-        style={[
-          styles.brochureImage,
-          aspectRatio ? { aspectRatio } : { minHeight: 320, aspectRatio: 1.0 },
-        ]}
-        resizeMode="contain"
-      />
+      {Platform.OS === 'web' && webImgSrc ? (
+        <img
+          src={webImgSrc}
+          alt="Product brochure"
+          style={{ width: '100%', height: 'auto', display: 'block', backgroundColor: '#FFFFFF' }}
+        />
+      ) : (
+        <Image
+          source={imageSource}
+          style={[
+            styles.brochureImage,
+            aspectRatio ? { aspectRatio } : { height: 220 },
+          ]}
+          resizeMode="contain"
+          onLoad={(e) => {
+            const src = e.nativeEvent?.source;
+            if (src?.width > 0 && src?.height > 0) {
+              setAspectRatio(src.width / src.height);
+            }
+          }}
+        />
+      )}
     </TouchableOpacity>
   );
 });
@@ -1250,7 +1273,7 @@ export default function ProductDetailPage({
                     scrollRef.current?.scrollTo({ y: 0, animated: true });
                   }}
                   onJoinMemberPress={onJoinMemberPress}
-                  cardWidth={176}
+                  cardWidth={Math.max(162, Math.floor((Math.min(screenWidth, 640) - 44) / 2))}
                 />
               ))}
             </ScrollView>
@@ -1975,26 +1998,31 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
-  // VERTICAL STATS LIST (ONE BY ONE VERTICALLY)
+  // HORIZONTAL STATS ROW
   verticalStatsList: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
     paddingVertical: 10,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: '#F1F5F9',
-    gap: 8,
+    columnGap: 10,
+    rowGap: 6,
     marginBottom: 12,
   },
   verticalStatRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 5,
   },
   statIconWrap: {
-    width: 24,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   verticalStatLabel: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#475569',
   },
   verticalStatBold: {
@@ -2127,42 +2155,43 @@ const styles = StyleSheet.create({
   specTableTh: {
     width: '38%',
     backgroundColor: '#F8FAFC',
-    padding: 10,
+    padding: 12,
     borderRightWidth: 1,
     borderRightColor: '#E2E8F0',
     justifyContent: 'center',
   },
   specThText: {
-    fontSize: 11.5,
+    fontSize: 13.5,
     fontWeight: '700',
     color: '#475569',
+    lineHeight: 19,
   },
   specTableTd: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    padding: 10,
+    padding: 12,
     justifyContent: 'center',
   },
   specTdText: {
-    fontSize: 11.5,
+    fontSize: 13.5,
     color: '#0F172A',
-    lineHeight: 16,
+    lineHeight: 20,
   },
   specDirectionsItem: {
-    fontSize: 11.5,
+    fontSize: 13.5,
     color: '#0F172A',
-    lineHeight: 17,
+    lineHeight: 20,
   },
   specIngredientsText: {
-    fontSize: 11,
+    fontSize: 13.5,
     color: '#475569',
-    lineHeight: 16,
+    lineHeight: 20,
   },
   specCautionItem: {
-    fontSize: 11,
+    fontSize: 13.5,
     color: '#334155',
-    lineHeight: 16,
-    marginBottom: 3,
+    lineHeight: 20,
+    marginBottom: 4,
   },
   brochureImagesContainer: {
     width: '100%',

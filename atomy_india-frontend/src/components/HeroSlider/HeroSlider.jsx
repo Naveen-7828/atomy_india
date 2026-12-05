@@ -359,7 +359,7 @@ export default function HeroSlider({
                 className="hero-btn-secondary"
                 onClick={() => onNavigateMembership && onNavigateMembership()}
               >
-                <span>VIP MEMBERSHIP</span>
+                <span>MEMBERSHIP</span>
                 <Lock size={14} className="hero-lock-icon" />
               </button>
             </div>

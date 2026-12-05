@@ -3,6 +3,9 @@
   background-color: #f7f9fa;
   min-height: calc(100vh - 220px);
   padding-bottom: 70px;
+  width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
 }
 
 /* Breadcrumbs & Stepper Header */
@@ -161,16 +164,23 @@
 /* Container */
 .order-sheet-main-container {
   max-width: 1200px;
+  width: 100%;
   margin: 0 auto;
   padding: 32px 20px;
+  box-sizing: border-box;
 }
 
 /* Grid Layout */
 .order-sheet-content-grid {
   display: grid;
-  grid-template-columns: 1fr 380px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  gap: 24px;
   align-items: start;
+}
+
+.sheet-main-column {
+  min-width: 0;
+  width: 100%;
 }
 
 /* Sheet Card */
@@ -917,6 +927,8 @@
 .sheet-sidebar-column {
   position: sticky;
   top: 90px;
+  min-width: 0;
+  width: 100%;
 }
 
 .payment-summary-card {
@@ -925,6 +937,8 @@
   border-radius: 14px;
   padding: 24px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .summary-title {
@@ -1715,13 +1729,14 @@
 }
 
 /* Responsive */
-@media (max-width: 992px) {
+@media (max-width: 1080px) {
   .order-sheet-content-grid {
     grid-template-columns: 1fr;
   }
 
   .sheet-sidebar-column {
     position: static;
+    width: 100%;
   }
 
   .confirmation-meta-row {
@@ -4138,7 +4153,7 @@
 /* ========================================================
    Order Sheet Page - Mobile Responsive Styles
    ======================================================== */
-@media (max-width: 992px) {
+@media (max-width: 1080px) {
   .order-sheet-content-grid {
     grid-template-columns: 1fr;
     gap: 20px;

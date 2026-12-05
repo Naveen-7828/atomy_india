@@ -346,7 +346,7 @@ export default function AdPromotionManager({ showToast }) {
       pv: Number(banner.pv) || 0,
       image: banner.image || '',
       badge: banner.badge || 'PROMOTION',
-      badgeColor: banner.badgeColor || '#00a3e0',
+      badgeColor: banner.badgeColor || '#08267E',
       link: banner.link || '',
       actionText: banner.actionText || '',
       isActive: banner.isActive !== false
@@ -796,7 +796,7 @@ export default function AdPromotionManager({ showToast }) {
                         position: 'absolute',
                         top: '10px',
                         left: '10px',
-                        background: banner.badgeColor || '#00a3e0',
+                        background: banner.badgeColor || '#08267E',
                         color: '#fff',
                         fontSize: '10px',
                         fontWeight: '800',
@@ -879,7 +879,7 @@ export default function AdPromotionManager({ showToast }) {
           <div className="settings-section-card" style={{ marginTop: '24px' }}>
             <div className="settings-card-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Eye size={18} color="#00a3e0" />
+                <Eye size={18} color="#08267E" />
                 <h3 style={{ margin: 0 }}>Live Customer Preview: Multi-Banner Pop-up Modal</h3>
               </div>
               <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '13px' }}>
@@ -1204,7 +1204,7 @@ export default function AdPromotionManager({ showToast }) {
                     type="checkbox"
                     checked={heroFormData.hasTextOverlay}
                     onChange={(e) => setHeroFormData({ ...heroFormData, hasTextOverlay: e.target.checked })}
-                    style={{ width: '18px', height: '18px', accentColor: '#00a3e0' }}
+                    style={{ width: '18px', height: '18px', accentColor: '#08267E' }}
                   />
                   <strong>Show Text Overlay with Arrow on Banner</strong>
                 </label>
@@ -1468,13 +1468,13 @@ export default function AdPromotionManager({ showToast }) {
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <input
                       type="color"
-                      value={floatingBannerFormData.badgeColor || '#00a3e0'}
+                      value={floatingBannerFormData.badgeColor || '#08267E'}
                       onChange={(e) => setFloatingBannerFormData({ ...floatingBannerFormData, badgeColor: e.target.value })}
                       style={{ width: '40px', height: '38px', padding: '2px', borderRadius: '6px', border: '1px solid #cbd5e1', cursor: 'pointer', flexShrink: 0 }}
                     />
                     <input
                       type="text"
-                      value={floatingBannerFormData.badgeColor || '#00a3e0'}
+                      value={floatingBannerFormData.badgeColor || '#08267E'}
                       onChange={(e) => setFloatingBannerFormData({ ...floatingBannerFormData, badgeColor: e.target.value })}
                       className="atomy-form-input"
                       style={{ flex: 1 }}

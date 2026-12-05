@@ -9,6 +9,9 @@ import {
 export const GOOGLE_WEB_CLIENT_ID =
   '419085565010-5lk1km3fjq0hg3s8cr6tb9e2a5eh5rvc.apps.googleusercontent.com';
 
+export const GOOGLE_ANDROID_CLIENT_ID =
+  '419085565010-8n3gj1usfi8i3u7prhse88us2s96a4gg.apps.googleusercontent.com';
+
 const firebaseConfig = {
   apiKey: 'AIzaSyBg1unNzYhi9Z-aEqPItWuD92Swjvj7AOg',
   authDomain: 'atomy-india-d973a.firebaseapp.com',

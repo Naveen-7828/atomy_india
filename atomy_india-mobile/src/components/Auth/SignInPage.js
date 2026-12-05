@@ -29,6 +29,7 @@ import {
 } from '../../services/api';
 import {
   GOOGLE_WEB_CLIENT_ID,
+  GOOGLE_ANDROID_CLIENT_ID,
   signInWithGoogleIdToken,
   signInWithGoogleWebPopup,
 } from '../../services/firebase';
@@ -275,8 +276,14 @@ export default function SignInPage({
   };
 
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    clientId: GOOGLE_WEB_CLIENT_ID,
+    androidClientId: GOOGLE_ANDROID_CLIENT_ID,
     webClientId: GOOGLE_WEB_CLIENT_ID,
+    ...(Platform.OS === 'android'
+      ? {
+          redirectUri:
+            'com.googleusercontent.apps.419085565010-8n3gj1usfi8i3u7prhse88us2s96a4gg:/oauthredirect',
+        }
+      : {}),
   });
 
   const completeBackendGoogleLogin = async (googlePayload) => {
