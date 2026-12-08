@@ -607,5 +607,8 @@ public class CustomerAuthController {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Password has been successfully updated. You can now sign in with your new password."));
-        /*  */ }
+        /*
+         * set this orders in single sheat and donset this orders in single sheat and
+         * don
+         */ }
 }

@@ -80,6 +80,7 @@ import {
 import { addNotification } from './src/services/notificationService';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from './src/data/officialDistributorPrices';
 import { resolveProductPricing } from './src/services/pricingService';
+import { prefetchProductImages } from './src/utils/imageUtils';
 import {
   createOrderApi,
   fetchOrderHistoryApi,
@@ -243,6 +244,10 @@ export default function App() {
   const [catalogVersion, setCatalogVersion] = useState(0);
 
   // Recently Viewed product recorder & storage persistence
+  useEffect(() => {
+    prefetchProductImages(ALL_PRODUCTS);
+  }, []);
+
   const recordRecentlyViewed = (product) => {
     if (!product || !product.id) return;
     setRecentlyViewed((prev) => {

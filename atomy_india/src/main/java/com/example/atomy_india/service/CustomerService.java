@@ -234,7 +234,10 @@ public class CustomerService {
                 shippingFee,
                 paymentMethod);
         order.setOrderStatus(CustomerOrder.OrderStatus.PLACED);
-        order.setPaymentStatus(CustomerOrder.PaymentStatus.PAID);
+        order.setPaymentStatus(
+                paymentMethod == CustomerOrder.PaymentMethod.CASH_ON_DELIVERY
+                        ? CustomerOrder.PaymentStatus.PENDING
+                        : CustomerOrder.PaymentStatus.PAID);
         order.setEstimatedDelivery(isRemote ? "Within 3 Days (High Terrain Guaranteed)" : "Within 2 Days");
         order.setEstimatedDeliveryDate(staticDeliveryTimeFrame);
         order.setCreatedAt(LocalDateTime.now());

@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Forge India Partner",
+    "slug": "atomy_distributor-mobile",
+    "scheme": "atomydistributor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.atomyindia.distributor",
+      "adaptiveIcon": {
+        "backgroundColor": "#08267E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#08267E"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "52fd3ede-bfa2-465e-b5a4-600333f3de09"
+      }
+    }
+  }
+}

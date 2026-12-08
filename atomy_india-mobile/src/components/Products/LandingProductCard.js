@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { GST_BADGE_IMAGE } from '../../data/mockData';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
-import { getHighResImageUrl } from '../../utils/imageUtils';
+import { getHighResImageUrl, FALLBACK_PRODUCT_IMG } from '../../utils/imageUtils';
 import ProductRatingRow from './ProductRatingRow';
 import { getProductStats } from '../../services/productStatsService';
 
@@ -91,6 +91,23 @@ function LandingProductCard({
     (Array.isArray(product.tags) && product.tags.some((t) => String(t).toUpperCase().includes('GST')))
   );
 
+  const rawImg = product.image || product.img || '';
+  const [retryStep, setRetryStep] = useState(0);
+  const [imgLoaded, setImgLoaded] = useState(false);
+
+  useEffect(() => {
+    setRetryStep(0);
+    setImgLoaded(false);
+  }, [rawImg]);
+
+  const resolvedImgUri = !rawImg
+    ? FALLBACK_PRODUCT_IMG
+    : retryStep === 0
+    ? getHighResImageUrl(rawImg)
+    : retryStep === 1
+    ? getHighResImageUrl(rawImg, true)
+    : FALLBACK_PRODUCT_IMG;
+
   return (
     <TouchableOpacity
       style={[
@@ -127,16 +144,31 @@ function LandingProductCard({
         </TouchableOpacity>
 
         {/* Product Photo */}
+        {!imgLoaded && (
+          <View
+            style={{
+              position: 'absolute',
+              top: 12,
+              bottom: 12,
+              left: 12,
+              right: 12,
+              borderRadius: 10,
+              backgroundColor: '#F1F5F9',
+            }}
+          />
+        )}
         <Image
-          source={{
-            uri: getHighResImageUrl(
-              product.image ||
-              product.img ||
-              'https://resources.atomy.com/20261001111257/common/images/no_img_square.jpg'
-            ),
-          }}
+          source={{ uri: resolvedImgUri }}
           style={[styles.productImg, isOutOfStock && styles.productImgOutOfStock]}
           resizeMode="contain"
+          onLoad={() => setImgLoaded(true)}
+          onError={() => {
+            if (retryStep < 2) {
+              setRetryStep((s) => s + 1);
+            } else {
+              setImgLoaded(true);
+            }
+          }}
         />
 
         {/* Out of Stock Overlay matching authentic website */}

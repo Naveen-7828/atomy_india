@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
-import { getHighResImageUrl } from '../../utils/imageUtils';
+import { getHighResImageUrl, FALLBACK_PRODUCT_IMG } from '../../utils/imageUtils';
 import ProductRatingRow from './ProductRatingRow';
 import { getProductStats } from '../../services/productStatsService';
 import { useResponsiveLayout } from '../../utils/responsive';
@@ -32,7 +32,14 @@ export default function ProductCard({
   onReviewClick,
 }) {
   const { twoColCardWidth } = useResponsiveLayout();
-  const [imgError, setImgError] = useState(false);
+  const rawImg = product?.image || product?.img || '';
+  const [retryStep, setRetryStep] = useState(0);
+  const [imgLoaded, setImgLoaded] = useState(false);
+
+  useEffect(() => {
+    setRetryStep(0);
+    setImgLoaded(false);
+  }, [rawImg]);
 
   if (!product) return null;
 
@@ -78,9 +85,13 @@ export default function ProductCard({
     ? dbDiscount
     : (hasOffer ? Math.round(((mrp - activePrice) / mrp) * 100) : 0);
 
-  const imageSource = imgError || (!product.img && !product.image)
-    ? { uri: 'https://resources.atomy.com/20261001111257/common/images/no_img_square.jpg' }
-    : { uri: getHighResImageUrl(product.image || product.img) };
+  const imageSource = !rawImg
+    ? { uri: FALLBACK_PRODUCT_IMG }
+    : retryStep === 0
+    ? { uri: getHighResImageUrl(rawImg) }
+    : retryStep === 1
+    ? { uri: getHighResImageUrl(rawImg, true) }
+    : { uri: FALLBACK_PRODUCT_IMG };
 
   return (
     <TouchableOpacity
@@ -90,11 +101,31 @@ export default function ProductCard({
     >
       {/* Product Image & Badges */}
       <View style={styles.imageContainer}>
+        {!imgLoaded && (
+          <View
+            style={{
+              position: 'absolute',
+              top: 10,
+              bottom: 10,
+              left: 10,
+              right: 10,
+              borderRadius: 10,
+              backgroundColor: '#F1F5F9',
+            }}
+          />
+        )}
         <Image
           source={imageSource}
           style={styles.productImage}
           resizeMode="contain"
-          onError={() => setImgError(true)}
+          onLoad={() => setImgLoaded(true)}
+          onError={() => {
+            if (retryStep < 2) {
+              setRetryStep((s) => s + 1);
+            } else {
+              setImgLoaded(true);
+            }
+          }}
         />
 
         {/* Promo / Category Badge */}

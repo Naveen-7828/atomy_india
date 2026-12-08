@@ -32,6 +32,7 @@ import {
   sendDelayApologyEmail,
   triggerAllDelayedEmails
 } from '../../services/api';
+import { updateDistributorPaymentStatus } from '../../services/distributorService';
 import { INITIAL_ADMIN_PRODUCTS } from '../../data/defaultAdminProducts';
 import { formatDateIST, formatTimeIST, parseDateSafe } from '../../utils/dateUtils';
 import '../Admin/AdminDashboard.css';
@@ -939,9 +940,20 @@ export default function DistributorOrdersPage({
                     </td>
 
                     <td style={{ textAlign: 'center' }}>
-                      <span className={`payment-pill ${(o.paymentStatus || 'PAID').toLowerCase()}`}>
-                        {o.paymentMethod ? o.paymentMethod.replace(/_/g, ' ') : 'ONLINE UPI'} {o.paymentStatus ? `(${o.paymentStatus})` : ''}
-                      </span>
+                      {(() => {
+                        const isCodRow = String(o.paymentMethod || '').toUpperCase() === 'CASH_ON_DELIVERY';
+                        const rowStatusUpper = String(o.orderStatus || '').toUpperCase();
+                        const rowDelivered = rowStatusUpper === 'DELIVERED' || String(o.pickupStatus || '').toUpperCase() === 'COLLECTED';
+                        const rowCancelled = rowStatusUpper === 'CANCELLED';
+                        const rowPayStatus = (isCodRow && !rowDelivered && !rowCancelled)
+                          ? 'PENDING'
+                          : String(o.paymentStatus || (isCodRow ? 'PENDING' : 'PAID')).toUpperCase();
+                        return (
+                          <span className={`payment-pill ${rowPayStatus.toLowerCase()}`}>
+                            {o.paymentMethod ? o.paymentMethod.replace(/_/g, ' ') : 'ONLINE UPI'} ({rowPayStatus})
+                          </span>
+                        );
+                      })()}
                     </td>
 
                     <td style={{ textAlign: 'center' }}>
@@ -1340,7 +1352,13 @@ export default function DistributorOrdersPage({
                         ₹ {totalAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </div>
                       <div className="meta-card-sub">
-                        Method: {selectedOrderDetail.paymentMethod || 'ONLINE UPI'} • {selectedOrderDetail.paymentStatus || 'PAID'}
+                        Method: {selectedOrderDetail.paymentMethod || 'ONLINE UPI'} • {
+                          (String(selectedOrderDetail.paymentMethod || '').toUpperCase() === 'CASH_ON_DELIVERY' &&
+                            !isDelivered &&
+                            String(selectedOrderDetail.orderStatus || '').toUpperCase() !== 'CANCELLED')
+                            ? 'PENDING'
+                            : (selectedOrderDetail.paymentStatus || (String(selectedOrderDetail.paymentMethod || '').toUpperCase() === 'CASH_ON_DELIVERY' ? 'PENDING' : 'PAID'))
+                        }
                       </div>
                       <div className="meta-card-sub" style={{ color: '#16a34a', fontWeight: 600, marginTop: '3px' }}>
                         Hub Margin: ₹ {hubCommission.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -1527,6 +1545,44 @@ export default function DistributorOrdersPage({
               </div>
 
               <div className="modal-actions-right status-actions-buttons">
+                {Boolean(
+                  String(selectedOrderDetail.paymentMethod || '').toUpperCase() === 'CASH_ON_DELIVERY' &&
+                  String(selectedOrderDetail.paymentStatus || '').toUpperCase() !== 'PAID' &&
+                  (String(selectedOrderDetail.orderStatus || '').toUpperCase() === 'DELIVERED' ||
+                    String(selectedOrderDetail.pickupStatus || '').toUpperCase() === 'COLLECTED')
+                ) && (
+                  <button
+                    type="button"
+                    className="order-footer-btn"
+                    style={{
+                      background: '#16a34a',
+                      color: '#ffffff',
+                      border: 'none',
+                      opacity: isLeaveLocked ? 0.55 : 1,
+                      cursor: isLeaveLocked ? 'not-allowed' : 'pointer'
+                    }}
+                    onClick={async () => {
+                      if (isLeaveLocked) {
+                        if (showToast) showToast(`Action Locked: You are on leave. Physical fulfillment is delegated to ${substituteName}.`);
+                        return;
+                      }
+                      try {
+                        const ordId = selectedOrderDetail.orderId || selectedOrderDetail.id;
+                        const distId = distributor?.distributorId || distributor?.id || selectedOrderDetail.assignedDistributorId;
+                        await updateDistributorPaymentStatus(ordId, distId, 'PAID');
+                        setSelectedOrderDetail(prev => ({ ...prev, paymentStatus: 'PAID' }));
+                        if (showToast) showToast(`Cash collected & marked PAID for #${ordId}!`);
+                        if (onRefreshOrders) onRefreshOrders();
+                      } catch (err) {
+                        if (showToast) showToast(err.message || 'Could not mark COD as PAID');
+                      }
+                    }}
+                    title="Confirm cash received from customer after delivery / pickup handover"
+                  >
+                    <IndianRupee size={15} />
+                    <span>Mark Cash Paid (COD)</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="order-footer-btn courier-btn"
@@ -1638,9 +1694,21 @@ export default function DistributorOrdersPage({
                     </div>
                     <div>
                       <div style={{ fontSize: '11px', textTransform: 'uppercase', fontWeight: 700, color: '#64748b' }}>Payment Mode</div>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
-                        {selectedOrderDetail.paymentMethod || 'ONLINE UPI'} <span style={{ color: '#16a34a' }}>({selectedOrderDetail.paymentStatus || 'PAID'})</span>
-                      </div>
+                      {(() => {
+                        const isCodDet = String(selectedOrderDetail.paymentMethod || '').toUpperCase() === 'CASH_ON_DELIVERY';
+                        const isCancelledDet = String(selectedOrderDetail.orderStatus || '').toUpperCase() === 'CANCELLED';
+                        const detPayStatus = (isCodDet && !isDelivered && !isCancelledDet)
+                          ? 'PENDING'
+                          : String(selectedOrderDetail.paymentStatus || (isCodDet ? 'PENDING' : 'PAID')).toUpperCase();
+                        return (
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
+                            {selectedOrderDetail.paymentMethod || 'ONLINE UPI'}{' '}
+                            <span style={{ color: detPayStatus === 'PAID' ? '#16a34a' : '#d97706' }}>
+                              ({detPayStatus})
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </div>
                     <div>
                       <div style={{ fontSize: '11px', textTransform: 'uppercase', fontWeight: 700, color: '#64748b' }}>Hub Commission (7.5%)</div>

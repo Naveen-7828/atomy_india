@@ -1,0 +1,789 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  BackHandler,
+  ActivityIndicator,
+  Platform,
+  Modal,
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+
+import { COLORS } from './src/constants/theme';
+import {
+  loadDistributorSession,
+  saveDistributorSession,
+  clearDistributorSession,
+  fetchDistributorProfile,
+  fetchDistributorStats,
+  fetchDistributorOrders,
+  fetchDistributorInventory,
+  fetchDistributorCustomers,
+  fetchAllMembersFromBackend,
+  fetchDistributorTickets,
+  fetchHubTeam,
+  updateHubLeaveStatus,
+} from './src/services/distributorApi';
+import {
+  initNotificationPermissions,
+  triggerNewOrderNotification,
+} from './src/services/soundAlerts';
+
+import DistributorLoginScreen from './src/components/Auth/DistributorLoginScreen';
+import DistributorHeader from './src/components/Layout/DistributorHeader';
+import CurvedBottomNav from './src/components/Layout/CurvedBottomNav';
+import MenuDrawerModal from './src/components/Layout/MenuDrawerModal';
+import DistributorHomeScreen from './src/components/Home/DistributorHomeScreen';
+import DistributorOrdersScreen from './src/components/Orders/DistributorOrdersScreen';
+import DistributorInventoryScreen from './src/components/Inventory/DistributorInventoryScreen';
+import DistributorCustomersScreen from './src/components/Customers/DistributorCustomersScreen';
+import DistributorMembershipsScreen from './src/components/Memberships/DistributorMembershipsScreen';
+import DistributorFinanceScreen from './src/components/Finance/DistributorFinanceScreen';
+import DistributorSupportScreen from './src/components/Support/DistributorSupportScreen';
+import DistributorHubSettingsScreen from './src/components/Hub/DistributorHubSettingsScreen';
+import DistributorNotificationsScreen from './src/components/Notifications/DistributorNotificationsScreen';
+
+const SCREEN_TITLES = {
+  home: 'Hub Overview',
+  orders: 'Customer Orders',
+  inventory: 'Hub Inventory',
+  customers: 'Customer Details',
+  memberships: 'Membership Accounts',
+  finance: 'Finance & Settlements',
+  support: 'Customer Support',
+  notifications: 'Notifications',
+  settings: 'Hub Settings',
+};
+
+export default function App() {
+  const [booting, setBooting] = useState(true);
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [stats, setStats] = useState({});
+  const [orders, setOrders] = useState([]);
+  const [inventory, setInventory] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [members, setMembers] = useState([]);
+  const [tickets, setTickets] = useState([]);
+  const [team, setTeam] = useState(null);
+
+  const [activeScreen, setActiveScreen] = useState('home');
+  const [navHistory, setNavHistory] = useState([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [ordersFilter, setOrdersFilter] = useState('ALL');
+  const [focusOrderId, setFocusOrderId] = useState(null);
+  const [focusOrderReturnScreen, setFocusOrderReturnScreen] = useState(null);
+  const [focusedCustomer, setFocusedCustomer] = useState(null);
+  const [externalOtpOrder, setExternalOtpOrder] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+  const knownOrderIdsRef = useRef(null);
+
+  const showToast = useCallback((message, type = 'info') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ message, type });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  // Restore saved session
+  useEffect(() => {
+    (async () => {
+      const saved = await loadDistributorSession();
+      if (saved && saved.role === 'DISTRIBUTOR_ADMIN') {
+        setSession(saved);
+        setProfile(saved);
+      }
+      setBooting(false);
+    })();
+  }, []);
+
+  const distributorId =
+    profile?.distributorId || profile?.id || session?.distributorId || session?.id || '';
+  const distributorEmail = profile?.email || session?.email || '';
+
+  const syncAllData = useCallback(
+    async (silent = false) => {
+      if (!distributorId) return;
+      if (!silent) setRefreshing(true);
+      try {
+        const [profRes, statsRes, ordRes, invRes, custRes, memRes, tktRes, teamRes] =
+          await Promise.allSettled([
+            fetchDistributorProfile(distributorId, distributorEmail),
+            fetchDistributorStats(distributorId),
+            fetchDistributorOrders(distributorId),
+            fetchDistributorInventory(distributorId),
+            fetchDistributorCustomers(distributorId),
+            fetchAllMembersFromBackend(),
+            fetchDistributorTickets(distributorId),
+            fetchHubTeam(distributorId),
+          ]);
+
+        if (profRes.status === 'fulfilled' && profRes.value) {
+          setProfile((prev) => ({ ...(prev || {}), ...profRes.value }));
+        }
+        if (statsRes.status === 'fulfilled' && statsRes.value) {
+          setStats(statsRes.value);
+        }
+        if (ordRes.status === 'fulfilled' && Array.isArray(ordRes.value)) {
+          const incomingOrders = ordRes.value;
+          const incomingIds = new Set(incomingOrders.map((o) => String(o.orderId || o.id)));
+          if (knownOrderIdsRef.current === null) {
+            knownOrderIdsRef.current = incomingIds;
+          } else {
+            const newOrders = incomingOrders.filter(
+              (o) => !knownOrderIdsRef.current.has(String(o.orderId || o.id))
+            );
+            knownOrderIdsRef.current = incomingIds;
+            if (newOrders.length > 0) {
+              triggerNewOrderNotification(newOrders[0]);
+              showToast(
+                newOrders.length === 1
+                  ? `New Order Placed: #${newOrders[0].orderId || newOrders[0].id}`
+                  : `${newOrders.length} New Orders Received!`,
+                'success'
+              );
+            }
+          }
+          setOrders(incomingOrders);
+        }
+        if (invRes.status === 'fulfilled' && Array.isArray(invRes.value)) {
+          setInventory(invRes.value);
+        }
+        if (custRes.status === 'fulfilled' && Array.isArray(custRes.value)) {
+          setCustomers(custRes.value);
+        }
+        if (memRes.status === 'fulfilled' && Array.isArray(memRes.value)) {
+          setMembers(memRes.value);
+        }
+        if (tktRes.status === 'fulfilled' && Array.isArray(tktRes.value)) {
+          setTickets(tktRes.value);
+        }
+        if (teamRes.status === 'fulfilled' && teamRes.value) {
+          setTeam(teamRes.value);
+        }
+      } finally {
+        if (!silent) setRefreshing(false);
+      }
+    },
+    [distributorId, distributorEmail]
+  );
+
+  useEffect(() => {
+    if (!session) {
+      knownOrderIdsRef.current = null;
+      return;
+    }
+    initNotificationPermissions();
+    syncAllData(false);
+    const interval = setInterval(() => syncAllData(true), 8000);
+    return () => clearInterval(interval);
+  }, [session, syncAllData]);
+
+  // Synchronous Android BackHandler
+  const activeScreenRef = useRef(activeScreen);
+  const navHistoryRef = useRef(navHistory);
+  const menuOpenRef = useRef(menuOpen);
+  const subBackHandlerRef = useRef(null);
+  activeScreenRef.current = activeScreen;
+  navHistoryRef.current = navHistory;
+  menuOpenRef.current = menuOpen;
+
+  const registerSubBackHandler = useCallback((fn) => {
+    subBackHandlerRef.current = fn;
+  }, []);
+
+  const navigateTo = (screenId, opts = {}) => {
+    if (screenId === 'menu') {
+      setMenuOpen(true);
+      return;
+    }
+    if (opts.filter) {
+      setOrdersFilter(opts.filter);
+    } else if (screenId === 'orders' && activeScreenRef.current !== 'orders') {
+      setOrdersFilter('ALL');
+    }
+    if (opts.orderId) {
+      setFocusOrderId(opts.orderId);
+      setFocusOrderReturnScreen(opts.returnScreen || null);
+      setOrdersFilter('ALL');
+    } else if (screenId === 'orders') {
+      setFocusOrderId(null);
+      setFocusOrderReturnScreen(null);
+    }
+    if (screenId === 'customers' && !opts.keepCustomer) {
+      setFocusedCustomer(null);
+    }
+    if (screenId === activeScreenRef.current) return;
+
+    if (screenId === 'home') {
+      setNavHistory([]);
+      setFocusedCustomer(null);
+      setFocusOrderReturnScreen(null);
+      setActiveScreen('home');
+      return;
+    }
+
+    setNavHistory((prev) => [...prev, activeScreenRef.current]);
+    setActiveScreen(screenId);
+  };
+
+  const handleBack = () => {
+    if (menuOpenRef.current) {
+      setMenuOpen(false);
+      return true;
+    }
+    if (typeof subBackHandlerRef.current === 'function') {
+      const handled = subBackHandlerRef.current();
+      if (handled) return true;
+    }
+    const hist = navHistoryRef.current;
+    if (hist.length > 0) {
+      const next = [...hist];
+      const prevScreen = next.pop();
+      navHistoryRef.current = next;
+      setNavHistory(next);
+      setActiveScreen(prevScreen || 'home');
+      return true;
+    }
+    if (activeScreenRef.current !== 'home') {
+      setActiveScreen('home');
+      return true;
+    }
+    return false;
+  };
+
+  const handleBackRef = useRef(handleBack);
+  handleBackRef.current = handleBack;
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => handleBackRef.current());
+    return () => {
+      try {
+        sub && typeof sub.remove === 'function' && sub.remove();
+      } catch {}
+    };
+  }, []);
+
+  const handleLoginSuccess = async (authUser) => {
+    await saveDistributorSession(authUser);
+    setSession(authUser);
+    setProfile(authUser);
+    setActiveScreen('home');
+    setNavHistory([]);
+  };
+
+  const handleRequestLogout = () => {
+    setMenuOpen(false);
+    setLogoutConfirmOpen(true);
+  };
+
+  const handleLogout = async () => {
+    setLogoutConfirmOpen(false);
+    await clearDistributorSession();
+    setSession(null);
+    setProfile(null);
+    setOrders([]);
+    setInventory([]);
+    setCustomers([]);
+    setMembers([]);
+    setTickets([]);
+    setActiveScreen('home');
+    setNavHistory([]);
+  };
+
+  const distributor = profile || session || {};
+  const isSubstitute =
+    String(distributor.distributorRole || '').toUpperCase() === 'SUB_DISTRIBUTOR';
+  const isOnLeave = Boolean(distributor.onLeave ?? distributor.isOnLeave);
+  const isSubActive = Boolean(distributor.isSubstituteActive);
+  const isStandby = isSubstitute && !isSubActive;
+  const isReadOnly = isSubstitute ? isStandby : isOnLeave;
+
+  const handleToggleLeave = async (nextOnLeave) => {
+    if (isSubstitute) return;
+    const firstSub = team?.coManagers?.[0];
+    try {
+      await updateHubLeaveStatus(distributorId, {
+        onLeave: nextOnLeave,
+        delegatedToId: firstSub?.distributorId || firstSub?.id || distributor.delegatedToId || '',
+        delegatedToName: firstSub?.contactPerson || distributor.delegatedToName || '',
+      });
+      setProfile((prev) => ({ ...(prev || {}), onLeave: nextOnLeave, isOnLeave: nextOnLeave }));
+      showToast(
+        nextOnLeave
+          ? 'Hub marked On Leave — Substitute Partner now has control.'
+          : 'Welcome back! Active Duty resumed.',
+        'success'
+      );
+      syncAllData(true);
+    } catch (err) {
+      showToast(err.message || 'Could not update duty status', 'error');
+    }
+  };
+
+  const pendingOrdersCount = orders.filter((o) => {
+    const st = String(o.orderStatus || '').toUpperCase();
+    return !st.includes('DELIVER') && !st.includes('CANCEL') && !st.includes('COLLECT');
+  }).length;
+
+  const lowStockCount = inventory.filter(
+    (i) => Number(i.stockQuantity ?? 0) <= Number(i.lowStockThreshold ?? 10)
+  ).length;
+
+  const openTicketsCount = tickets.filter((t) => {
+    const s = String(t.status || '').toUpperCase();
+    return s !== 'RESOLVED' && s !== 'CLOSED';
+  }).length;
+
+  const unreadNotifsCount = pendingOrdersCount + lowStockCount + openTicketsCount;
+
+  if (booting) {
+    return (
+      <SafeAreaProvider>
+        <View style={styles.bootWrap}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      </SafeAreaProvider>
+    );
+  }
+
+  if (!session) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="light" backgroundColor={COLORS.primary} />
+        <DistributorLoginScreen onLoginSuccess={handleLoginSuccess} />
+      </SafeAreaProvider>
+    );
+  }
+
+  const bottomActiveTab = activeScreen;
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
+      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+        <DistributorHeader
+          distributor={distributor}
+          unreadNotifications={unreadNotifsCount}
+          onNotificationsPress={() => navigateTo('notifications')}
+          onAvatarPress={() => navigateTo('settings')}
+        />
+
+        {/* Sub-Screen Title & Back Bar */}
+        {activeScreen !== 'home' && (
+          <View style={styles.subHeader}>
+            <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+              <Ionicons name="arrow-back" size={19} color={COLORS.primary} />
+            </TouchableOpacity>
+            <Text style={styles.subHeaderTitle}>{SCREEN_TITLES[activeScreen] || 'Hub'}</Text>
+            {isReadOnly && (
+              <View style={styles.readOnlyPill}>
+                <Text style={styles.readOnlyText}>View-Only</Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Active Screen */}
+        <View style={styles.contentArea}>
+          {activeScreen === 'home' && (
+            <DistributorHomeScreen
+              distributor={distributor}
+              stats={stats}
+              orders={orders}
+              inventory={inventory}
+              tickets={tickets}
+              team={team}
+              isSubstitute={isSubstitute}
+              isOnLeave={isOnLeave}
+              isStandby={isStandby}
+              refreshing={refreshing}
+              onRefresh={() => syncAllData(false)}
+              onToggleLeave={handleToggleLeave}
+              onInventoryUpdated={() => syncAllData(true)}
+              onToast={showToast}
+              onNavigate={navigateTo}
+              onOpenPickupOtp={(ord) => {
+                setExternalOtpOrder(ord);
+                navigateTo('orders', { filter: 'PICKUP' });
+              }}
+            />
+          )}
+
+          {activeScreen === 'orders' && (
+            <DistributorOrdersScreen
+              distributorId={distributorId}
+              distributor={distributor}
+              orders={orders}
+              initialFilter={ordersFilter}
+              focusOrderId={focusOrderId}
+              onClearFocusOrder={() => {
+                setFocusOrderId(null);
+                setFocusOrderReturnScreen(null);
+              }}
+              onReturnFromFocusOrder={
+                focusOrderReturnScreen
+                  ? () => {
+                      const target = focusOrderReturnScreen;
+                      setFocusOrderId(null);
+                      setFocusOrderReturnScreen(null);
+                      setNavHistory((prev) => prev.filter((s) => s !== target));
+                      setActiveScreen(target);
+                    }
+                  : null
+              }
+              externalOtpOrder={externalOtpOrder}
+              onClearExternalOtpOrder={() => setExternalOtpOrder(null)}
+              isReadOnly={isReadOnly}
+              refreshing={refreshing}
+              onRefresh={() => syncAllData(false)}
+              onOrderUpdated={() => syncAllData(true)}
+              onToast={showToast}
+              registerBackHandler={registerSubBackHandler}
+            />
+          )}
+
+          {activeScreen === 'inventory' && (
+            <DistributorInventoryScreen
+              distributorId={distributorId}
+              hubPincode={distributor?.primaryPincode || ''}
+              inventory={inventory}
+              isReadOnly={isReadOnly}
+              refreshing={refreshing}
+              onRefresh={() => syncAllData(false)}
+              onInventoryUpdated={() => syncAllData(true)}
+              onToast={showToast}
+              registerBackHandler={registerSubBackHandler}
+            />
+          )}
+
+          {activeScreen === 'customers' && (
+            <DistributorCustomersScreen
+              customers={customers}
+              members={members}
+              orders={orders}
+              inventory={inventory}
+              distributor={distributor}
+              selectedCustomer={focusedCustomer}
+              onSelectCustomer={setFocusedCustomer}
+              refreshing={refreshing}
+              onRefresh={() => syncAllData(false)}
+              onInspectOrder={(orderId) => navigateTo('orders', { orderId, returnScreen: 'customers' })}
+              registerBackHandler={registerSubBackHandler}
+            />
+          )}
+
+          {activeScreen === 'memberships' && (
+            <DistributorMembershipsScreen
+              members={members}
+              customers={customers}
+              orders={orders}
+              distributor={distributor}
+              refreshing={refreshing}
+              onRefresh={() => syncAllData(false)}
+              registerBackHandler={registerSubBackHandler}
+            />
+          )}
+
+          {activeScreen === 'finance' && (
+            <DistributorFinanceScreen
+              distributor={distributor}
+              orders={orders}
+              refreshing={refreshing}
+              onRefresh={() => syncAllData(false)}
+            />
+          )}
+
+          {activeScreen === 'support' && (
+            <DistributorSupportScreen
+              distributor={distributor}
+              tickets={tickets}
+              orders={orders}
+              isReadOnly={isReadOnly}
+              refreshing={refreshing}
+              onRefresh={() => syncAllData(false)}
+              onTicketsUpdated={() => syncAllData(true)}
+              onToast={showToast}
+              registerBackHandler={registerSubBackHandler}
+            />
+          )}
+
+          {activeScreen === 'notifications' && (
+            <DistributorNotificationsScreen
+              orders={orders}
+              inventory={inventory}
+              tickets={tickets}
+              refreshing={refreshing}
+              onRefresh={() => syncAllData(false)}
+              onNavigate={navigateTo}
+            />
+          )}
+
+          {activeScreen === 'settings' && (
+            <DistributorHubSettingsScreen
+              distributor={distributor}
+              team={team}
+              isSubstitute={isSubstitute}
+              isOnLeave={isOnLeave}
+              onToggleLeave={handleToggleLeave}
+              onSettingsSaved={() => syncAllData(true)}
+              onLogout={handleRequestLogout}
+              onToast={showToast}
+            />
+          )}
+        </View>
+
+        {/* Curved Floating Bottom Nav with Centered Raised Home Button */}
+        <View style={styles.bottomNavHost}>
+          <CurvedBottomNav
+            activeTab={bottomActiveTab}
+            pendingOrdersCount={pendingOrdersCount}
+            onTabPress={(tabId) => navigateTo(tabId)}
+          />
+        </View>
+
+        {/* Slide-Out Menu Bar Drawer */}
+        <MenuDrawerModal
+          visible={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          activeScreen={activeScreen}
+          distributor={distributor}
+          isSubstitute={isSubstitute}
+          isOnLeave={isOnLeave}
+          isStandby={isStandby}
+          badges={{
+            pendingOrders: pendingOrdersCount,
+            lowStock: lowStockCount,
+            openTickets: openTicketsCount,
+            unreadNotifs: unreadNotifsCount,
+          }}
+          onSelectScreen={(id) => navigateTo(id)}
+          onToggleLeave={handleToggleLeave}
+          onLogout={handleRequestLogout}
+        />
+
+        {/* Logout Confirmation Modal */}
+        <Modal
+          visible={logoutConfirmOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setLogoutConfirmOpen(false)}
+        >
+          <View style={styles.logoutBackdrop}>
+            <View style={styles.logoutCard}>
+              <View style={styles.logoutIconCircle}>
+                <Ionicons name="log-out-outline" size={26} color={COLORS.rose} />
+              </View>
+              <Text style={styles.logoutTitle}>Do you want to log out?</Text>
+              <Text style={styles.logoutSub}>
+                You will need to sign in again to manage your Regional Hub.
+              </Text>
+              <View style={styles.logoutActions}>
+                <TouchableOpacity
+                  style={styles.logoutCancelBtn}
+                  onPress={() => setLogoutConfirmOpen(false)}
+                >
+                  <Text style={styles.logoutCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.logoutConfirmBtn} onPress={handleLogout}>
+                  <Text style={styles.logoutConfirmText}>Yes, Log Out</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Toast Banner */}
+        {toast && (
+          <View
+            style={[
+              styles.toastBox,
+              toast.type === 'error'
+                ? styles.toastError
+                : toast.type === 'success'
+                  ? styles.toastSuccess
+                  : styles.toastInfo,
+            ]}
+          >
+            <Ionicons
+              name={
+                toast.type === 'error'
+                  ? 'alert-circle'
+                  : toast.type === 'success'
+                    ? 'checkmark-circle'
+                    : 'information-circle'
+              }
+              size={18}
+              color="#FFFFFF"
+            />
+            <Text style={styles.toastText}>{toast.message}</Text>
+          </View>
+        )}
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  bootWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  root: {
+    flex: 1,
+    backgroundColor: COLORS.primary,
+  },
+  subHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  backBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subHeaderTitle: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textDark,
+  },
+  readOnlyPill: {
+    backgroundColor: COLORS.amberBg,
+    borderWidth: 1,
+    borderColor: COLORS.amberBorder,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  readOnlyText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: COLORS.amber,
+  },
+  contentArea: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  bottomNavHost: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 50,
+  },
+  toastBox: {
+    position: 'absolute',
+    bottom: 92,
+    alignSelf: 'center',
+    width: '90%',
+    maxWidth: 380,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 12,
+    zIndex: 999,
+  },
+  toastSuccess: { backgroundColor: COLORS.emeraldDark },
+  toastError: { backgroundColor: COLORS.rose },
+  toastInfo: { backgroundColor: COLORS.primary },
+  toastText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  logoutBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  logoutCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 22,
+    alignItems: 'center',
+  },
+  logoutIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: COLORS.roseBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  logoutTitle: {
+    fontSize: 17.5,
+    fontWeight: '800',
+    color: COLORS.textDark,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  logoutSub: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    textAlign: 'center',
+    lineHeight: 19,
+    marginBottom: 20,
+  },
+  logoutActions: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  logoutCancelBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: COLORS.borderLight,
+    alignItems: 'center',
+  },
+  logoutCancelText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.textDark,
+  },
+  logoutConfirmBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: COLORS.rose,
+    alignItems: 'center',
+  },
+  logoutConfirmText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+});

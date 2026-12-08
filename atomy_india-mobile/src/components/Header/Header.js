@@ -176,24 +176,6 @@ export default function Header({
             );
           })}
         </ScrollView>
-
-
-        {/* Right Side Dropdown Box Button matching reference image */}
-        <TouchableOpacity
-          style={[
-            styles.subBarDropdownBtn,
-            isNavMenuOpen && styles.subBarDropdownBtnActive,
-          ]}
-          activeOpacity={0.7}
-          onPress={() => setIsNavMenuOpen(!isNavMenuOpen)}
-          accessibilityLabel="Toggle navigation menu"
-        >
-          <Ionicons
-            name={isNavMenuOpen ? 'chevron-up' : 'chevron-down'}
-            size={18}
-            color={isNavMenuOpen ? COLORS.primary : '#0F172A'}
-          />
-        </TouchableOpacity>
       </View>
 
       {/* 3. Authentic Mobile Delivery Location Strip ("Current Area: Krishnagiri (635002) Change ˅") */}

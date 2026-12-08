@@ -2206,10 +2206,12 @@ export default function PaymentSummaryPage({
                         <View style={styles.itemPriceRow}>
                           <View style={styles.priceWithDpGroup}>
                             {isMember && rawPrice > itemPrice && (
-                              <Text style={styles.itemOriginalPriceStriked}>₹ {formatInr(rawPrice)}</Text>
+                              <Text style={styles.itemOriginalPriceStriked} numberOfLines={1}>
+                                {`₹\u00A0${formatInr(rawPrice)}`}
+                              </Text>
                             )}
-                            <Text style={[styles.itemUnitPriceText, isMember && styles.itemUnitPriceGreen]}>
-                              ₹ {formatInr(itemPrice)}
+                            <Text style={[styles.itemUnitPriceText, isMember && styles.itemUnitPriceGreen]} numberOfLines={1}>
+                              {`₹\u00A0${formatInr(itemPrice)}`}
                             </Text>
                             {isMember && (
                               <View style={styles.itemDpBadge}>
@@ -3576,7 +3578,8 @@ const styles = StyleSheet.create({
   priceWithDpGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+    flexShrink: 1,
     flexWrap: 'wrap',
   },
   itemUnitPriceText: {

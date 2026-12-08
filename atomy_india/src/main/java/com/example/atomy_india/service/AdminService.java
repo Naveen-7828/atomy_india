@@ -176,11 +176,6 @@ public class AdminService {
                 && "STORE_PICKUP".equalsIgnoreCase(order.getFulfillmentType())) {
             order.setPickupStatus("PENDING_PACKING");
         }
-        if (newStatus == CustomerOrder.OrderStatus.DELIVERED
-                && order.getPaymentStatus() == CustomerOrder.PaymentStatus.PENDING) {
-            order.setPaymentStatus(CustomerOrder.PaymentStatus.PAID);
-        }
-
         // Record customer cancellation details & refund status
         if (newStatus == CustomerOrder.OrderStatus.CANCELLED) {
             if (cancelReason != null && !cancelReason.trim().isEmpty()) {
@@ -192,7 +187,9 @@ public class AdminService {
                 order.setCancelNotes(cancelNotes.trim());
             }
             order.setCancelledAt(LocalDateTime.now());
-            order.setPaymentStatus(CustomerOrder.PaymentStatus.REFUNDED);
+            if (order.getPaymentStatus() == CustomerOrder.PaymentStatus.PAID) {
+                order.setPaymentStatus(CustomerOrder.PaymentStatus.REFUNDED);
+            }
         }
 
         // If order was cancelled and wasn't cancelled before, restore distributor stock

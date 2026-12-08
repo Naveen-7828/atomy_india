@@ -391,6 +391,62 @@ public class DistributorController {
         ));
     }
 
+    @PutMapping("/orders/{orderId}/payment-status")
+    public ResponseEntity<?> updateOrderPaymentStatus(
+            @PathVariable String orderId,
+            @RequestParam String distributorId,
+            @RequestBody(required = false) Map<String, String> body) {
+        Optional<DistributorUser> distOpt = findDistributor(distributorId);
+        if (distOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Distributor not found"));
+        }
+        DistributorUser dist = distOpt.get();
+
+        if (isSubstituteBlocked(dist)) {
+            return ResponseEntity.status(403).body(Map.of("error", "Operations locked: Temporary Substitute is in STANDBY mode while Primary Distributor is on active duty."));
+        }
+
+        Optional<CustomerOrder> orderOpt = customerOrderRepository.findById(orderId);
+        if (orderOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Order not found: " + orderId));
+        }
+        CustomerOrder order = orderOpt.get();
+
+        List<String> pincodes = dist.getAssignedPincodes() != null ? dist.getAssignedPincodes() : Collections.emptyList();
+        if (!matchesTerritory(order, dist.getDistributorId(), pincodes)) {
+            return ResponseEntity.status(403).body(Map.of("error", "Order does not belong to your assigned territory."));
+        }
+
+        boolean isDeliveredOrCollected = order.getOrderStatus() == CustomerOrder.OrderStatus.DELIVERED
+                || "COLLECTED".equalsIgnoreCase(order.getPickupStatus());
+        if (!isDeliveredOrCollected) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Cash payment can only be marked PAID after the order is DELIVERED / handed over via OTP."
+            ));
+        }
+
+        String nextPayStr = (body != null && body.get("paymentStatus") != null)
+                ? body.get("paymentStatus").trim().toUpperCase()
+                : "PAID";
+        CustomerOrder.PaymentStatus nextPaymentStatus;
+        try {
+            nextPaymentStatus = CustomerOrder.PaymentStatus.valueOf(nextPayStr);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid payment status: " + nextPayStr));
+        }
+
+        order.setPaymentStatus(nextPaymentStatus);
+        order.setUpdatedAt(LocalDateTime.now());
+        CustomerOrder saved = customerOrderRepository.save(order);
+
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Payment status updated to " + nextPaymentStatus.name(),
+                "paymentStatus", nextPaymentStatus.name(),
+                "order", saved
+        ));
+    }
+
     @PutMapping("/orders/{orderId}/tracking")
     public ResponseEntity<?> updateTracking(@PathVariable String orderId,
                                             @RequestParam String distributorId,

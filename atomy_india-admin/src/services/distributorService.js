@@ -81,6 +81,20 @@ export async function fetchDistributorOrders(distributorId, status = 'ALL') {
   return res.json();
 }
 
+export async function updateDistributorPaymentStatus(orderId, distributorId, paymentStatus = 'PAID') {
+  const url = `${API_BASE}/distributor/orders/${encodeURIComponent(orderId)}/payment-status?distributorId=${encodeURIComponent(distributorId)}`;
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paymentStatus })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to update payment status');
+  }
+  return data;
+}
+
 export async function updateDistributorOrderStatus(orderId, distributorId, status, extraData = {}) {
   const url = `${API_BASE}/distributor/orders/${encodeURIComponent(orderId)}/status?distributorId=${encodeURIComponent(distributorId)}`;
   const controller = new AbortController();

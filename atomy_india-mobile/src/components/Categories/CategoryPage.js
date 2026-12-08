@@ -22,6 +22,7 @@ import HeroBannerCarousel from '../Banner/HeroBannerCarousel';
 import AtomyFooter from '../Navigation/AtomyFooter';
 import DeliveryLocationBar from '../Header/DeliveryLocationBar';
 import { useResponsiveLayout } from '../../utils/responsive';
+import { prefetchProductImages } from '../../utils/imageUtils';
 
 // Authentic Brand Logo asset
 const ficLogo = require('../../../assets/logo.png');
@@ -228,6 +229,12 @@ export default function CategoryPage({
       return p;
     });
   }, [categoryConfig, liveProductsMap, currentPincode]);
+
+  useEffect(() => {
+    if (products && products.length > 0) {
+      prefetchProductImages(products);
+    }
+  }, [products]);
 
   return (
     <View style={styles.screenContainer}>
