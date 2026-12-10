@@ -578,3 +578,78 @@
 {"_e":"devserver:start","_t":1796731789908,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
 {"_e":"metro:config","_t":1796731790494,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
 {"_e":"expo:dev-tools-plugin:load","_t":1796731790928,"plugins":[]}
+{"_e":"metro:instantiate","_t":1796731795644,"atlas":false,"workers":8,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1796734796851,"id":"1","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"metro:bundling:progress","_t":1796734796853,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1796734796907,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1796734797006,"id":"1","progress":0.03461330448891292,"total":43,"current":8}
+{"_e":"metro:bundling:progress","_t":1796734797110,"id":"1","progress":0.04409999999999999,"total":100,"current":21}
+{"_e":"metro:bundling:progress","_t":1796734797210,"id":"1","progress":0.15567587579249387,"total":147,"current":58}
+{"_e":"metro:bundling:progress","_t":1796734797324,"id":"1","progress":0.20932120124738346,"total":153,"current":70}
+{"_e":"metro:bundling:progress","_t":1796734797424,"id":"1","progress":0.2888470569970307,"total":227,"current":122}
+{"_e":"metro:bundling:progress","_t":1796734797525,"id":"1","progress":0.2902325927395358,"total":284,"current":153}
+{"_e":"metro:bundling:progress","_t":1796734797625,"id":"1","progress":0.5998203735174211,"total":337,"current":261}
+{"_e":"metro:bundling:progress","_t":1796734797725,"id":"1","progress":0.6944444444444445,"total":384,"current":320}
+{"_e":"metro:bundling:progress","_t":1796734797825,"id":"1","progress":0.7825443786982248,"total":442,"current":391}
+{"_e":"metro:bundling:progress","_t":1796734797926,"id":"1","progress":0.8107628914105143,"total":472,"current":425}
+{"_e":"metro:bundling:progress","_t":1796734798027,"id":"1","progress":0.8942993979976438,"total":497,"current":470}
+{"_e":"metro:bundling:progress","_t":1796734798127,"id":"1","progress":0.8946159400499085,"total":517,"current":489}
+{"_e":"metro:bundling:done","_t":1796734798320,"id":"1","total":517,"ms":1468.2905}
+{"_e":"metro:bundling:started","_t":1796734798814,"id":"3","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"metro:client_log","_t":1796734798915,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"root:init","_t":1796794982814,"format":"v0-jsonl","version":"57.0.35"}
+{"_e":"env:mode","_t":1796794982818,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1796794982823,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1796794984468,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1796794985916,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1796794986813,"plugins":[]}
+{"_e":"metro:instantiate","_t":1796794993208,"atlas":false,"workers":8,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1796794998521,"id":"1","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"metro:bundling:progress","_t":1796794998522,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1796794998655,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1796794998764,"id":"1","progress":0.09,"total":10,"current":3}
+{"_e":"metro:bundling:progress","_t":1796794998891,"id":"1","progress":0.09,"total":70,"current":11}
+{"_e":"metro:bundling:progress","_t":1796794998996,"id":"1","progress":0.09,"total":117,"current":21}
+{"_e":"metro:bundling:progress","_t":1796794999100,"id":"1","progress":0.09,"total":132,"current":31}
+{"_e":"metro:bundling:progress","_t":1796794999200,"id":"1","progress":0.09,"total":135,"current":39}
+{"_e":"metro:bundling:progress","_t":1796794999303,"id":"1","progress":0.26234384295062463,"total":164,"current":84}
+{"_e":"metro:bundling:progress","_t":1796794999416,"id":"1","progress":0.2919071898654568,"total":211,"current":114}
+{"_e":"metro:bundling:progress","_t":1796794999516,"id":"1","progress":0.2919071898654568,"total":249,"current":118}
+{"_e":"metro:bundling:progress","_t":1796794999620,"id":"1","progress":0.2919071898654568,"total":266,"current":129}
+{"_e":"metro:bundling:progress","_t":1796794999724,"id":"1","progress":0.2919071898654568,"total":274,"current":137}
+{"_e":"metro:bundling:progress","_t":1796794999823,"id":"1","progress":0.3379269884220735,"total":289,"current":168}
+{"_e":"metro:bundling:progress","_t":1796794999923,"id":"1","progress":0.6126789257369615,"total":336,"current":263}
+{"_e":"metro:bundling:progress","_t":1796795000023,"id":"1","progress":0.6981333858677681,"total":377,"current":315}
+{"_e":"metro:bundling:progress","_t":1796795000125,"id":"1","progress":0.7346938775510203,"total":413,"current":354}
+{"_e":"metro:bundling:progress","_t":1796795000225,"id":"1","progress":0.8607483350233631,"total":443,"current":411}
+{"_e":"metro:bundling:progress","_t":1796795000326,"id":"1","progress":0.8607483350233631,"total":482,"current":432}
+{"_e":"metro:bundling:progress","_t":1796795000427,"id":"1","progress":0.863052306325062,"total":493,"current":458}
+{"_e":"metro:bundling:progress","_t":1796795000530,"id":"1","progress":0.9137674145886964,"total":499,"current":477}
+{"_e":"metro:bundling:progress","_t":1796795000633,"id":"1","progress":0.9137674145886964,"total":523,"current":495}
+{"_e":"metro:bundling:progress","_t":1796795000800,"id":"1","progress":0.9436734693877551,"total":525,"current":510}
+{"_e":"metro:bundling:progress","_t":1796795000900,"id":"1","progress":0.999,"total":531,"current":531}
+{"_e":"metro:bundling:done","_t":1796795001040,"id":"1","total":531,"ms":2518.4369}
+{"_e":"metro:client_log","_t":1796795001401,"level":"info","data":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"]}
+{"_e":"metro:client_log","_t":1796795001403,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"metro:client_log","_t":1796795002320,"level":"warn","data":["fetchAllMembersFromBackend error:","Failed to fetch"]}
+{"_e":"metro:client_log","_t":1796795004712,"level":"warn","data":["Cannot record touch end without a touch start.\n","Touch End: {\"identifier\":0,\"pageX\":758,\"pageY\":204,\"timestamp\":6376.799999952316}\n","Touch Bank: []"]}
+{"_e":"metro:bundling:started","_t":1796795006873,"id":"5","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"metro:client_log","_t":1796795009572,"level":"warn","data":["fetchAllMembersFromBackend error:","Failed to fetch"]}
+{"_e":"metro:client_log","_t":1796795018254,"level":"warn","data":["fetchAllMembersFromBackend error:","Failed to fetch"]}
+{"_e":"metro:client_log","_t":1796795026262,"level":"warn","data":["fetchAllMembersFromBackend error:","Failed to fetch"]}
+{"_e":"metro:client_log","_t":1796795034264,"level":"warn","data":["fetchAllMembersFromBackend error:","Failed to fetch"]}
+{"_e":"metro:client_log","_t":1796795042260,"level":"warn","data":["fetchAllMembersFromBackend error:","Failed to fetch"]}
+{"_e":"metro:client_log","_t":1796795050275,"level":"warn","data":["fetchAllMembersFromBackend error:","Failed to fetch"]}
+{"_e":"metro:bundling:started","_t":1796795274283,"id":"6","platform":"web","environment":null,"entry":"src\\components\\Hub\\DistributorHubSettingsScreen.js"}
+{"_e":"metro:bundling:started","_t":1796796179239,"id":"7","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"metro:bundling:progress","_t":1796796179240,"id":"7","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1796796179300,"id":"7","total":1,"ms":60.0059}
+{"_e":"metro:bundling:started","_t":1796796180155,"id":"9","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"metro:client_log","_t":1796796180221,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"metro:bundling:started","_t":1796796606914,"id":"d","platform":"web","environment":null,"entry":"src\\components\\Layout\\DistributorHeader.js"}
+{"_e":"metro:bundling:started","_t":1796796606921,"id":"e","platform":"web","environment":null,"entry":"App.js"}
+{"_e":"metro:bundling:started","_t":1796796607184,"id":"f","platform":"web","environment":null,"entry":"node_modules\\expo-image-picker\\src\\ImagePicker.ts"}
+{"_e":"metro:bundling:started","_t":1796796607190,"id":"g","platform":"web","environment":null,"entry":"node_modules\\expo-image-picker\\src\\ExponentImagePicker.web.ts"}
+{"_e":"metro:bundling:started","_t":1796796607190,"id":"h","platform":"web","environment":null,"entry":"node_modules\\expo-image-picker\\src\\ImagePicker.types.ts"}
+{"_e":"metro:bundling:started","_t":1796796607191,"id":"i","platform":"web","environment":null,"entry":"node_modules\\expo-image-picker\\src\\utils.ts"}
+{"_e":"metro:bundling:started","_t":1796796607191,"id":"j","platform":"web","environment":null,"entry":"src\\components\\Hub\\DistributorHubSettingsScreen.js"}

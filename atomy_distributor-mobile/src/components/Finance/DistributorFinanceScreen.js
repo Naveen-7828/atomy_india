@@ -184,7 +184,7 @@ export default function DistributorFinanceScreen({
                     <Text style={[styles.thCell, { width: 140 }]}>CUSTOMER</Text>
                     <Text style={[styles.thCell, { width: 105, textAlign: 'right' }]}>AMOUNT</Text>
                     <Text style={[styles.thCell, { width: 105, textAlign: 'right' }]}>COMMISSION</Text>
-                    <Text style={[styles.thCell, { width: 110, textAlign: 'center' }]}>STATUS</Text>
+                    <Text style={[styles.thCell, { width: 145, textAlign: 'center' }]}>STATUS</Text>
                   </View>
 
                   <ScrollView style={styles.tableBodyScroll} nestedScrollEnabled showsVerticalScrollIndicator>
@@ -214,9 +214,12 @@ export default function DistributorFinanceScreen({
                             {isCancelled ? '₹ 0.00' : `+ ₹ ${formatInr(comm)}`}
                           </Text>
                         </View>
-                        <View style={[styles.tdCell, { width: 110, alignItems: 'center' }]}>
+                        <View style={[styles.tdCell, { width: 145, alignItems: 'center' }]}>
                           <View style={[styles.statusPill, isCancelled ? styles.pillRose : styles.pillGreen]}>
-                            <Text style={[styles.statusPillText, { color: isCancelled ? COLORS.rose : COLORS.emeraldDark }]}>
+                            <Text
+                              style={[styles.statusPillText, { color: isCancelled ? COLORS.rose : COLORS.emeraldDark }]}
+                              numberOfLines={1}
+                            >
                               {st}
                             </Text>
                           </View>

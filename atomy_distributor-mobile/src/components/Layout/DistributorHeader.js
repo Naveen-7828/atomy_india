@@ -7,6 +7,7 @@ const LOGO_IMG = require('../../../assets/logo.png');
 
 export default function DistributorHeader({
   distributor,
+  avatarUri = null,
   unreadNotifications = 0,
   onNotificationsPress,
   onAvatarPress,
@@ -15,6 +16,7 @@ export default function DistributorHeader({
   const name = distributor?.contactPerson || distributor?.businessName || 'Partner';
   const initial = String(name).trim().charAt(0).toUpperCase() || 'D';
   const isSub = String(distributor?.distributorRole || '').toUpperCase() === 'SUB_DISTRIBUTOR';
+  const resolvedAvatar = avatarUri || distributor?.profileImage || distributor?.avatarUrl || null;
 
   return (
     <View style={styles.headerContainer}>
@@ -56,7 +58,11 @@ export default function DistributorHeader({
             activeOpacity={0.8}
             accessibilityLabel="Hub Settings"
           >
-            <Text style={styles.avatarText}>{initial}</Text>
+            {resolvedAvatar ? (
+              <Image source={{ uri: resolvedAvatar }} style={styles.avatarImg} resizeMode="cover" />
+            ) : (
+              <Text style={styles.avatarText}>{initial}</Text>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -119,7 +125,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   brandTitle: {
-    fontSize: 15,
+    fontSize: 16.5,
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: 0.3,
@@ -128,7 +134,7 @@ const styles = StyleSheet.create({
     color: '#FBBF24',
   },
   brandSub: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '700',
     color: '#C7D2FE',
     letterSpacing: 0.4,
@@ -176,6 +182,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
     fontSize: 16,

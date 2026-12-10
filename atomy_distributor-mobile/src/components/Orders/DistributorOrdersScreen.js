@@ -24,6 +24,7 @@ import {
   processDistributorRefund,
   processDistributorReplacement,
 } from '../../services/distributorApi';
+import { fetchCurrentGpsLocation } from '../../services/locationService';
 
 const COURIER_STAGES = [
   { value: 'PLACED', label: 'PLACED' },
@@ -188,6 +189,22 @@ export default function DistributorOrdersScreen({
   const [trackingLocation, setTrackingLocation] = useState('');
   const [trackingEstDelivery, setTrackingEstDelivery] = useState('Within 2 Days (Nearby Hub)');
   const [trackingStatus, setTrackingStatus] = useState('SHIPPED');
+  const [fetchingTrackingGps, setFetchingTrackingGps] = useState(false);
+
+  const handleFetchTrackingGps = async () => {
+    setFetchingTrackingGps(true);
+    try {
+      const loc = await fetchCurrentGpsLocation();
+      if (loc?.formattedAddress) {
+        setTrackingLocation(loc.formattedAddress);
+        onToast && onToast('GPS checkpoint location fetched!', 'success');
+      }
+    } catch (err) {
+      onToast && onToast(err?.message || 'Could not fetch GPS location', 'error');
+    } finally {
+      setFetchingTrackingGps(false);
+    }
+  };
 
   // Sync external OTP trigger from Home screen
   useEffect(() => {
@@ -916,8 +933,8 @@ export default function DistributorOrdersScreen({
                 <ScrollView horizontal showsHorizontalScrollIndicator style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
                   <View style={{ flex: 1 }}>
                     <View style={styles.tableHeaderRow}>
-                      <Text style={[styles.thCell, { width: 175 }]}>ORDER ID &amp; DATE</Text>
-                      <Text style={[styles.thCell, { width: 150 }]}>CUSTOMER</Text>
+                      <Text style={[styles.thCell, { width: 195 }]}>ORDER ID &amp; DATE</Text>
+                      <Text style={[styles.thCell, { width: 165 }]}>CUSTOMER</Text>
                       <Text style={[styles.thCell, { width: 135 }]}>DELIVERY / PIN</Text>
                       <Text style={[styles.thCell, { width: 70, textAlign: 'center' }]}>ITEMS</Text>
                       <Text style={[styles.thCell, { width: 115, textAlign: 'right' }]}>TOTAL &amp; MARGIN</Text>
@@ -956,7 +973,7 @@ export default function DistributorOrdersScreen({
                           style={styles.tableRow}
                           onPress={() => setSelectedOrderDetail(ord)}
                         >
-                          <View style={[styles.tdCell, { width: 175 }]}>
+                          <View style={[styles.tdCell, { width: 195 }]}>
                             <View style={styles.orderIdPill}>
                               <Text style={styles.orderIdPillText}>{ord.orderId}</Text>
                             </View>
@@ -1014,7 +1031,7 @@ export default function DistributorOrdersScreen({
                             </View>
                           </View>
 
-                          <View style={[styles.tdCell, { width: 150 }]}>
+                          <View style={[styles.tdCell, { width: 165 }]}>
                             <Text style={styles.custNameCell} numberOfLines={1}>
                               {ord.customerName || 'Customer'}
                             </Text>
@@ -1266,7 +1283,31 @@ export default function DistributorOrdersScreen({
                 placeholder="e.g. BD504029587IN"
               />
 
-              <Text style={styles.fieldLabel}>Current Hub / Checkpoint Location</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
+                <Text style={[styles.fieldLabel, { marginBottom: 0 }]}>Current Hub / Checkpoint Location</Text>
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: COLORS.primaryLight,
+                    paddingHorizontal: 9,
+                    paddingVertical: 4,
+                    borderRadius: 14,
+                  }}
+                  onPress={handleFetchTrackingGps}
+                  disabled={fetchingTrackingGps}
+                >
+                  {fetchingTrackingGps ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (
+                    <Ionicons name="locate-outline" size={14} color={COLORS.primary} />
+                  )}
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: COLORS.primary }}>
+                    {fetchingTrackingGps ? 'Fetching...' : 'Use GPS'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
               <TextInput
                 style={styles.fieldInput}
                 value={trackingLocation}
@@ -1387,7 +1428,7 @@ const styles = StyleSheet.create({
   },
   payPillPaid: { backgroundColor: '#DCFCE7', borderColor: '#86EFAC' },
   payPillPending: { backgroundColor: '#FEF3C7', borderColor: '#FDE68A' },
-  payPillText: { fontSize: 10, fontWeight: '800', textAlign: 'center' },
+  payPillText: { fontSize: 11.5, fontWeight: '800', textAlign: 'center' },
   tableHeaderRow: {
     flexDirection: 'row',
     backgroundColor: '#F8FAFC',
@@ -1396,7 +1437,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 12,
   },
-  thCell: { fontSize: 10.5, fontWeight: '800', color: COLORS.textMuted },
+  thCell: { fontSize: 12, fontWeight: '800', color: COLORS.textMuted },
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1416,7 +1457,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     marginBottom: 4,
   },
-  orderIdPillText: { fontSize: 11.5, fontWeight: '800', color: COLORS.primary },
+  orderIdPillText: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
   deliveryTypeBadge: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -1431,11 +1472,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   deliveryTypePickup: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
-  deliveryTypeText: { fontSize: 9.5, fontWeight: '800', color: '#475569' },
+  deliveryTypeText: { fontSize: 11, fontWeight: '800', color: '#475569' },
   dateTimeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 2 },
-  dateDark: { fontSize: 11, fontWeight: '700', color: COLORS.textDark },
-  timeMuted: { fontSize: 10.5, color: COLORS.textMuted },
-  deadlineLine: { fontSize: 10.5, color: COLORS.textBody, marginBottom: 4 },
+  dateDark: { fontSize: 12.5, fontWeight: '700', color: COLORS.textDark },
+  timeMuted: { fontSize: 12, color: COLORS.textMuted },
+  deadlineLine: { fontSize: 12, color: COLORS.textBody, marginBottom: 4 },
   deadlineDate: { fontWeight: '800', color: COLORS.primary },
   slaPillBadge: {
     alignSelf: 'flex-start',
@@ -1450,13 +1491,13 @@ const styles = StyleSheet.create({
   slaPillDelayed: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
   slaPillDone: { backgroundColor: '#DCFCE7', borderColor: '#86EFAC' },
   slaPillNormal: { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' },
-  slaPillText: { fontSize: 10.5, fontWeight: '800' },
-  custNameCell: { fontSize: 12.5, fontWeight: '700', color: COLORS.textDark },
+  slaPillText: { fontSize: 12, fontWeight: '800' },
+  custNameCell: { fontSize: 14, fontWeight: '700', color: COLORS.textDark },
   itemsCountPill: { backgroundColor: COLORS.borderLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  marginText: { fontSize: 10.5, fontWeight: '700', color: COLORS.emeraldDark, marginTop: 1 },
+  marginText: { fontSize: 12, fontWeight: '700', color: COLORS.emeraldDark, marginTop: 1 },
   tableActionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   inspectPillBtn: { backgroundColor: COLORS.primaryLight, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
-  inspectPillText: { fontSize: 11.5, fontWeight: '800', color: COLORS.primary },
+  inspectPillText: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
   trackMiniBtn: {
     width: 28,
     height: 28,
@@ -1505,7 +1546,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.borderLight,
   },
   chipActive: { backgroundColor: COLORS.primary },
-  chipText: { fontSize: 12.5, fontWeight: '700', color: COLORS.textBody },
+  chipText: { fontSize: 13.5, fontWeight: '700', color: COLORS.textBody },
   chipTextActive: { color: '#FFFFFF' },
   listScroll: { flex: 1 },
   listContent: { flexGrow: 1, padding: 14, paddingBottom: 92 },
@@ -1530,7 +1571,7 @@ const styles = StyleSheet.create({
   },
   orderHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   orderIdText: { fontSize: 14, fontWeight: '800', color: COLORS.textDark },
-  orderMeta: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  orderMeta: { fontSize: 13, color: COLORS.textMuted, marginTop: 2 },
   typeBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
   badgeBlue: { backgroundColor: COLORS.primaryLight },
   badgeAmber: { backgroundColor: COLORS.amberBg },
@@ -1552,10 +1593,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
   },
-  statusPillText: { fontSize: 11, fontWeight: '800' },
+  statusPillText: { fontSize: 12, fontWeight: '800' },
   amountRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  itemsCountText: { fontSize: 11.5, color: COLORS.textMuted, fontWeight: '600' },
-  amountText: { fontSize: 15, fontWeight: '900', color: COLORS.textDark },
+  itemsCountText: { fontSize: 13, color: COLORS.textMuted, fontWeight: '600' },
+  amountText: { fontSize: 16, fontWeight: '900', color: COLORS.textDark },
 
   // Detail View Styles
   detailTopBar: {

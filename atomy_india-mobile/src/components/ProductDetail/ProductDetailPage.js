@@ -2705,7 +2705,7 @@ const styles = StyleSheet.create({
   },
   taxModalCard: {
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 390,
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 20,
@@ -2740,16 +2740,22 @@ const styles = StyleSheet.create({
   modalBreakdownRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 10,
   },
   modalBreakdownLabel: {
-    fontSize: 13,
+    flex: 1,
+    flexShrink: 1,
+    fontSize: 12.5,
     color: '#475569',
+    lineHeight: 18,
   },
   modalBreakdownValue: {
+    flexShrink: 0,
     fontSize: 13.5,
     color: '#0F172A',
     fontWeight: '600',
+    textAlign: 'right',
   },
   modalDivider: {
     height: 1,

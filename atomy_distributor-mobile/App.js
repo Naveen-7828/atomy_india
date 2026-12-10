@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 
 import { COLORS } from './src/constants/theme';
@@ -83,6 +84,7 @@ export default function App() {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const [toast, setToast] = useState(null);
+  const [profileAvatarUri, setProfileAvatarUri] = useState(null);
   const toastTimerRef = useRef(null);
   const knownOrderIdsRef = useRef(null);
 
@@ -107,6 +109,16 @@ export default function App() {
   const distributorId =
     profile?.distributorId || profile?.id || session?.distributorId || session?.id || '';
   const distributorEmail = profile?.email || session?.email || '';
+
+  useEffect(() => {
+    if (!distributorId) {
+      setProfileAvatarUri(null);
+      return;
+    }
+    AsyncStorage.getItem(`atomy_hub_avatar_${distributorId}`)
+      .then((uri) => setProfileAvatarUri(uri || null))
+      .catch(() => {});
+  }, [distributorId]);
 
   const syncAllData = useCallback(
     async (silent = false) => {
@@ -372,6 +384,7 @@ export default function App() {
       <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
         <DistributorHeader
           distributor={distributor}
+          avatarUri={profileAvatarUri}
           unreadNotifications={unreadNotifsCount}
           onNotificationsPress={() => navigateTo('notifications')}
           onAvatarPress={() => navigateTo('settings')}
@@ -530,6 +543,8 @@ export default function App() {
           {activeScreen === 'settings' && (
             <DistributorHubSettingsScreen
               distributor={distributor}
+              avatarUri={profileAvatarUri}
+              onAvatarChanged={setProfileAvatarUri}
               team={team}
               isSubstitute={isSubstitute}
               isOnLeave={isOnLeave}

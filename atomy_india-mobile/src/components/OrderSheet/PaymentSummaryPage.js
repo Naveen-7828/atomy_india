@@ -18,6 +18,7 @@ import {
   PanResponder,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import { COLORS } from '../../constants/theme';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
 import { resolveProductPricing } from '../../services/pricingService';
@@ -751,64 +752,100 @@ export default function PaymentSummaryPage({
     return { totalBase, totalGst };
   }, [checkoutItems, isMember]);
 
-  // Trigger Live GPS Current Location Detection (Matching Website)
-  const handleDetectCurrentLocation = () => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setLocationFeedback('Geolocation is not supported on this device.');
-      setTimeout(() => setLocationFeedback(null), 3500);
-      return;
-    }
-
+  // Trigger Live GPS Current Location Detection (Native expo-location + Web fallback)
+  const handleDetectCurrentLocation = async () => {
     setIsDetectingLocation(true);
     setLocationFeedback('Detecting GPS location...');
 
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
+    const applyDetectedCoords = async (latitude, longitude) => {
+      let detectedPin = '';
+      let detectedCity = '';
+      let detectedState = '';
+      let detectedArea = '';
+
+      if (Platform.OS !== 'web') {
+        try {
+          const places = await Location.reverseGeocodeAsync({ latitude, longitude });
+          const g = places && places[0] ? places[0] : {};
+          detectedPin = g.postalCode || '';
+          detectedCity = g.city || g.subregion || '';
+          detectedState = g.region || '';
+          detectedArea = [g.name, g.street, g.district].filter(Boolean).join(', ');
+        } catch {}
+      }
+
+      if (!detectedPin || !detectedCity) {
         try {
           const res = await fetch(
             `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
           );
           const data = await res.json();
-
-          const detectedPin = data.postcode || '';
-          const detectedCity = data.city || data.locality || data.principalSubdivision || '';
-          const detectedState = data.principalSubdivision || '';
-          const detectedArea = [data.locality, data.neighbourhood].filter(Boolean).join(', ');
-
-          setAddressForm((prev) => ({
-            ...prev,
-            pincode: detectedPin || prev.pincode,
-            city: detectedCity || prev.city,
-            state: detectedState || prev.state,
-            addressLine2: detectedArea || prev.addressLine2,
-          }));
-
-          setIsLocationDetected(true);
-          const locName = [detectedCity, detectedState].filter(Boolean).join(', ');
-          setDetectedLocationName(locName);
-
-          if (detectedPin && detectedPin.length === 6) {
-            handlePincodeChange(detectedPin);
+          detectedPin = detectedPin || data.postcode || '';
+          detectedCity = detectedCity || data.city || data.locality || data.principalSubdivision || '';
+          detectedState = detectedState || data.principalSubdivision || '';
+          if (!detectedArea) {
+            detectedArea = [data.locality, data.neighbourhood].filter(Boolean).join(', ');
           }
+        } catch {}
+      }
 
-          setLocationFeedback(`✓ Location applied: ${locName || 'Current Location'}`);
+      setAddressForm((prev) => ({
+        ...prev,
+        pincode: detectedPin || prev.pincode,
+        city: detectedCity || prev.city,
+        state: detectedState || prev.state,
+        addressLine2: detectedArea || prev.addressLine2,
+      }));
+
+      setIsLocationDetected(true);
+      const locName = [detectedCity, detectedState].filter(Boolean).join(', ');
+      setDetectedLocationName(locName);
+
+      if (detectedPin && detectedPin.length === 6) {
+        handlePincodeChange(detectedPin);
+      }
+
+      setLocationFeedback(`✓ Location applied: ${locName || 'Current Location'}`);
+      setTimeout(() => setLocationFeedback(null), 4000);
+    };
+
+    try {
+      if (Platform.OS !== 'web') {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          setIsLocationDetected(false);
+          setLocationFeedback('Location permission not granted. Enter 6-digit PIN code.');
           setTimeout(() => setLocationFeedback(null), 4000);
-        } catch (err) {
-          setLocationFeedback('Could not fetch address details for this location.');
-          setTimeout(() => setLocationFeedback(null), 3500);
-        } finally {
-          setIsDetectingLocation(false);
+          return;
         }
-      },
-      (error) => {
-        setIsDetectingLocation(false);
-        setIsLocationDetected(false);
-        setLocationFeedback('Location permission not granted. Enter 6-digit PIN code.');
-        setTimeout(() => setLocationFeedback(null), 4000);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        await applyDetectedCoords(pos.coords.latitude, pos.coords.longitude);
+        return;
+      }
+
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        setLocationFeedback('Geolocation is not supported on this device.');
+        setTimeout(() => setLocationFeedback(null), 3500);
+        return;
+      }
+
+      const coords = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (position) => resolve(position.coords),
+          (err) => reject(err),
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+      await applyDetectedCoords(coords.latitude, coords.longitude);
+    } catch {
+      setIsLocationDetected(false);
+      setLocationFeedback('Location permission not granted. Enter 6-digit PIN code.');
+      setTimeout(() => setLocationFeedback(null), 4000);
+    } finally {
+      setIsDetectingLocation(false);
+    }
   };
 
   // Handle PIN code lookup & Area Chips
@@ -3091,6 +3128,7 @@ export default function PaymentSummaryPage({
               <TextInput
                 style={styles.textInput}
                 placeholder="Full Name"
+                placeholderTextColor="#94A3B8"
                 value={addressForm.recipientName}
                 onChangeText={(t) => setAddressForm((prev) => ({ ...prev, recipientName: t }))}
               />
@@ -3099,6 +3137,7 @@ export default function PaymentSummaryPage({
               <TextInput
                 style={styles.textInput}
                 placeholder="10-digit mobile number"
+                placeholderTextColor="#94A3B8"
                 keyboardType="phone-pad"
                 maxLength={15}
                 value={addressForm.recipientPhone}
@@ -3117,6 +3156,7 @@ export default function PaymentSummaryPage({
               <TextInput
                 style={styles.textInput}
                 placeholder="PIN Code (e.g. 122003)"
+                placeholderTextColor="#94A3B8"
                 keyboardType="numeric"
                 maxLength={6}
                 value={addressForm.pincode}
@@ -3171,6 +3211,7 @@ export default function PaymentSummaryPage({
                   <TextInput
                     style={styles.textInput}
                     placeholder="City / District"
+                    placeholderTextColor="#94A3B8"
                     value={addressForm.city}
                     onChangeText={(t) => setAddressForm((prev) => ({ ...prev, city: t }))}
                   />
@@ -3181,6 +3222,7 @@ export default function PaymentSummaryPage({
                   <TextInput
                     style={styles.textInput}
                     placeholder="State"
+                    placeholderTextColor="#94A3B8"
                     value={addressForm.state}
                     onChangeText={(t) => setAddressForm((prev) => ({ ...prev, state: t }))}
                   />
@@ -3191,6 +3233,7 @@ export default function PaymentSummaryPage({
               <TextInput
                 style={styles.textInput}
                 placeholder="House / Flat / Block details"
+                placeholderTextColor="#94A3B8"
                 value={addressForm.addressLine1}
                 onChangeText={(t) => setAddressForm((prev) => ({ ...prev, addressLine1: t }))}
               />
@@ -3199,6 +3242,7 @@ export default function PaymentSummaryPage({
               <TextInput
                 style={styles.textInput}
                 placeholder="Area or locality"
+                placeholderTextColor="#94A3B8"
                 value={addressForm.addressLine2}
                 onChangeText={(t) => setAddressForm((prev) => ({ ...prev, addressLine2: t }))}
               />
@@ -3207,6 +3251,7 @@ export default function PaymentSummaryPage({
               <TextInput
                 style={styles.textInput}
                 placeholder="e.g. Please call before delivery"
+                placeholderTextColor="#94A3B8"
                 value={addressForm.deliveryMessage}
                 onChangeText={(t) => setAddressForm((prev) => ({ ...prev, deliveryMessage: t }))}
               />
