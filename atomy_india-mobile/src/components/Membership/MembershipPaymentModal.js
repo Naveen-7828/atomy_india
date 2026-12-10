@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { joinMembershipApi } from '../../services/api';
 import { addNotification } from '../../services/notificationService';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -35,6 +36,7 @@ export default function MembershipPaymentModal({
   onSuccess,
 }) {
   const isProratedUpgrade = Boolean(isUpgradeMode && plan === 'ANNUAL' && upgradePreview?.eligible);
+  const keyboardHeight = useKeyboardHeight();
   const planAmount = isProratedUpgrade
     ? Number(upgradePreview.finalPayableAmount ?? 2499)
     : plan === 'MONTHLY'
@@ -202,9 +204,9 @@ export default function MembershipPaymentModal({
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-      <View style={styles.modalOverlay}>
+      <View style={[styles.modalOverlay, Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
         <View style={styles.modalSheet}>
           {/* Header */}
           <View style={styles.header}>
@@ -289,7 +291,10 @@ export default function MembershipPaymentModal({
             /* Checkout Form */
             <ScrollView
               style={styles.bodyScroll}
-              contentContainerStyle={styles.scrollContent}
+              contentContainerStyle={[
+                styles.scrollContent,
+                Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: 24 },
+              ]}
               keyboardShouldPersistTaps="handled"
             >
               {/* Plan Summary Card */}

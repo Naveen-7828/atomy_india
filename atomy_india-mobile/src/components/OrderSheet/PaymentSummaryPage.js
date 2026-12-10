@@ -27,6 +27,7 @@ import { createOrderApi, checkPincodeInventory, fetchHubDetails } from '../../se
 import { applyCouponBackend, fetchCouponsFromBackend, DEFAULT_STORE_COUPONS } from '../../services/couponService';
 import storageService from '../../services/storageService';
 import { normalizeIndianMobile, isValidIndianMobile, formatIndianMobileDisplay } from '../../utils/phoneUtils';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 // Original Authentic UPI App Logos
 const GPAY_LOGO = require('../../../assets/logos/gpay.png');
@@ -262,6 +263,7 @@ export default function PaymentSummaryPage({
   onProductClick,
 }) {
   const { width: screenWidth } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight();
   const bankTileWidth = Math.max(84, (screenWidth - 64) / 3);
   // Step state: 'sheet' -> 'payment' -> 'completed'
   const [step, setStep] = useState('sheet');
@@ -1537,7 +1539,14 @@ export default function PaymentSummaryPage({
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.paymentGatewayScroll} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.paymentGatewayScroll,
+            Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {/* 2. TOTAL AMOUNT DROPDOWN BANNER (Matching Screenshot) */}
           <View style={styles.fkAmountCard}>
             <TouchableOpacity
@@ -2171,7 +2180,14 @@ export default function PaymentSummaryPage({
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.mainScroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.mainScroll,
+          Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight + 24 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {/* =========================================================================
             SECTION 1: ORDER PRODUCTS SUMMARY (Matching Website Section 1)
             ========================================================================= */}
@@ -3023,9 +3039,9 @@ export default function PaymentSummaryPage({
       <Modal visible={isAddressModalOpen} animationType="slide" transparent>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-        <View style={styles.modalBackdrop}>
+        <View style={[styles.modalBackdrop, Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Delivery Address</Text>
@@ -3034,7 +3050,11 @@ export default function PaymentSummaryPage({
               </TouchableOpacity>
             </View>
 
-            <ScrollView contentContainerStyle={styles.modalBodyScroll} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              contentContainerStyle={styles.modalBodyScroll}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
               {/* Use Current Location Action Button & Status (Matching Website) */}
               <TouchableOpacity
                 style={[

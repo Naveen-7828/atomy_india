@@ -277,34 +277,6 @@ export default function HeroBannerCarousel({
         <Text style={styles.controlCounterText}>
           {activeIndex + 1}/{slides.length}
         </Text>
-
-        {/* Play/Pause Toggle Button */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => setIsPaused(!isPaused)}
-          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-          accessibilityLabel={isPaused ? 'Resume auto slide' : 'Pause auto slide'}
-        >
-          <Ionicons
-            name={isPaused ? 'play' : 'pause'}
-            size={11}
-            color="#FFFFFF"
-          />
-        </TouchableOpacity>
-
-        {/* View All Slides Button */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => onOpenAllSlides && onOpenAllSlides()}
-          hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-          accessibilityLabel="View all banner slides"
-        >
-          <Ionicons
-            name="copy-outline"
-            size={12}
-            color="#FFFFFF"
-          />
-        </TouchableOpacity>
       </View>
     </View>
   );

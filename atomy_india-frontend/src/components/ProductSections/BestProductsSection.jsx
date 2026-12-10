@@ -130,13 +130,8 @@ export default function BestProductsSection({
           <p className="section-sub-title">Absolute Quality Absolute Price</p>
         </div>
 
-        {/* Filter Tabs with Sideways Scroll Indication on Mobile */}
-        <div className={`filter-tabs-wrapper ${canScrollRight ? 'has-overflow-right' : ''}`}>
-          <div className="mobile-swipe-hint-pill">
-            <span>Scroll sections</span>
-            <ChevronRight size={13} className="swipe-hint-bounce-arrow" />
-          </div>
-
+        {/* Filter Tabs */}
+        <div className="filter-tabs-wrapper">
           <div
             className="filter-tabs-container"
             ref={tabsRef}
@@ -152,18 +147,6 @@ export default function BestProductsSection({
               </button>
             ))}
           </div>
-
-          {canScrollRight && (
-            <button
-              type="button"
-              className="tabs-scroll-indicator-arrow"
-              onClick={scrollTabsRight}
-              aria-label="Scroll more sections"
-              title="More sections"
-            >
-              <ChevronRight size={16} />
-            </button>
-          )}
         </div>
 
         {/* Product Display: 2-in-a-row grid on mobile, slider on desktop */}
@@ -252,7 +235,7 @@ export default function BestProductsSection({
                           fill={isLiked ? "#e53935" : "none"}
                           color={isLiked ? "#e53935" : "#111827"}
                         />
-                        <span>{likesCount} Likes</span>
+                        <span>{isLiked ? 'Wishlisted' : 'Wishlist'}</span>
                       </div>
                     </div>
 

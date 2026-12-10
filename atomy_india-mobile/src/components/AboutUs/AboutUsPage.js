@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const phoenixLogo = require('../../../assets/logo.png');
@@ -98,6 +99,7 @@ export default function AboutUsPage({
   const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
   const [inquiryForm, setInquiryForm] = useState({ name: '', phone: '', email: '', message: '' });
   const [inquirySuccess, setInquirySuccess] = useState(false);
+  const keyboardHeight = useKeyboardHeight();
 
   // Filter FAQs and Notices based on search
   const filteredFaqs = useMemo(() => {
@@ -760,9 +762,9 @@ export default function AboutUsPage({
       >
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-        <View style={styles.modalBackdrop}>
+        <View style={[styles.modalBackdrop, Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
           <View style={styles.modalContentCard}>
             <View style={styles.modalHeaderRow}>
               <View style={styles.modalTitleWrap}>

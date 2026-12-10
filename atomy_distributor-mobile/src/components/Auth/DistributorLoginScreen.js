@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 import {
   loginDistributorApi,
   registerDistributorApi,
@@ -27,6 +28,7 @@ const LOGO_IMG = require('../../../assets/logo.png');
 export default function DistributorLoginScreen({ onLoginSuccess }) {
   // 'landing' | 'signin' | 'register' | 'forgot'
   const [mode, setMode] = useState('landing');
+  const keyboardHeight = useKeyboardHeight();
 
   // Sign In state
   const [identifier, setIdentifier] = useState('');
@@ -169,7 +171,13 @@ export default function DistributorLoginScreen({ onLoginSuccess }) {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           {/* Seamless Full-Width Brand Header */}
           <View style={styles.brandHero}>
             <View style={styles.heroGlowTopRight} />
@@ -339,6 +347,8 @@ export default function DistributorLoginScreen({ onLoginSuccess }) {
                       placeholder="Enter your password"
                       placeholderTextColor={COLORS.textLight}
                       secureTextEntry={!showPassword}
+                      autoComplete="current-password"
+                      textContentType="password"
                       value={password}
                       onChangeText={setPassword}
                     />
@@ -456,6 +466,8 @@ export default function DistributorLoginScreen({ onLoginSuccess }) {
                       placeholder="Minimum 6 characters"
                       placeholderTextColor={COLORS.textLight}
                       secureTextEntry
+                      autoComplete="new-password"
+                      textContentType="newPassword"
                       value={regPassword}
                       onChangeText={setRegPassword}
                     />
@@ -602,6 +614,8 @@ export default function DistributorLoginScreen({ onLoginSuccess }) {
                           placeholder="Minimum 6 characters"
                           placeholderTextColor={COLORS.textLight}
                           secureTextEntry
+                          autoComplete="new-password"
+                          textContentType="newPassword"
                           value={newPass}
                           onChangeText={setNewPass}
                         />

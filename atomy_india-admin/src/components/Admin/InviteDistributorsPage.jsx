@@ -600,7 +600,7 @@ export default function InviteDistributorsPage({ showToast }) {
             }}
           >
             <UserPlus size={15} />
-            <span>+ Invite New Distributor</span>
+            <span>Invite New Distributor</span>
           </button>
 
           <button
@@ -611,7 +611,7 @@ export default function InviteDistributorsPage({ showToast }) {
             onClick={() => handleInviteSubDistributor(null)}
           >
             <UserPlus size={15} />
-            <span>+ Onboard Temporary Substitute (Backup)</span>
+            <span>Onboard Temporary Substitute (Backup)</span>
           </button>
 
           {distributors.length > 0 && (

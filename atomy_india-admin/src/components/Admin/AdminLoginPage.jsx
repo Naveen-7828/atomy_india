@@ -267,7 +267,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
               )}
 
               {/* Login Form */}
-              <form className="login-form" onSubmit={handleSubmit} noValidate autoComplete="off">
+              <form className="login-form" onSubmit={handleSubmit} noValidate autoComplete="on">
                 {/* Input: Admin Email / Username */}
                 <div className="form-field-group">
                   <label htmlFor="admin-email" className="field-label">
@@ -277,9 +277,9 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
                     <Mail size={17} className="input-icon" />
                     <input
                       id="admin-email"
-                      name="admin_account_id"
+                      name="username"
                       type="text"
-                      autoComplete="off"
+                      autoComplete="username"
                       placeholder="e.g. DIST-635002 or selva.hub@atomy.in"
                       value={emailOrUsername}
                       onChange={(e) => setEmailOrUsername(e.target.value)}
@@ -301,9 +301,9 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
                     <Lock size={17} className="input-icon" />
                     <input
                       id="admin-password"
-                      name="admin_account_pwd"
+                      name="password"
                       type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
+                      autoComplete="current-password"
                       placeholder="Enter administrator password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}

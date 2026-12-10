@@ -18,6 +18,7 @@ import { COLORS } from '../../constants/theme';
 import { updateDistributorSettings } from '../../services/distributorApi';
 import { playOrderAlertSound } from '../../services/soundAlerts';
 import { fetchCurrentGpsLocation } from '../../services/locationService';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 const COURIER_PRESETS = ['Blue Dart Express', 'Delhivery', 'DTDC'];
 
@@ -34,6 +35,7 @@ export default function DistributorHubSettingsScreen({
   onToast,
 }) {
   const distributorId = distributor?.distributorId || distributor?.id || 'hub';
+  const keyboardHeight = useKeyboardHeight();
   const [localAvatar, setLocalAvatar] = useState(
     avatarUri || distributor?.profileImage || distributor?.avatarUrl || null
   );
@@ -212,7 +214,14 @@ export default function DistributorHubSettingsScreen({
   const webNoOutline = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[
+        styles.scrollContent,
+        Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight + 24 },
+      ]}
+      keyboardShouldPersistTaps="handled"
+    >
       {/* 1. Profile Hero Card with Profile Picture Upload */}
       <View style={styles.heroCard}>
         <View style={styles.heroTopRow}>

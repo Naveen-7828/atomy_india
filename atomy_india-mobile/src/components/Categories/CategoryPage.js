@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  FlatList,
   TouchableOpacity,
   Image,
   Modal,
@@ -210,6 +211,15 @@ export default function CategoryPage({
     });
   }, [mergedProducts, inStockOnly]);
 
+  // Chunk into rows for virtualized FlatList rendering (prevents OOM/crash on ALL PRODUCTS)
+  const productRows = useMemo(() => {
+    const rows = [];
+    for (let i = 0; i < displayProducts.length; i += gridColumns) {
+      rows.push(displayProducts.slice(i, i + gridColumns));
+    }
+    return rows;
+  }, [displayProducts, gridColumns]);
+
   // Best products for this category merged with live hub stock
   const bestProducts = useMemo(() => {
     const list = categoryConfig.bestProducts || [];
@@ -231,10 +241,11 @@ export default function CategoryPage({
   }, [categoryConfig, liveProductsMap, currentPincode]);
 
   useEffect(() => {
-    if (products && products.length > 0) {
-      prefetchProductImages(products);
+    const toPrefetch = [...bestProducts, ...displayProducts.slice(0, 20)];
+    if (toPrefetch.length > 0) {
+      prefetchProductImages(toPrefetch);
     }
-  }, [products]);
+  }, [bestProducts, displayProducts]);
 
   return (
     <View style={styles.screenContainer}>
@@ -356,173 +367,181 @@ export default function CategoryPage({
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      <FlatList
+        key={`cat-list-${categoryKey}-${gridColumns}`}
         style={styles.scrollArea}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-      >
-        {/* 2. Category Hero Banner Carousel (Smooth Sliding & Staggered Hide/Appear Text) */}
-        {categorySlides.length > 0 && (
-          <HeroBannerCarousel
-            key={categoryKey}
-            slides={categorySlides}
-          />
-        )}
+        data={productRows}
+        keyExtractor={(row, rowIdx) => `cat-row-${rowIdx}-${row.map((p) => p?.id || '').join('-')}`}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          <>
+            {/* 2. Category Hero Banner Carousel (Smooth Sliding & Staggered Hide/Appear Text) */}
+            {categorySlides.length > 0 && (
+              <HeroBannerCarousel
+                key={categoryKey}
+                slides={categorySlides}
+              />
+            )}
 
-        {/* 3. Subcategories Filter Tabs - Evenly Spread Across Width */}
-        <View style={styles.subcategoriesBar}>
-          <ScrollView
-            horizontal={subcategories.length > 4}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[
-              styles.subcategoriesScroll,
-              subcategories.length <= 4 && styles.subcategoriesSpread,
-            ]}
-          >
-            {subcategories.map((sub) => {
-              const isActive = activeSubcategory === sub;
-              return (
-                <TouchableOpacity
-                  key={sub}
-                  style={[
-                    styles.subcategoryPill,
-                    subcategories.length <= 4 && styles.subcategoryPillSpread,
-                    isActive && styles.subcategoryPillActive,
-                  ]}
-                  onPress={() => setActiveSubcategory(sub)}
-                  activeOpacity={0.75}
+            {/* 3. Subcategories Filter Tabs - Evenly Spread Across Width */}
+            <View style={styles.subcategoriesBar}>
+              <ScrollView
+                horizontal={subcategories.length > 4}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.subcategoriesScroll,
+                  subcategories.length <= 4 && styles.subcategoriesSpread,
+                ]}
+              >
+                {subcategories.map((sub) => {
+                  const isActive = activeSubcategory === sub;
+                  return (
+                    <TouchableOpacity
+                      key={sub}
+                      style={[
+                        styles.subcategoryPill,
+                        subcategories.length <= 4 && styles.subcategoryPillSpread,
+                        isActive && styles.subcategoryPillActive,
+                      ]}
+                      onPress={() => setActiveSubcategory(sub)}
+                      activeOpacity={0.75}
+                    >
+                      <Text
+                        style={[
+                          styles.subcategoryText,
+                          isActive && styles.subcategoryTextActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {sub}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {/* 4. Best Products Slider (for active category) */}
+            {bestProducts.length > 0 && activeSubcategory === 'All' && (
+              <View style={styles.bestSection}>
+                <View style={styles.sectionHeaderRow}>
+                  <View>
+                    <Text style={styles.sectionTitle}>
+                      {categoryConfig.name} Best Product
+                    </Text>
+                  </View>
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.bestProductsScroll}
                 >
-                  <Text
-                    style={[
-                      styles.subcategoryText,
-                      isActive && styles.subcategoryTextActive,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {sub}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
+                  {bestProducts.map((prod) => (
+                    <LandingProductCard
+                      key={prod.id}
+                      product={{
+                        ...prod,
+                        image: prod.image || prod.img,
+                      }}
+                      isFavorite={favorites.some((f) => (typeof f === 'string' ? f : f?.id) === prod.id) || favorites.includes(prod.id)}
+                      onToggleFavorite={onToggleFavorite}
+                      onAddToCart={onAddToCart}
+                      onPress={(p, tab) => onProductClick && onProductClick(p, tab)}
+                      onReviewClick={(p) => onProductClick && onProductClick(p, 'review')}
+                      isMember={isMember}
+                      onJoinMemberPress={onJoinMemberPress}
+                      cardWidth={176}
+                    />
+                  ))}
+                </ScrollView>
+              </View>
+            )}
 
-        {/* 4. Best Products Slider (for active category) */}
-        {bestProducts.length > 0 && activeSubcategory === 'All' && (
-          <View style={styles.bestSection}>
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <Text style={styles.sectionTitle}>
-                  {categoryConfig.name} Best Product
-                </Text>
+            {/* 5. All Products Grid Header */}
+            <View style={styles.gridSection}>
+              <View style={styles.gridHeaderRow}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={styles.productCountText}>
+                    All ({displayProducts.length})
+                  </Text>
+
+                  {/* In-Stock at Hub Only Filter Pill */}
+                  <TouchableOpacity
+                    style={[styles.inStockFilterPill, inStockOnly && styles.inStockFilterPillActive]}
+                    onPress={() => setInStockOnly(!inStockOnly)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={[styles.filterDot, inStockOnly && styles.filterDotActive]} />
+                    <Text style={[styles.inStockFilterText, inStockOnly && styles.inStockFilterTextActive]}>
+                      In Stock Only
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Sort Filter Selector */}
+                <TouchableOpacity
+                  style={styles.sortSelectorBtn}
+                  onPress={() => setIsSortPickerOpen(true)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.sortSelectorText}>
+                    {sortBy === 'POPULAR'
+                      ? 'Popular'
+                      : sortBy === 'PRICE_LOW'
+                      ? 'Price: Low'
+                      : sortBy === 'PRICE_HIGH'
+                      ? 'Price: High'
+                      : 'PV: High'}
+                  </Text>
+                  <Ionicons name="swap-vertical" size={14} color="#64748B" />
+                </TouchableOpacity>
               </View>
             </View>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.bestProductsScroll}
-            >
-              {bestProducts.map((prod) => (
-                <LandingProductCard
-                  key={prod.id}
-                  product={{
-                    ...prod,
-                    image: prod.image || prod.img,
-                  }}
-                  isFavorite={favorites.some((f) => (typeof f === 'string' ? f : f?.id) === prod.id) || favorites.includes(prod.id)}
-                  onToggleFavorite={onToggleFavorite}
-                  onAddToCart={onAddToCart}
-                  onPress={(p, tab) => onProductClick && onProductClick(p, tab)}
-                  onReviewClick={(p) => onProductClick && onProductClick(p, 'review')}
-                  isMember={isMember}
-                  onJoinMemberPress={onJoinMemberPress}
-                  cardWidth={176}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        )}
-
-        {/* 5. All Products Grid Section */}
-        <View style={styles.gridSection}>
-          {/* Header Row: Count, In-Stock Filter & Sorting */}
-          <View style={styles.gridHeaderRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={styles.productCountText}>
-                All ({displayProducts.length})
-              </Text>
-
-              {/* In-Stock at Hub Only Filter Pill */}
-              <TouchableOpacity
-                style={[styles.inStockFilterPill, inStockOnly && styles.inStockFilterPillActive]}
-                onPress={() => setInStockOnly(!inStockOnly)}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.filterDot, inStockOnly && styles.filterDotActive]} />
-                <Text style={[styles.inStockFilterText, inStockOnly && styles.inStockFilterTextActive]}>
-                  In Stock Only
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Sort Filter Selector */}
-            <TouchableOpacity
-              style={styles.sortSelectorBtn}
-              onPress={() => setIsSortPickerOpen(true)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.sortSelectorText}>
-                {sortBy === 'POPULAR'
-                  ? 'Popular'
-                  : sortBy === 'PRICE_LOW'
-                  ? 'Price: Low'
-                  : sortBy === 'PRICE_HIGH'
-                  ? 'Price: High'
-                  : 'PV: High'}
-              </Text>
-              <Ionicons name="swap-vertical" size={14} color="#64748B" />
-            </TouchableOpacity>
-          </View>
-
-          {/* Product Cards Grid (paired rows for equal box height) */}
-          <View style={styles.productGrid}>
-            {Array.from({ length: Math.ceil(displayProducts.length / gridColumns) }, (_, rowIdx) => {
-              const rowItems = displayProducts.slice(rowIdx * gridColumns, rowIdx * gridColumns + gridColumns);
-              const emptySlots = gridColumns - rowItems.length;
-              return (
-                <View key={`cat-row-${rowIdx}`} style={styles.gridRow}>
-                  {rowItems.map((prod) => (
-                    <View key={prod.id} style={[styles.gridItem, { width: gridItemWidth }]}>
-                      <LandingProductCard
-                        product={{
-                          ...prod,
-                          image: prod.image || prod.img,
-                        }}
-                        isFavorite={favorites.some((f) => (typeof f === 'string' ? f : f?.id) === prod.id) || favorites.includes(prod.id)}
-                        onToggleFavorite={onToggleFavorite}
-                        onAddToCart={onAddToCart}
-                        onPress={(p, tab) => onProductClick && onProductClick(p, tab)}
-                        onReviewClick={(p) => onProductClick && onProductClick(p, 'review')}
-                        isMember={isMember}
-                        onJoinMemberPress={onJoinMemberPress}
-                        cardWidth="100%"
-                      />
-                    </View>
-                  ))}
-                  {Array.from({ length: emptySlots }, (_, emptyIdx) => (
-                    <View key={`cat-empty-${rowIdx}-${emptyIdx}`} style={[styles.gridItem, { width: gridItemWidth }]} />
-                  ))}
+          </>
+        }
+        renderItem={({ item: rowItems, index: rowIdx }) => {
+          const emptySlots = gridColumns - rowItems.length;
+          return (
+            <View style={[styles.gridRow, { paddingHorizontal: 16, marginBottom: 14, backgroundColor: '#FFFFFF' }]}>
+              {rowItems.map((prod) => (
+                <View key={prod.id} style={[styles.gridItem, { width: gridItemWidth }]}>
+                  <LandingProductCard
+                    product={{
+                      ...prod,
+                      image: prod.image || prod.img,
+                    }}
+                    isFavorite={favorites.some((f) => (typeof f === 'string' ? f : f?.id) === prod.id) || favorites.includes(prod.id)}
+                    onToggleFavorite={onToggleFavorite}
+                    onAddToCart={onAddToCart}
+                    onPress={(p, tab) => onProductClick && onProductClick(p, tab)}
+                    onReviewClick={(p) => onProductClick && onProductClick(p, 'review')}
+                    isMember={isMember}
+                    onJoinMemberPress={onJoinMemberPress}
+                    cardWidth="100%"
+                  />
                 </View>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Official Corporate & Support Footer */}
-        <AtomyFooter />
-        <View style={{ height: 20 }} />
-      </ScrollView>
+              ))}
+              {Array.from({ length: emptySlots }, (_, emptyIdx) => (
+                <View key={`cat-empty-${rowIdx}-${emptyIdx}`} style={[styles.gridItem, { width: gridItemWidth }]} />
+              ))}
+            </View>
+          );
+        }}
+        ListFooterComponent={
+          <>
+            {/* Official Corporate & Support Footer */}
+            <AtomyFooter />
+            <View style={{ height: 20 }} />
+          </>
+        }
+      />
 
       {/* CATEGORY SWITCHER MODAL */}
       <Modal

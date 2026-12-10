@@ -83,10 +83,11 @@ export default function MenuDrawerModal({
           <ScrollView style={styles.menuScroll} contentContainerStyle={styles.menuScrollContent}>
             {menuItems.map((item) => {
               const isActive = activeScreen === item.id;
+              const isLocked = isStandby && item.id !== 'settings';
               return (
                 <TouchableOpacity
                   key={item.id}
-                  style={[styles.menuRow, isActive && styles.menuRowActive]}
+                  style={[styles.menuRow, isActive && styles.menuRowActive, isLocked && { opacity: 0.55 }]}
                   onPress={() => {
                     onSelectScreen && onSelectScreen(item.id);
                     onClose && onClose();
@@ -95,7 +96,7 @@ export default function MenuDrawerModal({
                 >
                   <View style={styles.menuRowLeft}>
                     <Ionicons
-                      name={item.icon}
+                      name={isLocked ? 'lock-closed-outline' : item.icon}
                       size={20}
                       color={isActive ? COLORS.primary : COLORS.textBody}
                     />
@@ -104,7 +105,11 @@ export default function MenuDrawerModal({
                     </Text>
                   </View>
 
-                  {item.badge ? (
+                  {isLocked ? (
+                    <View style={[styles.menuBadge, { backgroundColor: COLORS.amberBg }]}>
+                      <Text style={[styles.menuBadgeText, { color: COLORS.amber }]}>Locked</Text>
+                    </View>
+                  ) : item.badge ? (
                     <View
                       style={[
                         styles.menuBadge,

@@ -1231,17 +1231,25 @@ export default function App() {
   };
 
   const totalCartCount = cart.reduce((sum, item) => sum + item.qty, 0);
+  const useLightTopSafeArea =
+    !isCategoryModalOpen &&
+    (currentScreen === 'cart' || (currentScreen === 'profile' && !isUserLoggedIn));
 
   return (
     <SafeAreaProvider>
       <View style={styles.rootContainer} {...panResponder.panHandlers}>
-        <StatusBar style="light" backgroundColor={COLORS.primary} />
+        <StatusBar
+          style={useLightTopSafeArea ? 'dark' : 'light'}
+          backgroundColor={useLightTopSafeArea ? '#FFFFFF' : (isCategoryModalOpen ? '#08267E' : COLORS.primary)}
+        />
         {/* Top Safe Area matching view context */}
         <SafeAreaView
           edges={['top']}
           style={
-            currentScreen === 'cart' || (currentScreen === 'profile' && !isUserLoggedIn)
+            useLightTopSafeArea
               ? styles.topSafeAreaCart
+              : isCategoryModalOpen
+              ? { backgroundColor: '#08267E' }
               : styles.topSafeArea
           }
         />

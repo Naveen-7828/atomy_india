@@ -125,7 +125,7 @@ export default function GsgsSection({
                           fill={isLiked ? "#e53935" : "none"}
                           color={isLiked ? "#e53935" : "#111827"}
                         />
-                        <span>{likesCount} Likes</span>
+                        <span>{isLiked ? 'Wishlisted' : 'Wishlist'}</span>
                       </div>
                     </div>
 

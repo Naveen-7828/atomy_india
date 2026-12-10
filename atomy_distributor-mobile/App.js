@@ -38,6 +38,7 @@ import DistributorLoginScreen from './src/components/Auth/DistributorLoginScreen
 import DistributorHeader from './src/components/Layout/DistributorHeader';
 import CurvedBottomNav from './src/components/Layout/CurvedBottomNav';
 import MenuDrawerModal from './src/components/Layout/MenuDrawerModal';
+import StandbyLockoutScreen from './src/components/Layout/StandbyLockoutScreen';
 import DistributorHomeScreen from './src/components/Home/DistributorHomeScreen';
 import DistributorOrdersScreen from './src/components/Orders/DistributorOrdersScreen';
 import DistributorInventoryScreen from './src/components/Inventory/DistributorInventoryScreen';
@@ -315,7 +316,10 @@ export default function App() {
   const isSubstitute =
     String(distributor.distributorRole || '').toUpperCase() === 'SUB_DISTRIBUTOR';
   const isOnLeave = Boolean(distributor.onLeave ?? distributor.isOnLeave);
-  const isSubActive = Boolean(distributor.isSubstituteActive);
+  const isSubActive =
+    team?.primaryManager?.onLeave !== undefined
+      ? Boolean(team.primaryManager.onLeave)
+      : Boolean(distributor.isSubstituteActive);
   const isStandby = isSubstitute && !isSubActive;
   const isReadOnly = isSubstitute ? isStandby : isOnLeave;
 
@@ -407,7 +411,20 @@ export default function App() {
 
         {/* Active Screen */}
         <View style={styles.contentArea}>
-          {activeScreen === 'home' && (
+          {isStandby && activeScreen !== 'settings' ? (
+            <StandbyLockoutScreen
+              distributor={distributor}
+              team={team}
+              refreshing={refreshing}
+              onRefresh={() => {
+                syncAllData(false);
+                showToast('Checking Primary Distributor live status...', 'info');
+              }}
+              onOpenSettings={() => navigateTo('settings')}
+            />
+          ) : (
+            <>
+              {activeScreen === 'home' && (
             <DistributorHomeScreen
               distributor={distributor}
               stats={stats}
@@ -553,6 +570,8 @@ export default function App() {
               onLogout={handleRequestLogout}
               onToast={showToast}
             />
+          )}
+            </>
           )}
         </View>
 

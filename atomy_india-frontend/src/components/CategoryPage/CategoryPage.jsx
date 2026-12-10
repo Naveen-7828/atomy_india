@@ -678,24 +678,6 @@ export default function CategoryPage({
                         <span className="slider-counter">
                           {realBannerIdx + 1}/{banners.length}
                         </span>
-                        <button
-                          type="button"
-                          className="slider-btn-icon"
-                          onClick={() => setIsBannerPlaying(!isBannerPlaying)}
-                          aria-label={isBannerPlaying ? 'Pause' : 'Play'}
-                          title={isBannerPlaying ? 'Pause' : 'Play'}
-                        >
-                          {isBannerPlaying ? <CarouselPauseIcon size={11} /> : <CarouselPlayIcon size={11} />}
-                        </button>
-                        <button
-                          type="button"
-                          className="slider-btn-icon view-all-btn"
-                          onClick={() => setIsViewAllBannersOpen(true)}
-                          aria-label="View all banners"
-                          title="View all banners"
-                        >
-                          <CarouselLayersIcon size={12} />
-                        </button>
                       </div>
                     </div>
                   )}
@@ -828,7 +810,7 @@ export default function CategoryPage({
                             fill={isLiked ? "#e53935" : "none"}
                             color={isLiked ? "#e53935" : "#111827"}
                           />
-                          <span className="cate-likes-text">{likesCount} Likes</span>
+                          <span className="cate-likes-text">{isLiked ? 'Wishlisted' : 'Wishlist'}</span>
                         </div>
                       </div>
 
@@ -982,7 +964,7 @@ export default function CategoryPage({
                             fill={isLiked ? "#e53935" : "none"}
                             color={isLiked ? "#e53935" : "#111827"}
                           />
-                          <span className="cate-likes-text">{likesCount} Likes</span>
+                          <span className="cate-likes-text">{isLiked ? 'Wishlisted' : 'Wishlist'}</span>
                         </div>
                       </div>
 
@@ -1150,7 +1132,7 @@ export default function CategoryPage({
                         fill={isLiked ? "#e53935" : "none"}
                         color={isLiked ? "#e53935" : "#111827"}
                       />
-                      <span className="cate-likes-text">{likesCount} Likes</span>
+                      <span className="cate-likes-text">{isLiked ? 'Wishlisted' : 'Wishlist'}</span>
                     </div>
                   </div>
 

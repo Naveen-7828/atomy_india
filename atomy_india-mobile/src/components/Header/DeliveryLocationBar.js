@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
   ScrollView,
   KeyboardAvoidingView,
+  Keyboard,
+  Dimensions,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,6 +36,30 @@ export default function DeliveryLocationBar({ onLocationChange }) {
   const [inputPin, setInputPin] = useState('');
   const [lookupError, setLookupError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const modalScrollRef = useRef(null);
+  const pinSectionYRef = useRef(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
+      const h = e?.endCoordinates?.height || 0;
+      setKeyboardHeight(h);
+      setTimeout(() => {
+        modalScrollRef.current?.scrollTo({
+          y: Math.max(0, pinSectionYRef.current - 12),
+          animated: true,
+        });
+      }, 60);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   // Sync state on mount and listen to broadcasted location changes
   useEffect(() => {
@@ -194,17 +220,24 @@ export default function DeliveryLocationBar({ onLocationChange }) {
         animationType="slide"
         onRequestClose={() => setIsModalOpen(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => setIsModalOpen(false)}
           />
           <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={{ width: '100%' }}
             pointerEvents="box-none"
           >
-            <View style={styles.modalContent}>
+            <View
+              style={[
+                styles.modalContent,
+                Platform.OS === 'android' && keyboardHeight > 0 && {
+                  maxHeight: Math.max(220, Dimensions.get('window').height - keyboardHeight - 56),
+                },
+              ]}
+            >
             {/* Modal Header */}
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderLeft}>
@@ -220,6 +253,7 @@ export default function DeliveryLocationBar({ onLocationChange }) {
             </View>
 
             <ScrollView
+              ref={modalScrollRef}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               style={styles.modalScroll}
@@ -261,7 +295,12 @@ export default function DeliveryLocationBar({ onLocationChange }) {
               ) : null}
 
               {/* 2. Manual PIN Code or Area Input */}
-              <View style={styles.pinInputSection}>
+              <View
+                style={styles.pinInputSection}
+                onLayout={(e) => {
+                  pinSectionYRef.current = e.nativeEvent.layout.y;
+                }}
+              >
                 <Text style={styles.inputLabel}>Or Enter 6-Digit PIN Code / City</Text>
                 <View style={styles.inputRow}>
                   <TextInput
@@ -273,6 +312,14 @@ export default function DeliveryLocationBar({ onLocationChange }) {
                     returnKeyType="done"
                     maxLength={40}
                     value={inputPin}
+                    onFocus={() => {
+                      setTimeout(() => {
+                        modalScrollRef.current?.scrollTo({
+                          y: Math.max(0, pinSectionYRef.current - 12),
+                          animated: true,
+                        });
+                      }, 120);
+                    }}
                     onChangeText={(txt) => {
                       setInputPin(txt);
                       setLookupError('');

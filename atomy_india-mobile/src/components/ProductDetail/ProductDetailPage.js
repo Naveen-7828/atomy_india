@@ -200,11 +200,15 @@ export default function ProductDetailPage({
     }
   }
 
-  // Official Member DP Wholesale Price
-  let dpPrice = Number(product.dpPrice || (priceData ? priceData.dpPrice : 0));
-  if (!dpPrice || dpPrice >= rawPrice) {
-    dpPrice = priceData?.dpPrice || rawPrice;
-  }
+  // Official Member DP Wholesale Price (respects live Admin discounted price updates)
+  const explicitDp = Number(product.dpPrice || product.distributorPrice || 0);
+  const isAdminDiscounted = dbDiscount > 0 && mrp > rawPrice;
+  const dpPrice =
+    isAdminDiscounted && (!explicitDp || (priceData?.dpPrice && explicitDp === priceData.dpPrice))
+      ? rawPrice
+      : explicitDp > 0
+      ? explicitDp
+      : priceData?.dpPrice || rawPrice;
 
   const pv = Number(product.pv !== undefined ? product.pv : (priceData?.pv || 0)) || Math.round(rawPrice * 4.5);
   const activePrice = isMember ? dpPrice : rawPrice;
@@ -670,10 +674,14 @@ export default function ProductDetailPage({
               <View style={styles.verticalStatsList}>
                 <View style={styles.verticalStatRow}>
                   <View style={styles.statIconWrap}>
-                    <Ionicons name="heart" size={17} color="#EF4444" />
+                    <Ionicons
+                      name={isFavorite ? 'heart' : 'heart-outline'}
+                      size={17}
+                      color={isFavorite ? '#EF4444' : '#08267E'}
+                    />
                   </View>
                   <Text style={styles.verticalStatLabel}>
-                    <Text style={styles.verticalStatBold}>{stats.likes}</Text> Likes
+                    {isFavorite ? 'In Your Wishlist' : 'Add to Wishlist'}
                   </Text>
                 </View>
 

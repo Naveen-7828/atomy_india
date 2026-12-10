@@ -849,7 +849,7 @@ export default function ProductDetailPage({
                 title={isFavorite ? "Remove from Favorites" : "Save to Favorites"}
               >
                 <Heart size={16} color={isFavorite ? "#e53935" : "#08267e"} fill={isFavorite ? "#e53935" : "none"} />
-                <span>{stats.likes.toLocaleString('en-IN')} Likes</span>
+                <span>{isFavorite ? 'In Your Wishlist' : 'Add to Wishlist'}</span>
               </div>
               <div className="stat-indicator-item">
                 <FileText size={16} color="#08267e" />
@@ -1871,7 +1871,7 @@ export default function ProductDetailPage({
                               title={isItemLiked ? "Remove from wishlist" : "Add to wishlist"}
                             >
                               <Heart size={13} color={isItemLiked ? "#e53935" : "#64748b"} fill={isItemLiked ? "#e53935" : "none"} />
-                              <span>{getProductStats(item, isItemLiked).likes} Likes</span>
+                              <span>{isItemLiked ? 'Wishlisted' : 'Wishlist'}</span>
                             </div>
                           );
                         })()}

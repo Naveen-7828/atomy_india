@@ -34,6 +34,7 @@ import {
   signInWithGoogleWebPopup,
 } from '../../services/firebase';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -378,6 +379,8 @@ export default function SignInPage({
         isValidIndianMobile(regPhone) &&
         password.trim().length >= 6;
 
+  const keyboardHeight = useKeyboardHeight();
+
   return (
     <View style={styles.pageContainer}>
       {/* Top Bar with Back Arrow */}
@@ -394,12 +397,19 @@ export default function SignInPage({
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={[
+            styles.scrollContent,
+            Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight + 24 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
         <View style={styles.formCard}>
           {/* Main Title & Subtitle matching website reference - Centered */}
           <View style={styles.titleWrapper}>
@@ -457,6 +467,8 @@ export default function SignInPage({
                   placeholder="Password"
                   placeholderTextColor="#94A3B8"
                   secureTextEntry={!showPassword}
+                  autoComplete="current-password"
+                  textContentType="password"
                   value={password}
                   onChangeText={(t) => {
                     setPassword(t);
@@ -586,6 +598,8 @@ export default function SignInPage({
                   placeholder="Password (min 6 characters)"
                   placeholderTextColor="#94A3B8"
                   secureTextEntry={!showPassword}
+                  autoComplete="new-password"
+                  textContentType="newPassword"
                   value={password}
                   onChangeText={(t) => {
                     setPassword(t);
@@ -649,7 +663,8 @@ export default function SignInPage({
             <Text style={styles.googleButtonText}>Continue with Google</Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Forgot Password OTP Modal */}
       <Modal
@@ -660,9 +675,9 @@ export default function SignInPage({
       >
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-        <View style={styles.modalBackdrop}>
+        <View style={[styles.modalBackdrop, Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
               <View style={styles.modalTitleWrap}>
@@ -758,6 +773,8 @@ export default function SignInPage({
                   placeholder="New Password"
                   placeholderTextColor="#94A3B8"
                   secureTextEntry
+                  autoComplete="new-password"
+                  textContentType="newPassword"
                   value={forgotNewPassword}
                   onChangeText={setForgotNewPassword}
                 />
@@ -766,6 +783,8 @@ export default function SignInPage({
                   placeholder="Confirm New Password"
                   placeholderTextColor="#94A3B8"
                   secureTextEntry
+                  autoComplete="new-password"
+                  textContentType="newPassword"
                   value={forgotConfirmPassword}
                   onChangeText={setForgotConfirmPassword}
                 />

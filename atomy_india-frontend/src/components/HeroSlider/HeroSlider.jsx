@@ -468,24 +468,6 @@ export default function HeroSlider({
               <span className="slider-counter">
                 {currentSlide + 1}/{activeSlides.length}
               </span>
-              <button
-                type="button"
-                className="slider-btn-icon"
-                onClick={togglePlay}
-                aria-label={isPlaying ? "Pause slider" : "Play slider"}
-                title={isPlaying ? "Pause" : "Play"}
-              >
-                {isPlaying ? <CarouselPauseIcon size={11} /> : <CarouselPlayIcon size={11} />}
-              </button>
-              <button
-                type="button"
-                className="slider-btn-icon view-all-btn"
-                onClick={() => setIsViewAllOpen(true)}
-                aria-label="View all slides"
-                title="View all"
-              >
-                <CarouselLayersIcon size={12} />
-              </button>
             </div>
           </div>
         </div>

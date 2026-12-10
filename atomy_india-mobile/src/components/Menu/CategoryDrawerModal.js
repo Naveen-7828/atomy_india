@@ -247,7 +247,9 @@ export default function CategoryDrawerModal({
                       onPress={() => {
                         onClose();
                         if (onSelectCategory) {
-                          onSelectCategory(cat.id);
+                          requestAnimationFrame(() => {
+                            onSelectCategory(cat.id);
+                          });
                         }
                       }}
                     >

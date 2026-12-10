@@ -171,9 +171,18 @@ export function mergeProductIntoCatalog(product) {
   // Offer condition matching website: only active if dbDiscount > 0 and originalPrice > price
   const hasOffer = dbDiscount > 0 && originalPrice > price;
 
-  const dpPrice = product.dpPrice !== undefined && product.dpPrice !== null && product.dpPrice !== ''
-    ? Number(product.dpPrice)
-    : (official?.dpPrice || Math.round(price * 0.85));
+  const explicitItemDp =
+    product.dpPrice !== undefined && product.dpPrice !== null && product.dpPrice !== ''
+      ? Number(product.dpPrice)
+      : product.distributorPrice !== undefined && product.distributorPrice !== null && product.distributorPrice !== ''
+      ? Number(product.distributorPrice)
+      : 0;
+  const dpPrice =
+    hasOffer && (!explicitItemDp || (official?.dpPrice && explicitItemDp === official.dpPrice))
+      ? price
+      : explicitItemDp > 0
+      ? explicitItemDp
+      : official?.dpPrice || Math.round(price * 0.85);
 
   const pv = Number(product.pv !== undefined ? product.pv : (official?.pv || 0));
 

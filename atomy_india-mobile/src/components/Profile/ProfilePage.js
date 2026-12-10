@@ -22,6 +22,7 @@ import { COLORS } from '../../constants/theme';
 import { getMembershipExpiryInfo } from '../Membership/MembershipExpiryBanner';
 import { fetchCouponsFromBackend } from '../../services/couponService';
 import { fetchCustomerProfileApi, updateCustomerProfileApi } from '../../services/api';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 import {
   fetchNotificationsApi,
   getStoredNotifications,
@@ -87,6 +88,11 @@ export default function ProfilePage({
   onNavigateSignIn,
   onOpenAuthModal,
 }) {
+  const keyboardHeight = useKeyboardHeight();
+  const subPageContentStyle = [
+    styles.subPageContent,
+    Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight + 24 },
+  ];
   const userMembership = useMemo(() => {
     if (!isMember) return null;
     if (
@@ -993,7 +999,8 @@ export default function ProfilePage({
 
         <ScrollView
           style={styles.subPageScroll}
-          contentContainerStyle={styles.subPageContent}
+          contentContainerStyle={subPageContentStyle}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* Avatar Section */}
@@ -1191,7 +1198,8 @@ export default function ProfilePage({
 
         <ScrollView
           style={styles.subPageScroll}
-          contentContainerStyle={styles.subPageContent}
+          contentContainerStyle={subPageContentStyle}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.subPageHeaderInfo}>
@@ -1686,7 +1694,8 @@ export default function ProfilePage({
 
         <ScrollView
           style={styles.subPageScroll}
-          contentContainerStyle={styles.subPageContent}
+          contentContainerStyle={subPageContentStyle}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* Add / Edit Address Form Toggle */}
@@ -2048,7 +2057,8 @@ export default function ProfilePage({
 
         <ScrollView
           style={styles.subPageScroll}
-          contentContainerStyle={styles.subPageContent}
+          contentContainerStyle={subPageContentStyle}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* Coupon Input Strip */}
@@ -2288,7 +2298,8 @@ export default function ProfilePage({
 
         <ScrollView
           style={styles.subPageScroll}
-          contentContainerStyle={styles.subPageContent}
+          contentContainerStyle={subPageContentStyle}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.subPageHeaderInfo}>
@@ -2350,7 +2361,8 @@ export default function ProfilePage({
 
         <ScrollView
           style={styles.subPageScroll}
-          contentContainerStyle={styles.subPageContent}
+          contentContainerStyle={subPageContentStyle}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* 100% Satisfaction Guarantee Card */}
@@ -2539,7 +2551,8 @@ export default function ProfilePage({
 
         <ScrollView
           style={styles.subPageScroll}
-          contentContainerStyle={styles.subPageContent}
+          contentContainerStyle={subPageContentStyle}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.infoSectionCard}>
@@ -2695,7 +2708,8 @@ export default function ProfilePage({
 
         <ScrollView
           style={styles.subPageScroll}
-          contentContainerStyle={styles.subPageContent}
+          contentContainerStyle={subPageContentStyle}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* Header Info & Actions */}

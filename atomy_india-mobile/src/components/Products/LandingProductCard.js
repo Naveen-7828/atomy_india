@@ -53,11 +53,15 @@ function LandingProductCard({
     }
   }
 
-  // Official Member DP Wholesale Price
-  let dpPrice = Number(product.dpPrice || (official ? official.dpPrice : 0));
-  if (!dpPrice || dpPrice >= rawPrice) {
-    dpPrice = official?.dpPrice || rawPrice;
-  }
+  // Official Member DP Wholesale Price (respects live Admin discounted price updates)
+  const explicitDp = Number(product.dpPrice || product.distributorPrice || 0);
+  const isAdminDiscounted = dbDiscount > 0 && mrp > rawPrice;
+  const dpPrice =
+    isAdminDiscounted && (!explicitDp || (official?.dpPrice && explicitDp === official.dpPrice))
+      ? rawPrice
+      : explicitDp > 0
+      ? explicitDp
+      : official?.dpPrice || rawPrice;
 
   // Point Value (PV)
   const pv = Number(product.pv !== undefined ? product.pv : (official?.pv || 0)) || Math.round(rawPrice * 4.5);
@@ -277,7 +281,7 @@ function LandingProductCard({
             color={isFavorite ? '#E53935' : '#111827'}
           />
           <Text style={styles.likesText}>
-            {likesCount} Likes
+            {isFavorite ? 'Wishlisted' : 'Wishlist'}
           </Text>
         </TouchableOpacity>
 

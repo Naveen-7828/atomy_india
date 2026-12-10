@@ -2262,46 +2262,44 @@ body.mobile-drawer-open {
     display: none !important;
   }
 
-  /* Mobile Compact Search Pill */
+  /* Mobile Compact Search Icon Button */
   .mobile-search-trigger-pill {
     display: flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    flex: 1 1 auto !important;
-    min-width: 60px !important;
-    max-width: 220px !important;
-    height: 30px !important;
-    background: #ffffff !important;
-    border-radius: 9999px !important;
-    padding: 0 8px 0 10px !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
     cursor: pointer !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
-    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
     user-select: none !important;
-    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+    transition: transform 0.15s ease, background-color 0.15s ease !important;
   }
 
   .mobile-search-trigger-pill:active {
-    transform: scale(0.98) !important;
+    transform: scale(0.94) !important;
   }
 
   .mobile-search-trigger-pill.is-active {
-    border-color: #08267e !important;
-    box-shadow: 0 0 0 2px rgba(0, 163, 224, 0.25) !important;
+    background: rgba(255, 255, 255, 0.28) !important;
+    border-color: #ffffff !important;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22) !important;
   }
 
   .mobile-search-pill-placeholder {
-    font-size: 11px !important;
-    color: #64748b !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    font-weight: 400 !important;
-    padding-right: 4px !important;
+    display: none !important;
   }
 
   .mobile-search-pill-icon {
-    color: #08267e !important;
+    width: 17px !important;
+    height: 17px !important;
+    color: #ffffff !important;
     flex-shrink: 0 !important;
   }
 

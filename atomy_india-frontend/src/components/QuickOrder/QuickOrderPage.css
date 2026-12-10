@@ -822,10 +822,11 @@
 
 .address-editor-modal-backdrop {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
+  inset: 0;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
   background: rgba(0, 0, 0, 0.55);
   z-index: 99999;
   display: flex;
@@ -842,6 +843,7 @@
   border-radius: 8px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
   max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2548,7 +2550,8 @@
   .address-editor-modal-dialog {
     width: 100% !important;
     max-width: 100% !important;
-    max-height: 94vh !important;
+    max-height: 88vh !important;
+    max-height: 88dvh !important;
     border-radius: 10px !important;
     margin: 0 !important;
     box-sizing: border-box !important;
@@ -2591,6 +2594,10 @@
 
   .address-modal-scrollable-body {
     padding: 14px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
   }
 
   .form-grid-2col,

@@ -9,9 +9,11 @@ import {
   Switch,
   Image,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, formatInr } from '../../constants/theme';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 const CATEGORY_OPTIONS = [
   { value: 'hemohim', label: 'HemoHIM' },
@@ -33,6 +35,7 @@ export default function ProductEditorScreen({
   onCancel,
 }) {
   const pid = initialData?.productId || initialData?.id || '';
+  const keyboardHeight = useKeyboardHeight();
   const initMrp = Number(initialData?.originalPrice || initialData?.price || 0);
   const initPrice = Number(initialData?.price || initMrp || 0);
   const initDisc =
@@ -192,7 +195,14 @@ export default function ProductEditorScreen({
         </View>
       </View>
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight + 24 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Product Summary Banner */}
         <View style={styles.summaryBanner}>
           <Image source={{ uri: image || FALLBACK_IMG }} style={styles.previewImg} />

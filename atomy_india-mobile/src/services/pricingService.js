@@ -22,8 +22,15 @@ export function resolveProductPricing(item, isMember = false) {
     }
   }
 
-  const explicitDp = Number(official?.dpPrice || item.dpPrice || 0);
-  const dpPrice = explicitDp > 0 ? explicitDp : Math.round(rawPrice * 0.85);
+  const dbDiscount = Number(String(item.discountPercent || 0).replace(/[^0-9]/g, '')) || 0;
+  const hasAdminDiscount = dbDiscount > 0 && mrp > rawPrice;
+  const explicitItemDp = Number(item.dpPrice || item.distributorPrice || 0);
+  const dpPrice =
+    hasAdminDiscount && (!explicitItemDp || (official?.dpPrice && explicitItemDp === official.dpPrice))
+      ? rawPrice
+      : explicitItemDp > 0
+      ? explicitItemDp
+      : official?.dpPrice || Math.round(rawPrice * 0.85);
   const activePrice = isMember ? dpPrice : rawPrice;
   const pv = Number(official?.pv || item.pv || 0) || Math.round(rawPrice * 4.5);
 

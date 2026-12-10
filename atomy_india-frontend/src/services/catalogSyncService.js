@@ -154,11 +154,15 @@ export function mergeProductIntoCatalog(product) {
   }
 
   const official = product.id ? OFFICIAL_DISTRIBUTOR_PRICES[product.id] : null;
-  const dpPrice = product.dpPrice !== undefined && product.dpPrice !== null && product.dpPrice !== ''
+  const rawExplicitDp = product.dpPrice !== undefined && product.dpPrice !== null && product.dpPrice !== ''
     ? Number(product.dpPrice)
     : (product.distributorPrice !== undefined && product.distributorPrice !== null
       ? Number(product.distributorPrice)
-      : (official?.dpPrice ?? null));
+      : 0);
+  const dpPrice =
+    hasOffer && (!rawExplicitDp || (official?.dpPrice && rawExplicitDp === official.dpPrice))
+      ? price
+      : (rawExplicitDp > 0 ? rawExplicitDp : (official?.dpPrice ?? null));
 
   const blacklist = new Set([
     'HOME', 'ORALCARE', 'HAIRCARE', 'NEWARRIVAL', 'MAKEUPESSENTIAL', 'BRIGHTENING',
