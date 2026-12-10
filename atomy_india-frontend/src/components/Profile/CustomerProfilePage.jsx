@@ -512,11 +512,11 @@ export default function CustomerProfilePage({
 
     try {
       const loc = await detectCustomerLiveLocation({ force: true });
-      if (loc && loc.pincode) {
+      if (loc && (loc.pincode || loc.city || loc.state)) {
         setNewAddressForm((prev) => ({
           ...prev,
-          pincode: loc.pincode,
-          city: loc.city || prev.city,
+          pincode: loc.pincode || prev.pincode,
+          city: loc.district || loc.city || prev.city,
           state: loc.state || prev.state,
           street: prev.street ? prev.street : (loc.city || '')
         }));
@@ -1446,11 +1446,31 @@ export default function CustomerProfilePage({
                   </div>
                   <div className="profile-detail-card">
                     <span className="detail-card-label">Gender</span>
-                    <span className="detail-card-value">{currentUser?.gender || profileForm.gender || 'Not Specified'}</span>
+                    {currentUser?.gender || profileForm.gender ? (
+                      <span className="detail-card-value">{currentUser?.gender || profileForm.gender}</span>
+                    ) : (
+                      <span
+                        className="detail-card-value"
+                        aria-hidden="true"
+                        style={{ filter: 'blur(5px)', userSelect: 'none', opacity: 0.55 }}
+                      >
+                        ••••••••
+                      </span>
+                    )}
                   </div>
                   <div className="profile-detail-card">
                     <span className="detail-card-label">Date of Birth</span>
-                    <span className="detail-card-value">{cleanDob(currentUser?.dob || profileForm.dob) || 'Not Provided'}</span>
+                    {cleanDob(currentUser?.dob || profileForm.dob) ? (
+                      <span className="detail-card-value">{cleanDob(currentUser?.dob || profileForm.dob)}</span>
+                    ) : (
+                      <span
+                        className="detail-card-value"
+                        aria-hidden="true"
+                        style={{ filter: 'blur(5px)', userSelect: 'none', opacity: 0.55 }}
+                      >
+                        •• / •• / ••••
+                      </span>
+                    )}
                   </div>
                 </div>
 

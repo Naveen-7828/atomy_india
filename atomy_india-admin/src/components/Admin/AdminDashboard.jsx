@@ -82,6 +82,7 @@ import {
   sendDesktopNotification
 } from '../../services/soundAlerts';
 import ProductEditorPage from './ProductEditorPage';
+import AdminOrdersPage from './AdminOrdersPage';
 import AdPromotionManager from './AdPromotionManager';
 import MembershipManagementPage from './MembershipManagementPage';
 import CouponManager from './CouponManager';
@@ -362,6 +363,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
   });
 
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
+  const [orderDatePreset, setOrderDatePreset] = useState('ALL');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
   const [selectedOrderDetail, setSelectedOrderDetail] = useState(null);
   const [isDelayedBannerDismissed, setIsDelayedBannerDismissed] = useState(false);
@@ -2585,6 +2587,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
   const ADMIN_NAV_ITEMS = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'inventory', label: isEditingProductView ? 'Catalog Editor (Active)' : 'Inventory & Catalog', icon: Boxes },
+    { id: 'orders', label: 'Orders', icon: ShoppingBag },
     { id: 'territories', label: 'Distributors & Territories', icon: MapPin },
     { id: 'invite-distributors', label: 'Invite Distributors', icon: UserPlus },
     { id: 'finance', label: 'Finance & Hub Sales', icon: IndianRupee },
@@ -2829,7 +2832,16 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               <span>{isEditingProductView ? 'Catalog Editor (Active)' : 'Inventory & Catalog'}</span>
             </button>
 
-            {/* 3. Distributor / Territories */}
+            {/* 3. Orders */}
+            <button
+              className={`sidebar-nav-button ${activeTab === 'orders' && !isEditingProductView ? 'active' : ''}`}
+              onClick={() => { setActiveTab('orders'); setOrderDatePreset('ALL'); setOrderStatusFilter('ALL'); setIsEditingProductView(false); }}
+            >
+              <ShoppingBag size={20} />
+              <span>Orders</span>
+            </button>
+
+            {/* 4. Distributor / Territories */}
             <button
               className={`sidebar-nav-button ${activeTab === 'territories' && !isEditingProductView ? 'active' : ''}`}
               onClick={() => { setActiveTab('territories'); setIsEditingProductView(false); }}
@@ -2961,7 +2973,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                     <div
                       className="kpi-curve-card interactive-kpi-card"
                       style={{ '--accent-color': '#15803d', cursor: 'pointer' }}
-                      onClick={() => { setActiveTab('orders'); setOrderStatusFilter('ALL'); }}
+                      onClick={() => { setActiveTab('orders'); setOrderStatusFilter('ALL'); setOrderDatePreset('TODAY'); }}
                       title="Inspect Today's Customer Orders & Processing"
                     >
                       <div className="kpi-curve-corner-accent"></div>
@@ -3842,7 +3854,18 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               {/* ========================================================
               TAB 3: CUSTOMER ORDERS & FULFILLMENT
               ======================================================== */}
-              {activeTab === 'orders' && (
+              {activeTab === 'orders' && !isEditingProductView && (
+                <div className="admin-tab-content">
+                  <AdminOrdersPage
+                    orders={orders}
+                    products={products}
+                    initialStatusFilter={orderStatusFilter}
+                    initialDatePreset={orderDatePreset}
+                  />
+                </div>
+              )}
+
+              {false && activeTab === 'orders' && (
                 <div className="admin-tab-content">
                   <div className="content-heading-row with-filter">
                     <div>

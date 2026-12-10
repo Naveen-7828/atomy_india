@@ -338,6 +338,16 @@ export async function reverseGeocodeCoords(lat, lon) {
           }
         } catch {}
       }
+
+      if (locality || state) {
+        return {
+          pincode: '',
+          city: locality || 'Local Area',
+          district: data.city || locality || '',
+          state: state || 'India',
+          method: 'bigdatacloud_partial'
+        };
+      }
     }
   } catch (err) {
     console.debug('BigDataCloud error:', err);
@@ -376,18 +386,18 @@ export async function detectCustomerLiveLocation({ force = false } = {}) {
       });
     };
 
-    // 1. High Accuracy Hardware GPS with 15s timeout
-    runGeoQuery({ enableHighAccuracy: true, timeout: 15000, maximumAge: force ? 0 : 30000 })
+    // 1. High Accuracy Hardware GPS with 6s timeout
+    runGeoQuery({ enableHighAccuracy: true, timeout: 6000, maximumAge: force ? 0 : 30000 })
       .catch(() => {
         // 2. Standard Accuracy fallback (WiFi / cell triangulated)
-        return runGeoQuery({ enableHighAccuracy: false, timeout: 8000, maximumAge: force ? 0 : 60000 });
+        return runGeoQuery({ enableHighAccuracy: false, timeout: 6000, maximumAge: force ? 0 : 60000 });
       })
       .then(async (position) => {
         try {
           const { latitude, longitude } = position.coords;
           const loc = await reverseGeocodeCoords(latitude, longitude);
-          if (loc && loc.pincode) {
-            applyDetectedLocation(loc);
+          if (loc && (loc.pincode || loc.city || loc.state)) {
+            if (loc.pincode) applyDetectedLocation(loc);
             return resolve(loc);
           }
         } catch (e) {
@@ -395,8 +405,28 @@ export async function detectCustomerLiveLocation({ force = false } = {}) {
         }
         resolve(null);
       })
-      .catch((geoErr) => {
+      .catch(async (geoErr) => {
         console.debug('GPS hardware query error/denied:', geoErr?.message || geoErr);
+        if (force) {
+          try {
+            const ipRes = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(4500) });
+            if (ipRes.ok) {
+              const ipData = await ipRes.json();
+              const rawPin = String(ipData.postal || '').replace(/\D/g, '').slice(0, 6);
+              if (rawPin.length === 6 || ipData.city || ipData.region) {
+                const fallbackLoc = {
+                  pincode: rawPin.length === 6 ? rawPin : '',
+                  city: ipData.city || '',
+                  district: ipData.city || '',
+                  state: ipData.region || 'India',
+                  method: 'ip_fallback'
+                };
+                if (fallbackLoc.pincode) applyDetectedLocation(fallbackLoc);
+                return resolve(fallbackLoc);
+              }
+            }
+          } catch {}
+        }
         resolve(null);
       });
   });

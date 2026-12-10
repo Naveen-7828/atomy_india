@@ -833,23 +833,6 @@ export default function Header({
                         <X size={15} />
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="search-inline-location-btn"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setIsLocationModalOpen(true);
-                      }}
-                      title={isHubAvailable ? "Change delivery location & live regional stock" : `No regional logistics hub serves PIN ${deliveryPincode}`}
-                      style={!isHubAvailable ? { background: '#fef2f2', borderColor: '#fca5a5', color: '#dc2626' } : {}}
-                    >
-                      <MapPin size={13} className="search-location-icon" color={!isHubAvailable ? '#dc2626' : undefined} />
-                      <span className="search-location-text">
-                        {getShortLocationLabel(deliveryPincode, deliveryCity)}{!isHubAvailable ? ' (No Hub)' : ''}
-                      </span>
-                      <ChevronDown size={11} className="search-location-arrow" />
-                    </button>
                     <button type="submit" className="search-btn" aria-label="Search">
                       <Search size={19} strokeWidth={2.2} />
                     </button>
@@ -938,6 +921,25 @@ export default function Header({
                   )}
                 </div>
 
+                {/* Separate Compact Delivery PIN Pill right next to Search Bar */}
+                <button
+                  type="button"
+                  className="desktop-location-pill-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsLocationModalOpen(true);
+                  }}
+                  title={isHubAvailable ? "Change delivery location & live regional stock" : `No regional logistics hub serves PIN ${deliveryPincode}`}
+                  style={!isHubAvailable ? { background: '#fef2f2', borderColor: '#fca5a5', color: '#dc2626' } : {}}
+                >
+                  <MapPin size={14} className="search-location-icon" color={!isHubAvailable ? '#dc2626' : undefined} />
+                  <span className="search-location-text">
+                    {getShortLocationLabel(deliveryPincode, deliveryCity)}{!isHubAvailable ? ' (No Hub)' : ''}
+                  </span>
+                  <ChevronDown size={12} className="search-location-arrow" />
+                </button>
+
                 {/* Mobile Compact Search Pill (Same line as logo & profile) */}
                 <div
                   className={`mobile-search-trigger-pill ${isMobileSearchOpen ? 'is-active' : ''}`}
@@ -961,11 +963,7 @@ export default function Header({
               {currentUser && (
                 <div 
                   className="customer-header-greeting" 
-                  onClick={() => onNavigateProfile && onNavigateProfile()}
-                  tabIndex={0}
-                  role="button"
                   title={userFullName}
-                  aria-label={`Customer profile: ${userFullName}`}
                 >
                   <span className="customer-greeting-text">
                     Hello, <strong className="customer-greeting-name">{userGreetingName}</strong>

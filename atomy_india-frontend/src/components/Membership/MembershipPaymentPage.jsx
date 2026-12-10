@@ -23,6 +23,7 @@ export default function MembershipPaymentPage({
   plan: initialPlan = 'MONTHLY',
   onNavigateHome,
   onNavigateBack,
+  onRequireAuth,
   onMembershipActivated
 }) {
   const settings = getMembershipSettings();
@@ -72,6 +73,12 @@ export default function MembershipPaymentPage({
     e.preventDefault();
     if (isProcessing) return;
     setPaymentError('');
+
+    if (!currentUser || (!currentUser.email && !currentUser.id)) {
+      setPaymentError('Please sign in before activating Distributor Membership.');
+      onRequireAuth && onRequireAuth();
+      return;
+    }
 
     if (paymentMethod === 'NETBANKING' && !selectedBank) {
       setPaymentError('Please choose your bank for Net Banking.');

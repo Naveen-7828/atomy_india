@@ -42,6 +42,11 @@ export default function MembershipPaymentModal({
     e.preventDefault();
     if (isProcessing) return;
 
+    if (!currentUser || (!currentUser.email && !currentUser.id)) {
+      setErrorMsg('Please sign in first to apply for and activate Distributor Membership.');
+      return;
+    }
+
     setErrorMsg('');
     setIsProcessing(true);
 

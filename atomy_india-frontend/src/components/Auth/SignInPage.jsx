@@ -777,30 +777,6 @@ export default function SignInPage({
               </svg>
               <span>{isGoogleLoading ? 'Connecting to Google...' : (isSignUp ? 'Sign up with Google' : 'Continue with Google')}</span>
             </button>
-
-            {/* Bottom Customer Support Links */}
-            {!isSignUp && (
-              <div className="signin-footer-links" style={{ marginTop: '20px' }}>
-                <a href="#find-id" className="sub-link">Find ID</a>
-                <span className="link-divider">|</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsForgotPassword(true);
-                    setForgotEmail(username.includes('@') ? username.trim() : '');
-                    setForgotStep(1);
-                    setForgotError('');
-                    setForgotSuccess('');
-                  }}
-                  className="sub-link"
-                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}
-                >
-                  Forgot Password
-                </button>
-                <span className="link-divider">|</span>
-                <a href="#customer-help" className="sub-link">Customer Help</a>
-              </div>
-            )}
           </div>
           )}
         </div>

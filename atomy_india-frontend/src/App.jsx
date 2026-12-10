@@ -1296,6 +1296,13 @@ export default function App() {
   const handleNavigateMembership = () => navigateTo('membership');
 
   const handleNavigateMembershipPayment = (plan = 'MONTHLY') => {
+    const activeAuthUser = currentUser || (() => {
+      try {
+        const s = localStorage.getItem('atomy_current_user');
+        return s ? JSON.parse(s) : null;
+      } catch { return null; }
+    })();
+    if (!activeAuthUser) return requireAuth('sign in to apply for and activate your Distributor Membership');
     setSelectedMembershipPlan(plan);
     navigateTo('membership-payment', { plan });
   };
@@ -1949,7 +1956,24 @@ export default function App() {
             <NoticeTicker />
           </div>
         ) : currentView === 'membership-payment' ? (
-          /* Dedicated Atomy Distributor Membership Payment & Checkout Page */
+          /* Dedicated Atomy Distributor Membership Payment & Checkout Page (Auth-Guarded) */
+          !currentUser ? (
+            <div className="shopping-body-wrapper membership-payment-body-wrapper" style={{ padding: '60px 20px', textAlign: 'center' }}>
+              <div style={{ maxWidth: '460px', margin: '0 auto', background: '#fff', borderRadius: '16px', padding: '32px 24px', border: '1px solid #e2e8f0', boxShadow: '0 8px 24px rgba(15,23,42,0.06)' }}>
+                <h2 style={{ margin: '0 0 10px', color: '#0f172a', fontSize: '20px', fontWeight: 800 }}>Sign In Required</h2>
+                <p style={{ margin: '0 0 20px', color: '#475569', fontSize: '14px', lineHeight: 1.5 }}>
+                  Please sign in to apply for and activate your Atomy Distributor Membership.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => requireAuth('sign in to apply for and activate your Distributor Membership')}
+                  style={{ background: '#08267e', color: '#fff', border: 'none', borderRadius: '10px', padding: '12px 22px', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Sign In to Continue
+                </button>
+              </div>
+            </div>
+          ) : (
           <div className="shopping-body-wrapper membership-payment-body-wrapper">
             <MembershipPaymentPage
               key={selectedMembershipPlan}
@@ -1957,6 +1981,7 @@ export default function App() {
               plan={selectedMembershipPlan}
               onNavigateHome={handleNavigateHome}
               onNavigateBack={() => navigateTo('membership')}
+              onRequireAuth={() => requireAuth('sign in to apply for and activate your Distributor Membership')}
               onMembershipActivated={(newMember) => {
                 const baseUser = currentUser || {
                   name: newMember?.customerName || newMember?.name || 'Member',
@@ -1983,6 +2008,7 @@ export default function App() {
             />
             <NoticeTicker />
           </div>
+          )
         ) : currentView === 'contact' ? (
           /* Contact Us / Centre Map Page View matching https://in.atomy.com/cst/contactUs */
           <div className="shopping-body-wrapper contact-page-body-wrapper">

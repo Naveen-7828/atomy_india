@@ -261,19 +261,21 @@ export default function QuickOrderPage({
 
     try {
       const loc = await detectCustomerLiveLocation({ force: true });
-      if (loc && loc.pincode) {
+      if (loc && (loc.pincode || loc.city || loc.state)) {
         setAddressForm(prev => ({
           ...prev,
-          pincode: loc.pincode,
-          city: loc.city || prev.city,
+          pincode: loc.pincode || prev.pincode,
+          city: loc.district || loc.city || prev.city,
           state: loc.state || prev.state,
-          addressLine2: loc.district ? `${loc.city}, ${loc.district}` : (prev.addressLine2 || loc.city)
+          addressLine2: loc.city && loc.district && loc.city !== loc.district
+            ? `${loc.city}, ${loc.district}`
+            : (loc.city || prev.addressLine2)
         }));
 
         setIsLocationDetected(true);
-        setDetectedLocationName(`${loc.city || 'Your Area'}, ${loc.state || 'India'}`);
+        setDetectedLocationName(`${loc.city || loc.district || 'Your Area'}, ${loc.state || 'India'}`);
 
-        if (loc.pincode.length === 6) {
+        if (loc.pincode && loc.pincode.length === 6) {
           handleLookupPincodeDetails(loc.pincode);
         }
 

@@ -799,37 +799,44 @@ body.mobile-drawer-open {
 }
 
 /* Inline Location Chip inside the Search Bar */
-.search-inline-location-btn {
+.search-inline-location-btn,
+.desktop-location-pill-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #f0f9ff;
-  border: 1px solid #c7d2fe;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   border-radius: 9999px;
-  padding: 5px 12px;
+  height: 44px;
+  padding: 0 14px;
   color: #08267e;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  margin-left: 10px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
   transition: all 0.2s ease;
   line-height: 1.2;
 }
 
-.search-inline-location-btn:hover {
-  background: #eef2ff;
+.search-inline-location-btn:hover,
+.desktop-location-pill-btn:hover {
+  background: #f0f9ff;
   border-color: #7dd3fc;
   color: #0369a1;
   transform: translateY(-1px);
 }
 
-.search-inline-location-btn .search-location-icon {
+.search-inline-location-btn .search-location-icon,
+.desktop-location-pill-btn .search-location-icon {
   color: #08267e;
   flex-shrink: 0;
 }
 
-.search-inline-location-btn .search-location-text {
+.search-inline-location-btn .search-location-text,
+.desktop-location-pill-btn .search-location-text {
   max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1582,7 +1589,7 @@ body.mobile-drawer-open {
   display: inline-flex;
   align-items: center;
   max-width: 140px;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
   padding: 2px 0;
   background: transparent;
@@ -1776,7 +1783,7 @@ body.mobile-drawer-open {
   padding: 4px 8px;
   max-width: 260px;
   min-width: 120px;
-  cursor: pointer;
+  cursor: default;
   border-radius: 4px;
   transition: transform 0.15s ease, opacity 0.15s ease;
   user-select: none;
@@ -1810,14 +1817,7 @@ body.mobile-drawer-open {
 
 /* Interactive hover effect on greeting text */
 .customer-header-greeting:hover .customer-greeting-text {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1.5px;
   opacity: 0.96;
-}
-
-.customer-header-greeting:hover {
-  transform: translateY(-1px);
 }
 
 /* Minimal single-line hover tooltip - ONLY showing the name */
@@ -2257,7 +2257,8 @@ body.mobile-drawer-open {
   }
 
   /* Desktop search bar hidden on mobile */
-  .desktop-search-container {
+  .desktop-search-container,
+  .desktop-location-pill-btn {
     display: none !important;
   }
 

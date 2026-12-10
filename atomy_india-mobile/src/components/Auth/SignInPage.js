@@ -648,34 +648,6 @@ export default function SignInPage({
             <GoogleLogoSvg size={20} />
             <Text style={styles.googleButtonText}>Continue with Google</Text>
           </TouchableOpacity>
-
-          {/* Footer Helpful Links matching reference screenshot */}
-          <View style={styles.footerLinksRow}>
-            <TouchableOpacity
-              onPress={() => Alert.alert('Find ID', 'Please enter your registered mobile number to retrieve your Atomy Member ID.')}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.footerLinkText}>Find ID</Text>
-            </TouchableOpacity>
-            <Text style={styles.footerDivider}>|</Text>
-            <TouchableOpacity
-              onPress={() => {
-                setForgotStep('EMAIL');
-                setForgotError('');
-                setIsForgotModalOpen(true);
-              }}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.footerLinkText}>Forgot Password</Text>
-            </TouchableOpacity>
-            <Text style={styles.footerDivider}>|</Text>
-            <TouchableOpacity
-              onPress={() => Alert.alert('Customer Help', 'Contact Atomy India Happiness Center: 1800-123-28669 (Toll Free)')}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.footerLinkText}>Customer Help</Text>
-            </TouchableOpacity>
-          </View>
         </View>
       </ScrollView>
 
