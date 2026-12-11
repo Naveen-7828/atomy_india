@@ -298,26 +298,31 @@ export default function App() {
   const lastScrollY = useRef(0);
 
   const handleHomeScroll = (event) => {
-    const currentY = event.nativeEvent.contentOffset.y;
+    const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
+    const currentY = contentOffset.y;
     const diff = currentY - lastScrollY.current;
+    const isNearBottom =
+      contentSize?.height > 0 &&
+      layoutMeasurement?.height > 0 &&
+      currentY + layoutMeasurement.height >= contentSize.height - 60;
 
-    // Scrolling down: hide bottom bar smoothly (0.5s duration)
-    if (diff > 6 && currentY > 30 && isBottomBarVisibleRef.current) {
-      isBottomBarVisibleRef.current = false;
-      bottomBarAnim.stopAnimation();
-      Animated.timing(bottomBarAnim, {
-        toValue: 1, // hidden
-        duration: 500, // 0.5 sec time lap
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-        useNativeDriver: false,
-      }).start();
-    }
-    // Scrolling up (any upward movement) or near top: smoothly appear (0.5s duration)
-    else if ((diff < -5 || currentY <= 15) && !isBottomBarVisibleRef.current) {
+    // Reached end of page, scrolling up, or near top: show bottom menu bar
+    if ((isNearBottom || diff < -5 || currentY <= 15) && !isBottomBarVisibleRef.current) {
       isBottomBarVisibleRef.current = true;
       bottomBarAnim.stopAnimation();
       Animated.timing(bottomBarAnim, {
         toValue: 0, // visible
+        duration: 350,
+        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+        useNativeDriver: false,
+      }).start();
+    }
+    // Scrolling down (not at end of page): hide bottom bar smoothly
+    else if (!isNearBottom && diff > 6 && currentY > 30 && isBottomBarVisibleRef.current) {
+      isBottomBarVisibleRef.current = false;
+      bottomBarAnim.stopAnimation();
+      Animated.timing(bottomBarAnim, {
+        toValue: 1, // hidden
         duration: 500, // 0.5 sec time lap
         easing: Easing.bezier(0.25, 0.1, 0.25, 1),
         useNativeDriver: false,
@@ -2382,14 +2387,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   bottomSafeArea: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'transparent',
   },
   mainScrollView: {
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
   scrollContent: {
-    paddingBottom: 95,
+    paddingBottom: 64,
   },
   bottomBarAnimatedWrapper: {
     position: 'absolute',

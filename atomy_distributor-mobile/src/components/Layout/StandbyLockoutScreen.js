@@ -8,7 +8,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADII, SHADOWS } from '../../constants/theme';
+import { COLORS } from '../../constants/theme';
 
 const BLOCKED_PAGES = [
   'Overview & Metrics',
@@ -158,20 +158,24 @@ export default function StandbyLockoutScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bg,
+    backgroundColor: COLORS.background,
   },
   content: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 96,
   },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: RADII.lg,
+    borderRadius: 16,
     padding: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     alignItems: 'center',
-    ...SHADOWS.card,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   shieldCircle: {
     width: 68,
@@ -220,7 +224,7 @@ const styles = StyleSheet.create({
   summaryBox: {
     width: '100%',
     backgroundColor: '#F8FAFC',
-    borderRadius: RADII.md,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     padding: 12,
@@ -267,7 +271,7 @@ const styles = StyleSheet.create({
   blockedBox: {
     width: '100%',
     backgroundColor: '#FFFBEB',
-    borderRadius: RADII.md,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#FDE68A',
     padding: 12,
@@ -308,7 +312,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingVertical: 13,
     paddingHorizontal: 16,
-    borderRadius: RADII.md,
+    borderRadius: 10,
     marginBottom: 10,
   },
   primaryBtnText: {
@@ -327,7 +331,7 @@ const styles = StyleSheet.create({
     borderColor: '#CBD5E1',
     paddingVertical: 11,
     paddingHorizontal: 16,
-    borderRadius: RADII.md,
+    borderRadius: 10,
   },
   secondaryBtnText: {
     fontSize: 13.5,

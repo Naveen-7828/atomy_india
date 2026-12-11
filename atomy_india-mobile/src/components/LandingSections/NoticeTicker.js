@@ -83,8 +83,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopWidth: 1.5,
+    borderTopColor: '#64748B',
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#64748B',
   },
   tickerCard: {
     flexDirection: 'row',

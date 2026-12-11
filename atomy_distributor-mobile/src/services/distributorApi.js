@@ -4,12 +4,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const CLOUD_API_BASE = 'https://atomy-india-mfoh.onrender.com/api';
 
 export const getApiBase = () => {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1') {
-      return 'http://localhost:8085/api';
-    }
-  }
   return CLOUD_API_BASE;
 };
 

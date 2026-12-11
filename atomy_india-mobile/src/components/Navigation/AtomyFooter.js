@@ -6,40 +6,22 @@ import {
   TouchableOpacity,
   Linking,
   Platform,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-const AGREEMENT_LINKS = [
-  'Direct Seller Agreement',
-  'Code of Ethics and Principles',
-  'Self-declaration',
-  'Policies and Procedures',
-  'CSR',
-  'POSH',
-  'Open source License',
-  'Contact Details',
-  'Compliance',
-  'Return/Exchange',
-  'Search Direct Seller',
-  'Member Check',
-];
+const ficLogo = require('../../../assets/logo.png');
 
 export default function AtomyFooter() {
   const handleOpenPhone = () => {
-    Linking.openURL('tel:+911246959000').catch(() => {});
-  };
-
-  const handleOpenEmail = () => {
-    Linking.openURL('mailto:atomy_in@atomypark.com').catch(() => {});
+    Linking.openURL('tel:+916369406416').catch(() => {});
   };
 
   const handleOpenSocial = (platform) => {
     const urls = {
-      facebook: 'https://www.facebook.com/atomyindiapark',
-      youtube: 'https://www.youtube.com/channel/UC-rPEnjVmDAmLpUJukl6jMw',
-      instagram: 'https://www.instagram.com/atomyindia_official',
-      linkedin: 'https://www.linkedin.com/company/atomy-enterprise-india-pvt-ltd',
-      telegram: 'https://t.me/atomy_india_official',
+      facebook: 'https://www.facebook.com/people/Forge-India-Connect/61583095918027/',
+      instagram: 'https://www.instagram.com/forgeindia_connect',
+      linkedin: 'https://www.linkedin.com/company/forge-india-connect-pvt-ltd/home/',
     };
     if (urls[platform]) {
       Linking.openURL(urls[platform]).catch(() => {});
@@ -48,22 +30,84 @@ export default function AtomyFooter() {
 
   return (
     <View style={styles.footerWrapper}>
-      {/* 1. TOP AGREEMENT & POLICY LINKS (Exact match to official layout) */}
-      <View style={styles.agreementsBar}>
-        <View style={styles.agreementsList}>
-          {AGREEMENT_LINKS.map((link, idx) => (
-            <React.Fragment key={idx}>
+      {/* MAIN CORPORATE & HEAD OFFICE FOOTER */}
+      <View style={styles.mainContainer}>
+        {/* Head Office & Social Row */}
+        <View style={styles.supportBlock}>
+          <View style={styles.supportHeaderRow}>
+            <Text style={styles.csPhone}>Bangalore Head Office</Text>
+
+            <View style={styles.socialIconsRow}>
               <TouchableOpacity
-                activeOpacity={0.6}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                style={[styles.socialCircle, { backgroundColor: '#1877F2' }]}
+                onPress={() => handleOpenSocial('facebook')}
+                activeOpacity={0.8}
+                accessibilityLabel="Facebook"
               >
-                <Text style={styles.agreementLinkText}>{link}</Text>
+                <Ionicons name="logo-facebook" size={15} color="#FFFFFF" />
               </TouchableOpacity>
-              {idx < AGREEMENT_LINKS.length - 1 && (
-                <Text style={styles.agreementDivider}>|</Text>
-              )}
-            </React.Fragment>
-          ))}
+              <TouchableOpacity
+                style={[styles.socialCircle, { backgroundColor: '#0A66C2' }]}
+                onPress={() => handleOpenSocial('linkedin')}
+                activeOpacity={0.8}
+                accessibilityLabel="LinkedIn"
+              >
+                <Ionicons name="logo-linkedin" size={15} color="#FFFFFF" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.socialCircle, { backgroundColor: '#E4405F' }]}
+                onPress={() => handleOpenSocial('instagram')}
+                activeOpacity={0.8}
+                accessibilityLabel="Instagram"
+              >
+                <Ionicons name="logo-instagram" size={15} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.supportDetailsBox}>
+            <Text style={styles.supportDetailText}>
+              Excel Coworks, Marilingappa Layout, Nagarbhavi, Papareddypalya, Bangalore.
+            </Text>
+            <Text style={styles.supportClosedText}>
+              Monday – Saturday, 09:30 AM – 06:30 PM IST
+            </Text>
+          </View>
+        </View>
+
+        {/* Corporate & CEO Block */}
+        <View style={styles.corporateBlock}>
+          <Text style={styles.grievanceText}>
+            For Queries and Assistance, please contact Mr. Sandeep{'\n'}
+            Email ID - info@forgeindiaconnect.com{'\n'}
+            Telephone No.: +91 63694 06416
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                backgroundColor: '#08267E',
+                padding: 4,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Image
+                source={ficLogo}
+                style={{ width: '100%', height: '100%', resizeMode: 'contain', borderRadius: 16 }}
+              />
+            </View>
+            <Text style={[styles.companyName, { marginTop: 0 }]}>Forge India Connect Pvt. Ltd.</Text>
+          </View>
+          <Text style={styles.addressText}>
+            Head Office (Bangalore) : Excel Coworks, Marilingappa Layout, Nagarbhavi, Papareddypalya, Bangalore.
+          </Text>
+          <Text style={styles.addressText}>CEO : Mr. Sandeep</Text>
+          <Text style={styles.copyrightText}>
+            © 2023-2026 FORGE INDIA CONNECT PVT. LTD. ALL RIGHTS RESERVED
+          </Text>
         </View>
       </View>
     </View>
@@ -72,9 +116,9 @@ export default function AtomyFooter() {
 
 const styles = StyleSheet.create({
   footerWrapper: {
-    backgroundColor: '#F8F9FA',
+    backgroundColor: '#E5E7EB',
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: '#CBD5E1',
     marginTop: 24,
   },
   /* 1. Agreements Header Bar */

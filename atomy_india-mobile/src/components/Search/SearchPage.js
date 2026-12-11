@@ -170,7 +170,13 @@ export default function SearchPage({
 
   // Recommended Bestsellers to show when search query is empty
   const recommendedBestsellers = useMemo(() => {
-    return ALL_PRODUCTS.slice(0, 6);
+    return ALL_PRODUCTS.filter((p) => {
+      if (!p) return false;
+      const imgUrl = String(p.image || p.img || '').trim();
+      if (!imgUrl || imgUrl.includes('no_img_square')) return false;
+      if (/^atomy product$/i.test(String(p.name || '').trim())) return false;
+      return true;
+    }).slice(0, 6);
   }, []);
 
   return (
@@ -530,10 +536,12 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontSize: 14,
     color: '#1E293B',
     paddingVertical: 0,
     height: '100%',
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
   },
   clearBtn: {
     padding: 4,

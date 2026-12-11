@@ -386,18 +386,16 @@ export default function CategoryPage({
               <HeroBannerCarousel
                 key={categoryKey}
                 slides={categorySlides}
+                isCategoryBanner={true}
               />
             )}
 
-            {/* 3. Subcategories Filter Tabs - Evenly Spread Across Width */}
+            {/* 3. Subcategories Filter Tabs */}
             <View style={styles.subcategoriesBar}>
               <ScrollView
-                horizontal={subcategories.length > 4}
+                horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={[
-                  styles.subcategoriesScroll,
-                  subcategories.length <= 4 && styles.subcategoriesSpread,
-                ]}
+                contentContainerStyle={styles.subcategoriesScroll}
               >
                 {subcategories.map((sub) => {
                   const isActive = activeSubcategory === sub;
@@ -406,7 +404,6 @@ export default function CategoryPage({
                       key={sub}
                       style={[
                         styles.subcategoryPill,
-                        subcategories.length <= 4 && styles.subcategoryPillSpread,
                         isActive && styles.subcategoryPillActive,
                       ]}
                       onPress={() => setActiveSubcategory(sub)}

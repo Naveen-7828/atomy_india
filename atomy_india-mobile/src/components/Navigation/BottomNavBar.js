@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Pressable,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Rect } from 'react-native-svg';
@@ -19,6 +20,9 @@ export default function BottomNavBar({
   membershipExpiryState = null, // 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED'
   isHomePage = false,
 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const barWidth = Math.max(300, screenWidth - 20);
+  const barHeight = 62;
   // 1. Order for Home Page (original featured home layout)
   const HOME_TABS = [
     {
@@ -92,8 +96,9 @@ export default function BottomNavBar({
   const TABS = isHomePage ? HOME_TABS : OTHER_PAGES_TABS;
 
   return (
-    <View style={styles.navContainer}>
-      <View style={styles.tabsRow}>
+    <View style={styles.floatingWrapper} pointerEvents="box-none">
+      <View style={[styles.navContainer, { width: barWidth, minHeight: barHeight }]}>
+        <View style={styles.tabsRow}>
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
 
@@ -209,23 +214,32 @@ export default function BottomNavBar({
             </Pressable>
           );
         })}
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  floatingWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: Platform.OS === 'ios' ? 14 : 8,
+    paddingTop: 18,
+    backgroundColor: 'transparent',
+  },
   navContainer: {
     backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-    paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-    paddingTop: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 5,
-    elevation: 8,
+    borderRadius: 26,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    paddingVertical: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 10,
+    justifyContent: 'center',
   },
   tabsRow: {
     flexDirection: 'row',

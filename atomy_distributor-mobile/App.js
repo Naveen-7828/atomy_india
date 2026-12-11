@@ -126,21 +126,44 @@ export default function App() {
       if (!distributorId) return;
       if (!silent) setRefreshing(true);
       try {
-        const [profRes, statsRes, ordRes, invRes, custRes, memRes, tktRes, teamRes] =
+        const [profRes, teamRes] = await Promise.allSettled([
+          fetchDistributorProfile(distributorId, distributorEmail),
+          fetchHubTeam(distributorId),
+        ]);
+
+        const latestProfile =
+          profRes.status === 'fulfilled' && profRes.value
+            ? { ...(profile || session || {}), ...profRes.value }
+            : profile || session || {};
+        const latestTeam = teamRes.status === 'fulfilled' && teamRes.value ? teamRes.value : team;
+
+        if (profRes.status === 'fulfilled' && profRes.value) {
+          setProfile((prev) => ({ ...(prev || {}), ...profRes.value }));
+        }
+        if (teamRes.status === 'fulfilled' && teamRes.value) {
+          setTeam(teamRes.value);
+        }
+
+        const isSubNow =
+          String(latestProfile?.distributorRole || '').toUpperCase() === 'SUB_DISTRIBUTOR';
+        const isSubActiveNow =
+          latestTeam?.primaryManager?.onLeave !== undefined
+            ? Boolean(latestTeam.primaryManager.onLeave)
+            : Boolean(latestProfile?.isSubstituteActive);
+        if (isSubNow && !isSubActiveNow) {
+          return;
+        }
+
+        const [statsRes, ordRes, invRes, custRes, memRes, tktRes] =
           await Promise.allSettled([
-            fetchDistributorProfile(distributorId, distributorEmail),
             fetchDistributorStats(distributorId),
             fetchDistributorOrders(distributorId),
             fetchDistributorInventory(distributorId),
             fetchDistributorCustomers(distributorId),
             fetchAllMembersFromBackend(),
             fetchDistributorTickets(distributorId),
-            fetchHubTeam(distributorId),
           ]);
 
-        if (profRes.status === 'fulfilled' && profRes.value) {
-          setProfile((prev) => ({ ...(prev || {}), ...profRes.value }));
-        }
         if (statsRes.status === 'fulfilled' && statsRes.value) {
           setStats(statsRes.value);
         }
@@ -177,9 +200,6 @@ export default function App() {
         }
         if (tktRes.status === 'fulfilled' && Array.isArray(tktRes.value)) {
           setTickets(tktRes.value);
-        }
-        if (teamRes.status === 'fulfilled' && teamRes.value) {
-          setTeam(teamRes.value);
         }
       } finally {
         if (!silent) setRefreshing(false);

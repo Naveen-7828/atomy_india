@@ -772,7 +772,7 @@ body.mobile-drawer-open {
   background-color: #ffffff;
   border-radius: 9999px;
   height: 44px;
-  padding: 0 8px 0 22px;
+  padding: 0 8px 0 20px;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
   width: 100%;
   position: relative;
@@ -799,34 +799,36 @@ body.mobile-drawer-open {
 }
 
 /* Inline Location Chip inside the Search Bar */
-.search-inline-location-btn,
-.desktop-location-pill-btn {
+.search-inline-location-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
   border-radius: 9999px;
-  height: 44px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 11px;
   color: #08267e;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  margin-left: 10px;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
   transition: all 0.2s ease;
   line-height: 1.2;
 }
 
-.search-inline-location-btn:hover,
-.desktop-location-pill-btn:hover {
-  background: #f0f9ff;
+.search-inline-divider {
+  width: 1px;
+  height: 20px;
+  background: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.search-inline-location-btn:hover {
+  background: #e0f2fe;
   border-color: #7dd3fc;
   color: #0369a1;
-  transform: translateY(-1px);
 }
 
 .search-inline-location-btn .search-location-icon,

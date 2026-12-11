@@ -16,7 +16,7 @@ import { HERO_SLIDES } from '../../data/mockData';
 import { COLORS } from '../../constants/theme';
 
 // Staggered animated text overlay that hides when inactive and smoothly appears with a time-lapse delay when active
-function SlideTextOverlay({ item, isActive }) {
+function SlideTextOverlay({ item, isActive, isCategoryBanner = false }) {
   const subtitleAnim = useRef(new Animated.Value(0)).current;
   const titleAnim = useRef(new Animated.Value(0)).current;
   const arrowAnim = useRef(new Animated.Value(0)).current;
@@ -90,7 +90,7 @@ function SlideTextOverlay({ item, isActive }) {
   });
 
   return (
-    <View style={styles.textOverlay} pointerEvents="none">
+    <View style={[styles.textOverlay, isCategoryBanner && styles.textOverlayCompact]} pointerEvents="none">
       {item.subtitle ? (
         <Animated.View
           style={{
@@ -101,6 +101,7 @@ function SlideTextOverlay({ item, isActive }) {
           <Text
             style={[
               styles.slideSubtitle,
+              isCategoryBanner && styles.slideSubtitleCompact,
               { color: item.textColor || '#222222' },
             ]}
             numberOfLines={2}
@@ -120,6 +121,7 @@ function SlideTextOverlay({ item, isActive }) {
           <Text
             style={[
               styles.slideTitle,
+              isCategoryBanner && styles.slideTitleCompact,
               { color: item.textColor || '#222222' },
             ]}
             numberOfLines={2}
@@ -129,7 +131,7 @@ function SlideTextOverlay({ item, isActive }) {
         </Animated.View>
       ) : null}
 
-      {item.desc ? (
+      {item.desc && !isCategoryBanner ? (
         <Animated.View
           style={{
             opacity: titleAnim,
@@ -178,6 +180,7 @@ export default function HeroBannerCarousel({
   slides = HERO_SLIDES,
   onSlidePress,
   onOpenAllSlides,
+  isCategoryBanner = false,
 }) {
   const { width: screenWidth } = useWindowDimensions();
   const bannerHeight = Math.min(480, Math.round(screenWidth * (400 / 720)));
@@ -240,13 +243,20 @@ export default function HeroBannerCarousel({
         {/* Mobile Banner: Blur-Fill for custom/square/portrait images, edge-to-edge cover for 720x400 banners */}
         <Image
           source={imgSource}
-          style={[styles.bannerImage, { width: screenWidth, height: bannerHeight }]}
+          style={[
+            styles.bannerImage,
+            {
+              width: screenWidth,
+              height: bannerHeight,
+            },
+            isCategoryBanner && { transform: [{ scale: 1.28 }] },
+          ]}
           resizeMode={useBlurFill ? 'contain' : 'cover'}
         />
 
         {/* Text Overlay for ad slides with smooth time-lapse hide & appear transition */}
         {item.hasTextOverlay && (
-          <SlideTextOverlay item={item} isActive={isActive} />
+          <SlideTextOverlay item={item} isActive={isActive} isCategoryBanner={isCategoryBanner} />
         )}
       </TouchableOpacity>
     );
@@ -314,12 +324,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 5,
   },
+  textOverlayCompact: {
+    left: 16,
+    width: '44%',
+  },
   slideSubtitle: {
     fontSize: 12,
     fontWeight: '600',
     color: '#334155',
     marginBottom: 4,
     letterSpacing: -0.2,
+  },
+  slideSubtitleCompact: {
+    fontSize: 10.5,
+    marginBottom: 3,
   },
   slideTitle: {
     fontSize: 19,
@@ -328,6 +346,11 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     letterSpacing: -0.5,
     marginBottom: 6,
+  },
+  slideTitleCompact: {
+    fontSize: 15,
+    lineHeight: 19,
+    marginBottom: 4,
   },
   slideDesc: {
     fontSize: 10.5,

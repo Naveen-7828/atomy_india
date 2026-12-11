@@ -208,7 +208,10 @@ export function mergeProductIntoCatalog(product) {
     ? product.categoryTab.split(',').map((t) => t.trim()).filter(Boolean)
     : (official?.categoryTab || undefined);
 
-  const highResImg = getHighResImageUrl(product.image || product.img || '');
+  const rawBackendImg = String(product.image || product.img || '').trim();
+  const hasValidBackendImg = Boolean(rawBackendImg && !rawBackendImg.includes('no_img_square'));
+  const highResImg = hasValidBackendImg ? getHighResImageUrl(rawBackendImg) : null;
+  const isPlaceholderName = /^atomy product$/i.test(String(product.name || '').trim());
 
   const targetCatKey = resolveTargetCategoryKey(product);
 
@@ -235,8 +238,7 @@ export function mergeProductIntoCatalog(product) {
     ...(product.isRecommended !== undefined ? { isRecommended: Boolean(product.isRecommended) } : official?.isRecommended !== undefined ? { isRecommended: Boolean(official.isRecommended) } : {}),
     category: targetCatKey,
     categoryId: targetCatKey,
-    image: highResImg,
-    img: highResImg,
+    ...(highResImg ? { image: highResImg, img: highResImg } : {}),
   };
 
   // 1. Update in ALL_PRODUCTS
@@ -244,8 +246,8 @@ export function mergeProductIntoCatalog(product) {
     const idx = ALL_PRODUCTS.findIndex((p) => p && String(p.id) === String(product.id));
     if (idx >= 0) {
       ALL_PRODUCTS[idx] = { ...ALL_PRODUCTS[idx], ...normalized };
-    } else {
-      ALL_PRODUCTS.unshift(normalized);
+    } else if (!isPlaceholderName && hasValidBackendImg) {
+      ALL_PRODUCTS.push(normalized);
     }
   }
 
