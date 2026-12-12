@@ -1,5 +1,5 @@
 const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-const defaultBaseUrl = isLocalhost ? 'http://localhost:8085/api' : 'https://atomy-india-mfoh.onrender.com/api';
+const defaultBaseUrl = isLocalhost ? 'http://localhost:8085/api' : 'https://atomy-india-368j.onrender.com/api';
 const rawBase = (import.meta.env.VITE_API_BASE_URL || defaultBaseUrl).trim().replace(/\/+$/, '');
 const API_BASE = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
 

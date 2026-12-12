@@ -11,7 +11,7 @@ export function getApiBase() {
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     return 'http://localhost:8085/api';
   }
-  const rawBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-mfoh.onrender.com/api').trim().replace(/\/+$/, '');
+  const rawBase = (import.meta.env.VITE_API_BASE_URL || 'https://atomy-india-368j.onrender.com/api').trim().replace(/\/+$/, '');
   return rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
 }
 

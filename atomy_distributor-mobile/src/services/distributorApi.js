@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export const CLOUD_API_BASE = 'https://atomy-india-mfoh.onrender.com/api';
+export const CLOUD_API_BASE = 'https://atomy-india-368j.onrender.com/api';
 
 export const getApiBase = () => {
   return CLOUD_API_BASE;
