@@ -4,6 +4,7 @@ import { onCatalogUpdate } from '../../services/catalogSyncService';
 import { GST_BADGE_IMAGE } from '../../data/mockData';
 import ProductPriceDisplay from './ProductPriceDisplay';
 import MobileSliderDots from './MobileSliderDots';
+import { handleProductImageError } from '../../utils/imageFallback';
 import './ProductSection.css';
 
 export default function BrandShowcaseSection({
@@ -97,6 +98,7 @@ export default function BrandShowcaseSection({
                     alt={product.name}
                     className="brand-product-img"
                     loading="lazy"
+                    onError={handleProductImageError}
                   />
                   <button
                     className="product-cart-quick-btn brand-cart-btn"

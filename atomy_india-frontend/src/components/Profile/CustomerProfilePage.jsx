@@ -423,7 +423,8 @@ export default function CustomerProfilePage({
           pincode: remoteCustomer.pincode || currentUser.pincode || '',
           walletBalance: Number(remoteCustomer.walletBalance ?? currentUser.walletBalance ?? 0),
           redeemedPv: Number(remoteCustomer.redeemedPv ?? currentUser.redeemedPv ?? 0),
-          isMember: Boolean(remoteCustomer.isMember ?? currentUser.isMember)
+          isMember: Boolean(remoteCustomer.isMember ?? currentUser.isMember),
+          deliveryPin: remoteCustomer.deliveryPin || currentUser.deliveryPin || ''
         });
       }
     }).catch(() => {});
@@ -1443,6 +1444,18 @@ export default function CustomerProfilePage({
                   <div className="profile-detail-card">
                     <span className="detail-card-label">Customer ID / Username</span>
                     <span className="detail-card-value">{currentUser?.customerId || currentUser?.username || 'ATOMY-IN-CUSTOMER'}</span>
+                  </div>
+                  <div className="profile-detail-card" style={{ borderColor: '#bfdbfe', background: '#f8fafc' }}>
+                    <span className="detail-card-label">Delivery &amp; Pickup PIN (Fixed)</span>
+                    <span
+                      className="detail-card-value"
+                      style={{ fontFamily: 'monospace', fontSize: '18px', letterSpacing: '5px', fontWeight: 800, color: '#08267e' }}
+                    >
+                      {currentUser?.deliveryPin || '••••'}
+                    </span>
+                    <span style={{ fontSize: '11.5px', color: '#64748b', marginTop: '3px', display: 'block' }}>
+                      Permanent 4-digit PIN for all deliveries &amp; hub pickups (read-only)
+                    </span>
                   </div>
                   <div className="profile-detail-card">
                     <span className="detail-card-label">Gender</span>

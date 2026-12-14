@@ -48,7 +48,8 @@ import {
   Menu,
   UserPlus,
   Tag,
-  Megaphone
+  Megaphone,
+  CreditCard
 } from 'lucide-react';
 import Header from '../Header/Header';
 import Footer from '../Footer/Footer';
@@ -83,6 +84,7 @@ import {
 } from '../../services/soundAlerts';
 import ProductEditorPage from './ProductEditorPage';
 import AdminOrdersPage from './AdminOrdersPage';
+import AdminPaymentsPage from './AdminPaymentsPage';
 import AdPromotionManager from './AdPromotionManager';
 import MembershipManagementPage from './MembershipManagementPage';
 import CouponManager from './CouponManager';
@@ -2841,6 +2843,15 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               <span>Orders</span>
             </button>
 
+            {/* 3b. Payments */}
+            <button
+              className={`sidebar-nav-button ${activeTab === 'payments' && !isEditingProductView ? 'active' : ''}`}
+              onClick={() => { setActiveTab('payments'); setIsEditingProductView(false); }}
+            >
+              <CreditCard size={20} />
+              <span>Payments</span>
+            </button>
+
             {/* 4. Distributor / Territories */}
             <button
               className={`sidebar-nav-button ${activeTab === 'territories' && !isEditingProductView ? 'active' : ''}`}
@@ -3861,6 +3872,24 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                     products={products}
                     initialStatusFilter={orderStatusFilter}
                     initialDatePreset={orderDatePreset}
+                  />
+                </div>
+              )}
+
+              {/* ========================================================
+              TAB: PAYMENTS & TRANSACTIONS
+              ======================================================== */}
+              {activeTab === 'payments' && !isEditingProductView && (
+                <div className="admin-tab-content">
+                  <AdminPaymentsPage
+                    orders={orders}
+                    tickets={tickets}
+                    distributors={distributorList}
+                    onProcessRefund={handleProcessRefund}
+                    onInspectOrder={(order) => {
+                      setSelectedOrderDetail(order);
+                      setIsOrderInspectOpen(true);
+                    }}
                   />
                 </div>
               )}

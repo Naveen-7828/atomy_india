@@ -6,6 +6,7 @@ import { getProductStats, isProductFavorited } from '../../services/productStats
 import ProductPriceDisplay from './ProductPriceDisplay';
 import ProductCornerRibbon, { getProductRibbonInfo } from './ProductCornerRibbon';
 import MobileSliderDots from './MobileSliderDots';
+import { handleProductImageError } from '../../utils/imageFallback';
 import './ProductSection.css';
 
 export default function GsgsSection({
@@ -99,6 +100,7 @@ export default function GsgsSection({
                       alt={product.name}
                       className="product-img"
                       loading="lazy"
+                      onError={handleProductImageError}
                       onClick={() => onProductClick && onProductClick(product)}
                       style={{ cursor: 'pointer', opacity: isOutOfStock ? 0.6 : 1, filter: isOutOfStock ? 'grayscale(20%)' : 'none' }}
                     />

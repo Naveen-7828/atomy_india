@@ -55,6 +55,18 @@ public class CustomerAuthController {
         return com.example.atomy_india.util.PhoneUtils.normalizeIndianPhone(raw);
     }
 
+    private String ensureDeliveryPin(CustomerUser customer) {
+        if (customer == null) return null;
+        String pin = customer.getDeliveryPin();
+        if (pin != null && pin.trim().matches("\\d{4}")) {
+            return pin.trim();
+        }
+        int code = 1000 + new java.security.SecureRandom().nextInt(9000);
+        String generated = String.valueOf(code);
+        customer.setDeliveryPin(generated);
+        return generated;
+    }
+
     /**
      * POST /api/auth/register
      * Register a new customer and store basic details directly into MySQL database
@@ -105,6 +117,7 @@ public class CustomerAuthController {
         customer.setRegistrationSource(req.getSource() != null ? req.getSource() : "EMAIL_SIGNUP");
         customer.setCreatedAt(LocalDateTime.now());
         customer.setLastLoginAt(LocalDateTime.now());
+        ensureDeliveryPin(customer);
 
         CustomerUser saved = customerUserRepository.save(customer);
 
@@ -188,6 +201,7 @@ public class CustomerAuthController {
         }
         boolean hasActiveMembership = activeMemOpt.isPresent();
         customer.setIsMember(hasActiveMembership);
+        ensureDeliveryPin(customer);
 
         customer.setLastLoginAt(LocalDateTime.now());
         customerUserRepository.save(customer);
@@ -326,6 +340,7 @@ public class CustomerAuthController {
                         customer.getEmail().trim().toLowerCase(), "ACTIVE");
         boolean hasActiveMembership = activeMemOpt.isPresent();
         customer.setIsMember(hasActiveMembership);
+        ensureDeliveryPin(customer);
 
         CustomerUser saved = customerUserRepository.save(customer);
 
@@ -356,6 +371,10 @@ public class CustomerAuthController {
         }
 
         CustomerUser customer = userOpt.get();
+        if (customer.getDeliveryPin() == null || !customer.getDeliveryPin().trim().matches("\\d{4}")) {
+            ensureDeliveryPin(customer);
+            customer = customerUserRepository.save(customer);
+        }
         Optional<Membership> activeMemOpt = membershipRepository
                 .findFirstByCustomerEmailIgnoreCaseAndStatusOrderByCreatedAtDesc(
                         customer.getEmail().trim().toLowerCase(), "ACTIVE");
@@ -440,6 +459,7 @@ public class CustomerAuthController {
                         customer.getEmail().trim().toLowerCase(), "ACTIVE")
                 .isPresent();
         customer.setIsMember(hasActiveMembership);
+        ensureDeliveryPin(customer);
 
         CustomerUser saved = customerUserRepository.save(customer);
 
@@ -456,7 +476,9 @@ public class CustomerAuthController {
      */
     @GetMapping("/customers")
     public ResponseEntity<List<CustomerUser>> getAllRegisteredCustomers() {
-        return ResponseEntity.ok(customerUserRepository.findAllByOrderByCreatedAtDesc());
+        List<CustomerUser> list = customerUserRepository.findAllByOrderByCreatedAtDesc();
+        list.forEach(c -> c.setDeliveryPin(null));
+        return ResponseEntity.ok(list);
     }
 
     /**

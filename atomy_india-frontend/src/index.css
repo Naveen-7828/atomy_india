@@ -116,9 +116,9 @@ img {
 /* Spacious Container Utilities matching full desktop layout */
 .container {
   width: 100%;
-  max-width: 1420px;
+  max-width: 1580px;
   margin: 0 auto;
-  padding: 0 40px;
+  padding: 0 24px;
 }
 
 @media (max-width: 992px) {

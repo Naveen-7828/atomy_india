@@ -37,6 +37,11 @@ import {
 } from 'lucide-react';
 import CustomDropdown from '../common/CustomDropdown';
 import { fetchDistributorList } from '../../services/distributorService';
+import {
+  fetchMembersFromBackend,
+  getMembersRegistry,
+  getMembershipSettings,
+} from '../../services/membershipService';
 import './FinanceSettlementPage.css';
 
 export default function FinanceSettlementPage({
@@ -49,8 +54,24 @@ export default function FinanceSettlementPage({
   onNavigateToOrders,
   onNavigateToSupport
 }) {
-  // Sub-tabs: 'hubs' | 'overview' | 'queue' | 'rules'
+  // Sub-tabs: 'hubs' | 'overview' (Incomes, Hub Sales, Platform Revenue, Membership Revenue & Customer Payments)
   const [activeFinanceSubTab, setActiveFinanceSubTab] = useState('hubs');
+  const [membersList, setMembersList] = useState(() => getMembersRegistry() || []);
+  const [membershipSettings] = useState(() => getMembershipSettings());
+
+  useEffect(() => {
+    let mounted = true;
+    fetchMembersFromBackend()
+      .then((list) => {
+        if (mounted && Array.isArray(list)) {
+          setMembersList(list);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Filter & Search states for Transaction Ledger
   const [timeRange, setTimeRange] = useState('ALL'); // 'ALL' | 'TODAY' | 'WEEK' | 'MONTH'
@@ -397,6 +418,37 @@ export default function FinanceSettlementPage({
     const averageOrderValue = Math.round(overallGrossSales / (overallOrdersCount > 0 ? overallOrdersCount : 1));
     const refundRate = overallGrossSales > 0 ? ((totalRefundedAmount / overallGrossSales) * 100).toFixed(1) : 0;
 
+    // Total Membership Revenue (from enrolled members & purchase history)
+    const annualFallback = Number(membershipSettings?.annualPrice || 1499);
+    const monthlyFallback = Number(membershipSettings?.monthlyPrice || 199);
+    let membershipRevenue = 0;
+    let totalMembersCount = 0;
+    (membersList || []).forEach((m) => {
+      if (!m) return;
+      totalMembersCount += 1;
+      if (Array.isArray(m.purchaseHistory) && m.purchaseHistory.length > 0) {
+        m.purchaseHistory.forEach((ph) => {
+          const phAmt = Number(ph?.amountPaid ?? ph?.amount ?? ph?.price ?? ph?.fee ?? 0);
+          if (phAmt > 0) {
+            membershipRevenue += phAmt;
+          } else {
+            membershipRevenue += String(ph?.plan || m.plan || '').toUpperCase() === 'MONTHLY' ? monthlyFallback : annualFallback;
+          }
+        });
+      } else {
+        const directAmt = Number(m.amountPaid ?? m.amount ?? m.price ?? m.fee ?? 0);
+        const times = Math.max(1, Number(m.timesPurchased || 1));
+        if (directAmt > 0) {
+          membershipRevenue += directAmt;
+        } else {
+          const perPlan = String(m.plan || '').toUpperCase() === 'MONTHLY' ? monthlyFallback : annualFallback;
+          membershipRevenue += perPlan * times;
+        }
+      }
+    });
+
+    const totalPlatformRevenue = netRealizedRevenue + membershipRevenue;
+
     return {
       todayGrossSales,
       todayOrdersCount,
@@ -410,11 +462,14 @@ export default function FinanceSettlementPage({
       totalReplacementsCount,
       estimatedReplacementValue,
       netRealizedRevenue,
+      membershipRevenue,
+      totalMembersCount,
+      totalPlatformRevenue,
       averageOrderValue,
       refundRate,
       methodTotals
     };
-  }, [orders, tickets, startOfToday]);
+  }, [orders, tickets, startOfToday, membersList, membershipSettings]);
 
   // Helper function to resolve an order to its Primary Hub
   const resolveOrderToPrimaryHubId = (order, hubMap) => {
@@ -998,37 +1053,60 @@ export default function FinanceSettlementPage({
           </div>
         </div>
 
-        {/* KPI 5: Refunded Amount */}
-        <div className="finance-kpi-card kpi-card-rose">
-          <div className="card-top-beam beam-rose" />
-          <div className="card-watermark"><RotateCcw size={78} /></div>
+        {/* KPI 5: Total Membership Revenue */}
+        <div className="finance-kpi-card kpi-card-purple">
+          <div className="card-top-beam beam-purple" />
+          <div className="card-watermark"><Crown size={78} /></div>
           <div className="finance-kpi-header">
             <div>
-              <span className="finance-kpi-title">REFUNDED AMOUNT</span>
-              <span className="kpi-micro-tag tag-rose">{financeStats.refundRate}% RATE</span>
+              <span className="finance-kpi-title">TOTAL MEMBERSHIP REVENUE</span>
+              <span className="kpi-micro-tag tag-purple">PLATFORM INCOME</span>
             </div>
-            <div className="finance-kpi-icon-circle rose-circle">
-              <RotateCcw size={19} />
+            <div className="finance-kpi-icon-circle purple-circle">
+              <Crown size={19} />
             </div>
           </div>
-          <div className="finance-kpi-value text-rose">
+          <div className="finance-kpi-value">
             <span className="finance-currency-symbol">₹</span>
-            {financeStats.totalRefundedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {financeStats.membershipRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-rose">{financeStats.totalRefundedCount} reversed</span>
-            <span className="sub-text">Refunded / cancelled (100% SLA)</span>
+            <span className="sub-stat-pill pill-purple">{financeStats.totalMembersCount} members</span>
+            <span className="sub-text">Membership plan collections</span>
           </div>
         </div>
 
-        {/* KPI 6: Net Realized Revenue */}
+        {/* KPI 6: Total Platform Revenue (Sales + Membership) */}
+        <div className="finance-kpi-card kpi-card-blue">
+          <div className="card-top-beam beam-blue" />
+          <div className="card-watermark"><TrendingUp size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">TOTAL PLATFORM REVENUE</span>
+              <span className="kpi-micro-tag tag-blue">SALES + MEMBERSHIP</span>
+            </div>
+            <div className="finance-kpi-icon-circle blue-circle">
+              <TrendingUp size={19} />
+            </div>
+          </div>
+          <div className="finance-kpi-value">
+            <span className="finance-currency-symbol">₹</span>
+            {financeStats.totalPlatformRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-blue">Realized Income</span>
+            <span className="sub-text">Net product sales + membership fees</span>
+          </div>
+        </div>
+
+        {/* KPI 7: Overall Platform Profit (After Distributor Commissions) */}
         <div className="finance-kpi-card kpi-card-emerald">
           <div className="card-top-beam beam-emerald" />
           <div className="card-watermark"><ShieldCheck size={82} /></div>
           <div className="finance-kpi-header">
             <div>
-              <span className="finance-kpi-title">NET REALIZED REVENUE</span>
-              <span className="kpi-micro-tag tag-emerald">★ REALIZED</span>
+              <span className="finance-kpi-title">OVERALL PLATFORM PROFIT</span>
+              <span className="kpi-micro-tag tag-emerald">★ NET PROFIT</span>
             </div>
             <div className="finance-kpi-icon-circle emerald-circle">
               <ShieldCheck size={19} />
@@ -1036,11 +1114,41 @@ export default function FinanceSettlementPage({
           </div>
           <div className="finance-kpi-value text-emerald">
             <span className="finance-currency-symbol">₹</span>
+            {Math.max(
+              0,
+              financeStats.totalPlatformRevenue -
+                (hubSalesAnalytics?.hubList || []).reduce(
+                  (acc, h) => acc + ((h.lifetimeGrossSales || 0) * ((h.commissionRate || 8) / 100)),
+                  0
+                )
+            ).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-emerald">After Hub Commissions</span>
+            <span className="sub-text">Platform revenue less hub payouts</span>
+          </div>
+        </div>
+
+        {/* KPI 8: Net Realized Order Revenue */}
+        <div className="finance-kpi-card kpi-card-emerald">
+          <div className="card-top-beam beam-emerald" />
+          <div className="card-watermark"><IndianRupee size={82} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">NET ORDER REVENUE</span>
+              <span className="kpi-micro-tag tag-emerald">★ REALIZED</span>
+            </div>
+            <div className="finance-kpi-icon-circle emerald-circle">
+              <IndianRupee size={19} />
+            </div>
+          </div>
+          <div className="finance-kpi-value text-emerald">
+            <span className="finance-currency-symbol">₹</span>
             {financeStats.netRealizedRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-emerald">True Realized</span>
-            <span className="sub-text">Gross less refunds &amp; reversals</span>
+            <span className="sub-stat-pill pill-emerald">Order Sales</span>
+            <span className="sub-text">Gross product sales less refunds</span>
           </div>
         </div>
       </div>
@@ -1063,37 +1171,8 @@ export default function FinanceSettlementPage({
           onClick={() => setActiveFinanceSubTab('overview')}
         >
           <FileText size={16} />
-          <span className="subtab-text-full">Financial Ledger &amp; Sales Audit</span>
-          <span className="subtab-text-short">Ledger &amp; Audit</span>
-        </button>
-
-        <button
-          type="button"
-          className={`finance-subnav-btn ${activeFinanceSubTab === 'queue' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveFinanceSubTab('queue');
-            const currentIds = (orders || [])
-              .filter(o => o.orderStatus === 'CANCELLED' || o.paymentStatus === 'REFUNDED' || o.isReplacement)
-              .map(o => String(o.orderId || o.id));
-            markRefundAlertsAsViewed(currentIds);
-          }}
-        >
-          <RotateCcw size={16} />
-          <span className="subtab-text-full">Refund &amp; Replacement Queue</span>
-          <span className="subtab-text-short">Refund Queue</span>
-          {unreadRefundAlertCount > 0 && (
-            <span className="subnav-count-badge">{unreadRefundAlertCount}</span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className={`finance-subnav-btn ${activeFinanceSubTab === 'rules' ? 'active' : ''}`}
-          onClick={() => setActiveFinanceSubTab('rules')}
-        >
-          <ShieldCheck size={16} />
-          <span className="subtab-text-full">Refund, Replacement &amp; Cancellation Rules</span>
-          <span className="subtab-text-short">Policy Rules</span>
+          <span className="subtab-text-full">Customer Payments &amp; Sales Audit</span>
+          <span className="subtab-text-short">Customer Payments</span>
         </button>
       </div>
 
@@ -1769,224 +1848,6 @@ export default function FinanceSettlementPage({
         </div>
       )}
 
-      {/* ================================================================
-          SUB-TAB 3: REFUND & REPLACEMENT QUEUE & HUB-WISE BREAKDOWN
-          ================================================================ */}
-      {activeFinanceSubTab === 'queue' && (
-        <div className="finance-subtab-pane">
-          {/* 1. Hub-Wise Refund & Cancellation Analysis Table (Requested by User) */}
-          <div className="hub-refund-analysis-card">
-            <div className="hub-refund-header">
-              <div className="hub-refund-title-wrap">
-                <div className="refund-icon-circle">
-                  <Building2 size={20} color="#08267E" />
-                </div>
-                <div>
-                  <h4>Hub-Wise Refund &amp; Cancellation Performance</h4>
-                  <p>Real-time audit of how many orders each primary logistics hub cancelled, refunded, or replaced in transit</p>
-                </div>
-              </div>
-              <span className="hubs-count-pill">{hubRefundAnalytics.length} Primary Hubs Tracked</span>
-            </div>
-
-            <div className="table-responsive-container">
-              <table className="finance-table hub-refund-table">
-                <thead>
-                  <tr>
-                    <th>Primary Regional Hub</th>
-                    <th>Total Dispatches</th>
-                    <th>Cancellations Handled</th>
-                    <th>Customer Refunds</th>
-                    <th>Transit Replacements</th>
-                    <th>Cancellation Rate</th>
-                    <th>Fulfillment Success</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {hubRefundAnalytics.map(h => (
-                    <tr key={h.id}>
-                      <td>
-                        <div className="hub-identity-cell">
-                          <span className="hub-name-bold">{h.businessName}</span>
-                          <span className="hub-sub-details">
-                            PIN: <strong>{h.primaryPincode}</strong> • Mgr: <strong>{h.contactPerson}</strong> ({h.city}, {h.state})
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="count-pill pill-slate">{h.totalOrdersCount} orders</span>
-                        <span className="cell-sub-amount">₹ {h.totalGrossAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                      </td>
-                      <td>
-                        <span className={`count-pill ${h.cancelledOrdersCount > 0 ? 'pill-rose' : 'pill-slate'}`}>
-                          {h.cancelledOrdersCount} cancelled
-                        </span>
-                        <span className="cell-sub-amount text-rose">
-                          ₹ {h.cancelledAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`count-pill ${h.refundedOrdersCount > 0 ? 'pill-amber' : 'pill-slate'}`}>
-                          {h.refundedOrdersCount} refunded
-                        </span>
-                        <span className="cell-sub-amount text-amber">
-                          ₹ {h.refundedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`count-pill ${h.replacementCount > 0 ? 'pill-indigo' : 'pill-slate'}`}>
-                          {h.replacementCount} replacements
-                        </span>
-                        <span className="cell-sub-amount text-indigo">
-                          ≈ ₹ {h.replacementValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`rate-badge ${Number(h.cancelRate) > 10 ? 'rate-high' : 'rate-low'}`}>
-                          {h.cancelRate}%
-                        </span>
-                      </td>
-                      <td>
-                        <div className="success-progress-cell">
-                          <span className="success-pct">{h.successRate}%</span>
-                          <div className="progress-bar-bg">
-                            <div className="progress-bar-fill" style={{ width: `${h.successRate}%` }} />
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="row-link-btn"
-                          onClick={() => {
-                            setActiveFinanceSubTab('overview');
-                            setStatusFilter('REFUNDED');
-                            setSearchQuery(h.primaryPincode || h.businessName);
-                            const currentIds = (orders || [])
-                              .filter(o => o.orderStatus === 'CANCELLED' || o.paymentStatus === 'REFUNDED' || o.isReplacement)
-                              .map(o => String(o.orderId || o.id));
-                            markRefundAlertsAsViewed(currentIds);
-                          }}
-                          title={`View refunded order details for ${h.businessName}`}
-                        >
-                          <Eye size={13} />
-                          <span>View Details</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ================================================================
-          SUB-TAB 4: POLICY RULES & COMPLIANCE ENGINE
-          ================================================================ */}
-      {activeFinanceSubTab === 'rules' && (
-        <div className="finance-subtab-pane">
-          <div className="rules-hero-header">
-            <ShieldCheck size={28} color="#08267E" />
-            <div>
-              <h3>Official Atomy India Cancellation, Refund &amp; Replacement Rules Engine</h3>
-              <p>Standard Operating Procedures (SOP) governing customer rights, administrative authorizations, and financial accounting</p>
-            </div>
-          </div>
-
-          <div className="rules-cards-grid">
-            <div className="rule-card">
-              <div className="rule-badge badge-blue">RULE 01: ORDER CANCELLATION</div>
-              <h4>Instant Free Pre-Dispatch Cancellation</h4>
-              <ul className="rule-list">
-                <li>
-                  <strong>Pre-Dispatch Window:</strong> Customers may cancel an order directly from their account at <em>zero fee</em> as long as the status is <code>PLACED</code> or <code>PROCESSING</code>.
-                </li>
-                <li>
-                  <strong>Post-Dispatch Locked Policy (No Refund):</strong> Once an order is handed to Blue Dart or marked <code>SHIPPED</code>, the customer <strong>cannot cancel the order</strong>. If an order is cancelled or refused post-dispatch, <strong>NO REFUND is issued (0% refund)</strong> as logistics commitments are final.
-                </li>
-                <li>
-                  <strong>Instant Automated Reversal:</strong> Pre-dispatch cancellations trigger an automatic 100% refund authorization to the payment gateway without manual intervention.
-                </li>
-              </ul>
-            </div>
-
-            <div className="rule-card">
-              <div className="rule-badge badge-emerald">RULE 02: 30-DAY 100% REFUND</div>
-              <h4>Consumer Satisfaction &amp; Money-Back Policy</h4>
-              <ul className="rule-list">
-                <li>
-                  <strong>30-Calendar-Day Window:</strong> In line with Atomy's Absolute Quality pledge, customers can return unopened or gently tested items within 30 days of confirmed delivery if dissatisfied.
-                </li>
-                <li>
-                  <strong>Zero Processing Surcharges:</strong> 100% of the product purchase price is refunded.
-                </li>
-                <li>
-                  <strong>Clawback on Point Value (PV):</strong> Any Personal PV and Master Network PV accrued on the refunded items is automatically adjusted from the distributor ledger to prevent network commission fraud.
-                </li>
-              </ul>
-            </div>
-
-            <div className="rule-card">
-              <div className="rule-badge badge-indigo">RULE 03: ZERO-COST REPLACEMENT</div>
-              <h4>Transit Damage &amp; Incorrect Items Only</h4>
-              <ul className="rule-list">
-                <li>
-                  <strong>Transit Damage &amp; Wrong Item Window:</strong> If products arrive damaged in transit before delivery (broken bottle, courier leak, crushed carton) or the wrong SKU is delivered, customers are entitled to an immediate <strong>1-to-1 brand-new replacement</strong>.
-                </li>
-                <li>
-                  <strong>Customer Damage Strictly Void:</strong> If the customer broke, dropped, opened, used, or damaged the item after delivery, replacement is strictly ineligible and will NOT be accepted.
-                </li>
-                <li>
-                  <strong>100% Free Reverse Logistics:</strong> Courier pickup (Blue Dart / Delhivery) is dispatched at <em>zero shipping expense</em> to the customer for verified transit defects.
-                </li>
-                <li>
-                  <strong>Proof Requirement:</strong> Customers must attach clear unboxing photos or videos when submitting a support ticket under category <code>DAMAGED_PRODUCT</code>.
-                </li>
-                <li>
-                  <strong>PV Integrity Preserved:</strong> Because money is not refunded, no PV is deducted on replacements.
-                </li>
-              </ul>
-            </div>
-
-            <div className="rule-card">
-              <div className="rule-badge badge-amber">RULE 04: SETTLEMENT CHANNELS</div>
-              <h4>Payout Timelines &amp; Banking Modes</h4>
-              <ul className="rule-list">
-                <li>
-                  <strong>UPI (Google Pay / PhonePe / Paytm / BHIM):</strong> Reversal credited directly to the customer's source Virtual Payment Address (VPA) within <strong>24 hours</strong>.
-                </li>
-                <li>
-                  <strong>Credit / Debit Cards:</strong> Reversal routed back through the merchant acquiring bank within <strong>3 to 5 business days</strong>.
-                </li>
-                <li>
-                  <strong>Direct Bank Account (NEFT / IMPS):</strong> For Cash on Delivery or Net Banking orders, refunds are credited directly to the customer's linked bank account (Account No. + IFSC) verified in their profile within <strong>5 to 7 business days</strong>.
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="rules-action-strip">
-            <button
-              className="rules-action-btn primary"
-              onClick={() => onNavigateToOrders && onNavigateToOrders()}
-            >
-              <ShoppingBag size={16} />
-              <span>Go to Customer Orders (Execute Refunds)</span>
-            </button>
-
-            <button
-              className="rules-action-btn secondary"
-              onClick={() => onNavigateToSupport && onNavigateToSupport()}
-            >
-              <HelpCircle size={16} />
-              <span>Open Support Desk (Review Damaged Goods Tickets)</span>
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

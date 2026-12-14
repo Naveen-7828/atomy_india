@@ -4,9 +4,9 @@
 .hero-slider-section {
   position: relative;
   width: 100%;
-  max-width: 1360px;
+  max-width: 1580px;
   margin: 16px auto 12px;
-  padding: 0 20px;
+  padding: 0 24px;
   box-sizing: border-box;
   user-select: none;
 }
@@ -255,6 +255,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1280 / 520;
+  max-height: 300px;
   border-radius: 18px;
   overflow: hidden;
   background: linear-gradient(135deg, #131129 0%, #0f172a 100%);

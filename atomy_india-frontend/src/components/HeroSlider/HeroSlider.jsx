@@ -8,6 +8,7 @@ import {
 } from '../../data/mockData';
 import { getHeroSlides } from '../../services/bannerService';
 import { CarouselPauseIcon, CarouselPlayIcon, CarouselLayersIcon } from '../common/CarouselControlsIcons';
+import { handleProductImageError } from '../../utils/imageFallback';
 import './HeroSlider.css';
 
 // Helper to look up product associated with any slide banner
@@ -417,6 +418,7 @@ export default function HeroSlider({
                       alt={slide.title || 'Atomy Promotion'}
                       className={`promo-card-full-img ${slide.fitMode === 'cover' ? 'is-fit-cover' : 'is-fit-blur'} ${slide.hasTextOverlay ? 'is-object-right hide-on-mobile-split' : 'mobile-cover-focus'}`}
                       style={!slide.hasTextOverlay ? { '--mobile-obj-pos': mobileFocusPos } : undefined}
+                      onError={handleProductImageError}
                     />
                     {slide.hasTextOverlay && (
                       <div className="mobile-split-card-inner">

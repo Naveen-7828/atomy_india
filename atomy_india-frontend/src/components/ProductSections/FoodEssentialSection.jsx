@@ -3,6 +3,7 @@ import { ShoppingCart } from 'lucide-react';
 import { FOOD_ESSENTIAL_PRODUCTS } from '../../data/mockData';
 import { onCatalogUpdate } from '../../services/catalogSyncService';
 import ProductPriceDisplay from './ProductPriceDisplay';
+import { handleProductImageError } from '../../utils/imageFallback';
 import './ProductSection.css';
 
 export default function FoodEssentialSection({ onAddToCart, onProductClick, isMember = false }) {
@@ -62,6 +63,7 @@ export default function FoodEssentialSection({ onAddToCart, onProductClick, isMe
                         alt={product.name}
                         className="food-product-img"
                         loading="lazy"
+                        onError={handleProductImageError}
                         onClick={() => onProductClick && onProductClick(product)}
                         style={{ cursor: 'pointer', opacity: isOutOfStock ? 0.6 : 1, filter: isOutOfStock ? 'grayscale(20%)' : 'none' }}
                       />

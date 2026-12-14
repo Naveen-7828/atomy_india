@@ -140,8 +140,9 @@
 
 /* Individual Product Card */
 .product-card {
-  flex: 0 0 calc((100% - 80px) / 5);
+  flex: 0 0 252px;
   min-width: 240px;
+  max-width: 260px;
   background-color: #ffffff;
   display: flex;
   flex-direction: column;

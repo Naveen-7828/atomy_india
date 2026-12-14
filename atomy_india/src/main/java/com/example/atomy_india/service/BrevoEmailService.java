@@ -269,7 +269,7 @@ public class BrevoEmailService {
                 ? order.getCustomerName() : "Customer";
         String orderId = order.getOrderId();
         String safeHub = (hubName != null && !hubName.trim().isEmpty()) ? hubName : "Atomy Regional Logistics Hub";
-        String subject = "🔐 Handover OTP: " + otp + " for Order #" + orderId + " - " + safeHub;
+        String subject = "🔐 Your Atomy 4-Digit Handover PIN: " + otp + " for Order #" + orderId + " - " + safeHub;
 
         String innerContent = "<div style=\"background:#ecfdf5;border:1.5px solid #86efac;border-radius:10px;padding:16px;margin-bottom:20px;\">"
                 + "  <div style=\"color:#166534;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;\">&#128205; IN-STORE COUNTER COLLECTION</div>"
@@ -277,11 +277,11 @@ public class BrevoEmailService {
                 + "</div>"
                 + "<h2 style=\"color:#0f172a;font-size:18px;margin-top:0;\">Hub Pickup Security Verification</h2>"
                 + "<p style=\"color:#475569;font-size:14px;line-height:1.6;\">Hello <strong>" + escapeHtml(name) + "</strong>,</p>"
-                + "<p style=\"color:#475569;font-size:14px;line-height:1.6;\">You (or someone on your behalf) are collecting Order <strong>#" + escapeHtml(orderId) + "</strong> at the regional hub counter. To prevent false collection and confirm safe handover, please tell or show the 6-digit OTP below to the distributor at the counter:</p>"
+                + "<p style=\"color:#475569;font-size:14px;line-height:1.6;\">You (or someone on your behalf) are receiving/collecting Order <strong>#" + escapeHtml(orderId) + "</strong>. To confirm safe handover, please tell the 4-digit personal PIN below to the distributor:</p>"
                 + "<div style=\"background:#f0fdf4;border:2px dashed #16a34a;border-radius:10px;padding:22px;text-align:center;margin:24px 0;\">"
-                + "  <div style=\"font-size:12px;color:#15803d;font-weight:700;letter-spacing:1px;margin-bottom:6px;\">YOUR SECURE HANDOVER OTP</div>"
+                + "  <div style=\"font-size:12px;color:#15803d;font-weight:700;letter-spacing:1px;margin-bottom:6px;\">YOUR FIXED 4-DIGIT HANDOVER PIN</div>"
                 + "  <span style=\"font-size:36px;font-weight:bold;letter-spacing:10px;color:#15803d;font-family:monospace;\">" + escapeHtml(otp) + "</span>"
-                + "  <div style=\"font-size:11.5px;color:#64748b;margin-top:8px;\">Valid for <strong>10 minutes</strong> &bull; One-Time Use</div>"
+                + "  <div style=\"font-size:11.5px;color:#64748b;margin-top:8px;\">Your permanent personal PIN &bull; Same PIN for all deliveries &amp; hub pickups</div>"
                 + "</div>"
                 + "<div style=\"background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:20px;\">"
                 + "  <div style=\"font-size:13px;color:#334155;font-weight:600;margin-bottom:4px;\">Order Details:</div>"

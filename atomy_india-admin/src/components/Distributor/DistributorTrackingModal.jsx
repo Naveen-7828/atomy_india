@@ -192,7 +192,7 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
     ? ['Blue Dart Express', customCourier, 'Other Courier (Manual Entry)']
     : ['Blue Dart Express', 'Other Courier (Manual Entry)'];
 
-  // Trigger 6-digit OTP delivery to customer's registered email via Brevo
+  // Trigger customer's fixed 4-digit PIN delivery to customer's registered email via Brevo
   const handleSendOtp = async () => {
     setOtpErrorMessage('');
     setOtpSuccessMessage('');
@@ -203,20 +203,20 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
       const res = await sendPickupOtp(orderId, distId);
       setOtpSent(true);
       setMaskedEmail(res.maskedEmail || order.customerEmail || 'registered email');
-      setOtpSuccessMessage(res.message || `OTP sent to ${res.maskedEmail || order.customerEmail}`);
+      setOtpSuccessMessage(res.message || `Customer's fixed 4-digit PIN sent to ${res.maskedEmail || order.customerEmail}`);
       setOtpCooldown(30); // 30-second cooldown
     } catch (err) {
-      setOtpErrorMessage(err.message || 'Failed to send OTP to customer email. Please try again.');
+      setOtpErrorMessage(err.message || 'Failed to send PIN to customer email. Please try again.');
     } finally {
       setIsSendingOtp(false);
     }
   };
 
-  // Verify entered 6-digit OTP code against backend
+  // Verify entered 4-digit customer PIN against backend
   const handleVerifyOtp = async () => {
     const cleanOtp = otpValue.trim();
-    if (!cleanOtp || cleanOtp.length !== 6) {
-      setOtpErrorMessage('Please enter the complete 6-digit OTP provided by customer.');
+    if (!cleanOtp || cleanOtp.length !== 4) {
+      setOtpErrorMessage('Please enter the customer\'s 4-digit delivery/pickup PIN.');
       return;
     }
     setOtpErrorMessage('');
@@ -228,20 +228,20 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
 
       setIsOtpVerified(true);
       setCurrentStatus('DELIVERED');
-      setOtpSuccessMessage('✅ OTP Verified Successfully! Parcel handover recorded.');
+      setOtpSuccessMessage('✅ 4-Digit Customer PIN Verified! Handover recorded.');
 
       if (onUpdateSuccess) {
         await onUpdateSuccess(orderId, {
           orderStatus: 'DELIVERED',
           currentStatus: 'DELIVERED',
-          pickupStatus: 'COLLECTED',
+          ...(isPickup ? { pickupStatus: 'COLLECTED' } : {}),
           pickupVerifiedAt: new Date().toISOString(),
           pickupVerifiedBy: distId,
           ...(res.order || {})
         });
       }
     } catch (err) {
-      setOtpErrorMessage(err.message || 'Invalid verification OTP. Please re-check code.');
+      setOtpErrorMessage(err.message || 'Invalid 4-digit customer PIN. Please re-check.');
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -256,9 +256,9 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
       return;
     }
 
-    // Anti-False Pickup Enforcement: If marking DELIVERED for pickup, OTP MUST be verified
-    if (isPickup && currentStatus === 'DELIVERED' && !isOtpVerified) {
-      setErrorMsg('⚠️ Anti-Fraud Protection: Handover requires 6-digit OTP verification! Please verify OTP at counter first.');
+    // Anti-False Handover Enforcement: If marking DELIVERED, 4-digit customer PIN MUST be verified
+    if (currentStatus === 'DELIVERED' && !isOtpVerified) {
+      setErrorMsg('⚠️ Anti-Fraud Protection: Handover requires the customer\'s 4-digit PIN verification first.');
       return;
     }
 
@@ -338,7 +338,7 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
                 <div>
                   <strong style={{ color: '#15803d', fontSize: '13.5px' }}>Hub Store Self-Pickup Order</strong>
                   <div style={{ fontSize: '12px', color: '#334155', marginTop: '2px' }}>
-                    Customer collects parcel directly at your hub counter. Handover requires 6-digit OTP verification.
+                    Customer collects parcel directly at your hub counter. Handover requires the customer's 4-digit personal PIN.
                   </div>
                 </div>
               </div>
@@ -477,138 +477,100 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
                   ) : (
                     <div>
                       <div style={{ fontSize: '12.5px', color: '#475569', marginBottom: '14px' }}>
-                        To prevent false counter collection, trigger a secure 6-digit verification code to the customer's registered email (<strong>{order?.customerEmail}</strong>). The customer will verbally provide the code at your desk.
+                        Ask the customer for their <strong>4-digit permanent delivery/pickup PIN</strong> and enter it below. If the customer forgot their PIN, click <strong>Send Fixed PIN to Email</strong> to email it to <strong>{order?.customerEmail}</strong>.
                       </div>
 
-                      {/* Trigger OTP Button or Active OTP Input Row */}
-                      {!otpSent ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      <div style={{
+                        background: '#f8fafc',
+                        border: '1.5px dashed #08267e',
+                        borderRadius: '8px',
+                        padding: '14px 18px'
+                      }}>
+                        {otpSent && (
+                          <div style={{ fontSize: '12px', color: '#08267e', fontWeight: 600, marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <Mail size={14} />
+                            Fixed 4-digit PIN sent to {maskedEmail || order?.customerEmail}. Ask customer for their PIN:
+                          </div>
+                        )}
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          <input
+                            type="text"
+                            value={otpValue}
+                            onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                            placeholder="4-digit PIN"
+                            maxLength={4}
+                            autoFocus
+                            style={{
+                              width: '150px',
+                              padding: '10px 14px',
+                              fontSize: '18px',
+                              letterSpacing: '6px',
+                              fontWeight: 800,
+                              textAlign: 'center',
+                              fontFamily: 'monospace',
+                              border: '2px solid #08267e',
+                              borderRadius: '8px',
+                              outline: 'none',
+                              background: '#ffffff',
+                              color: '#0f172a'
+                            }}
+                          />
+
                           <button
                             type="button"
-                            onClick={handleSendOtp}
-                            disabled={isSendingOtp}
+                            onClick={handleVerifyOtp}
+                            disabled={isVerifyingOtp || otpValue.trim().length !== 4}
                             style={{
-                              background: '#16a34a',
+                              background: otpValue.trim().length === 4 ? '#16a34a' : '#94a3b8',
                               color: '#ffffff',
                               border: 'none',
                               borderRadius: '8px',
                               padding: '10px 20px',
                               fontSize: '13.5px',
                               fontWeight: 700,
-                              cursor: isSendingOtp ? 'not-allowed' : 'pointer',
+                              cursor: (isVerifyingOtp || otpValue.trim().length !== 4) ? 'not-allowed' : 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: '8px',
-                              boxShadow: '0 2px 8px rgba(22, 163, 74, 0.25)'
+                              gap: '8px'
                             }}
                           >
-                            {isSendingOtp ? (
+                            {isVerifyingOtp ? (
                               <>
-                                <RefreshCw size={15} className="spinner" />
-                                Sending OTP via Brevo...
+                                <RefreshCw size={14} className="spinner" />
+                                Verifying PIN...
                               </>
                             ) : (
                               <>
-                                <KeyRound size={16} />
-                                Trigger Customer Handover OTP
+                                <CheckCircle2 size={16} />
+                                Verify &amp; Confirm Handover
                               </>
                             )}
                           </button>
-                          <span style={{ fontSize: '12px', color: '#64748b' }}>
-                            Customer must be physically present at the counter
-                          </span>
+
+                          <button
+                            type="button"
+                            onClick={handleSendOtp}
+                            disabled={isSendingOtp || otpCooldown > 0}
+                            style={{
+                              background: '#ffffff',
+                              color: otpCooldown > 0 ? '#94a3b8' : '#08267e',
+                              border: `1.5px solid ${otpCooldown > 0 ? '#cbd5e1' : '#08267e'}`,
+                              borderRadius: '8px',
+                              padding: '9px 14px',
+                              fontSize: '12.5px',
+                              fontWeight: 600,
+                              cursor: (isSendingOtp || otpCooldown > 0) ? 'not-allowed' : 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px'
+                            }}
+                          >
+                            <KeyRound size={14} />
+                            {isSendingOtp ? 'Sending PIN...' : (otpCooldown > 0 ? `Resend PIN (${otpCooldown}s)` : 'Send Fixed PIN to Email')}
+                          </button>
                         </div>
-                      ) : (
-                        <div style={{
-                          background: '#f8fafc',
-                          border: '1.5px dashed #08267e',
-                          borderRadius: '8px',
-                          padding: '14px 18px'
-                        }}>
-                          <div style={{ fontSize: '12px', color: '#08267e', fontWeight: 600, marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <Mail size={14} />
-                            6-digit OTP dispatched to {maskedEmail || order?.customerEmail}. Ask customer for code:
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                            <input
-                              type="text"
-                              value={otpValue}
-                              onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                              placeholder="Enter 6-digit OTP"
-                              maxLength={6}
-                              autoFocus
-                              style={{
-                                width: '180px',
-                                padding: '10px 14px',
-                                fontSize: '18px',
-                                letterSpacing: '6px',
-                                fontWeight: 800,
-                                textAlign: 'center',
-                                fontFamily: 'monospace',
-                                border: '2px solid #08267e',
-                                borderRadius: '8px',
-                                outline: 'none',
-                                background: '#ffffff',
-                                color: '#0f172a'
-                              }}
-                            />
-
-                            <button
-                              type="button"
-                              onClick={handleVerifyOtp}
-                              disabled={isVerifyingOtp || otpValue.trim().length !== 6}
-                              style={{
-                                background: otpValue.trim().length === 6 ? '#16a34a' : '#94a3b8',
-                                color: '#ffffff',
-                                border: 'none',
-                                borderRadius: '8px',
-                                padding: '10px 20px',
-                                fontSize: '13.5px',
-                                fontWeight: 700,
-                                cursor: (isVerifyingOtp || otpValue.trim().length !== 6) ? 'not-allowed' : 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '8px'
-                              }}
-                            >
-                              {isVerifyingOtp ? (
-                                <>
-                                  <RefreshCw size={14} className="spinner" />
-                                  Verifying OTP...
-                                </>
-                              ) : (
-                                <>
-                                  <CheckCircle2 size={16} />
-                                  Verify &amp; Confirm Handover
-                                </>
-                              )}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={handleSendOtp}
-                              disabled={isSendingOtp || otpCooldown > 0}
-                              style={{
-                                background: '#ffffff',
-                                color: otpCooldown > 0 ? '#94a3b8' : '#08267e',
-                                border: `1.5px solid ${otpCooldown > 0 ? '#cbd5e1' : '#08267e'}`,
-                                borderRadius: '8px',
-                                padding: '9px 14px',
-                                fontSize: '12.5px',
-                                fontWeight: 600,
-                                cursor: (isSendingOtp || otpCooldown > 0) ? 'not-allowed' : 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px'
-                              }}
-                            >
-                              <RefreshCw size={13} />
-                              {otpCooldown > 0 ? `Resend Code (${otpCooldown}s)` : 'Resend OTP'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
+                      </div>
 
                       {/* Live Feedback Messages */}
                       {otpErrorMessage && (
@@ -753,6 +715,90 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
                   }}
                 />
               </div>
+
+              {currentStatus === 'DELIVERED' && (
+                <div style={{
+                  marginBottom: '16px',
+                  padding: '14px 16px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #86efac',
+                  background: isOtpVerified ? '#f0fdf4' : '#f8fafc'
+                }}>
+                  {isOtpVerified ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#15803d', fontWeight: 700, fontSize: '13px' }}>
+                      <CheckCircle2 size={18} color="#16a34a" />
+                      <span>Customer 4-digit delivery PIN verified!</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ fontSize: '12.5px', color: '#334155', fontWeight: 600, marginBottom: '8px' }}>
+                        Verify Customer's 4-Digit Delivery PIN before marking Delivered:
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <input
+                          type="text"
+                          value={otpValue}
+                          onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                          placeholder="4-digit PIN"
+                          maxLength={4}
+                          style={{
+                            width: '130px',
+                            padding: '8px 12px',
+                            fontSize: '16px',
+                            letterSpacing: '5px',
+                            fontWeight: 800,
+                            textAlign: 'center',
+                            fontFamily: 'monospace',
+                            border: '2px solid #08267e',
+                            borderRadius: '8px',
+                            background: '#ffffff'
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleVerifyOtp}
+                          disabled={isVerifyingOtp || otpValue.trim().length !== 4}
+                          style={{
+                            background: otpValue.trim().length === 4 ? '#16a34a' : '#94a3b8',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '9px 16px',
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            cursor: (isVerifyingOtp || otpValue.trim().length !== 4) ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          {isVerifyingOtp ? 'Verifying...' : 'Verify PIN & Deliver'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSendOtp}
+                          disabled={isSendingOtp || otpCooldown > 0}
+                          style={{
+                            background: '#ffffff',
+                            color: otpCooldown > 0 ? '#94a3b8' : '#08267e',
+                            border: `1.5px solid ${otpCooldown > 0 ? '#cbd5e1' : '#08267e'}`,
+                            borderRadius: '8px',
+                            padding: '8px 12px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: (isSendingOtp || otpCooldown > 0) ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          {isSendingOtp ? 'Sending...' : (otpCooldown > 0 ? `Resend (${otpCooldown}s)` : 'Send Fixed PIN to Email')}
+                        </button>
+                      </div>
+                      {otpErrorMessage && (
+                        <div style={{ marginTop: '8px', color: '#b91c1c', fontSize: '12px', fontWeight: 600 }}>{otpErrorMessage}</div>
+                      )}
+                      {otpSuccessMessage && (
+                        <div style={{ marginTop: '8px', color: '#15803d', fontSize: '12px', fontWeight: 600 }}>{otpSuccessMessage}</div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
 
               <div className="modal-row-2">
                 <div className="modal-form-group">

@@ -164,6 +164,7 @@ export default function ProfilePage({
     dob: currentUser?.dob || '',
     memberId: currentUser?.memberId || '',
     avatar: currentUser?.avatar || '',
+    deliveryPin: currentUser?.deliveryPin || '',
   });
 
   // Edit Profile Form State
@@ -180,6 +181,7 @@ export default function ProfilePage({
       dob: currentUser?.dob || '',
       memberId: isMember ? (currentUser?.memberId || '') : '',
       avatar: currentUser?.avatar || '',
+      deliveryPin: currentUser?.deliveryPin || '',
     };
     setUserData(updated);
     setEditForm(updated);
@@ -221,6 +223,7 @@ export default function ProfilePage({
         state: remoteCustomer.state || currentUser.state || '',
         pincode: remoteCustomer.pincode || currentUser.pincode || '',
         avatar: remoteCustomer.avatar || savedAvatar || '',
+        deliveryPin: remoteCustomer.deliveryPin || currentUser.deliveryPin || '',
       };
       setUserData(liveData);
       setEditForm(liveData);
@@ -3303,6 +3306,55 @@ export default function ProfilePage({
             }
           />
         </TouchableOpacity>
+
+        {/* 3b. Fixed 4-Digit Delivery & Pickup PIN (Read-Only) */}
+        {Boolean(userData.deliveryPin) && (
+          <View
+            style={{
+              marginHorizontal: 16,
+              marginTop: 10,
+              marginBottom: 4,
+              backgroundColor: '#F0F7FF',
+              borderWidth: 1,
+              borderColor: '#BFDBFE',
+              borderRadius: 14,
+              padding: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#08267E' }}>
+                Delivery &amp; Hub Pickup PIN (Fixed)
+              </Text>
+              <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 3 }}>
+                Share this permanent 4-digit PIN at delivery or hub pickup. Cannot be changed.
+              </Text>
+            </View>
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderWidth: 1.5,
+                borderColor: '#08267E',
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 19,
+                  fontWeight: '800',
+                  letterSpacing: 4,
+                  color: '#08267E',
+                }}
+              >
+                {userData.deliveryPin}
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* 4. Counters Summary Row */}
         <View style={styles.countersCard}>

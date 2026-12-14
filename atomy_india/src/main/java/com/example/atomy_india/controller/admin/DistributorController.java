@@ -35,6 +35,9 @@ public class DistributorController {
     @Autowired(required = false)
     private SupportTicketRepository ticketRepository;
 
+    @Autowired(required = false)
+    private CustomerUserRepository customerUserRepository;
+
     public DistributorController(DistributorRepository distributorRepository,
                                  CustomerOrderRepository customerOrderRepository,
                                  OrderTrackingRepository trackingRepository,
@@ -549,6 +552,37 @@ public class DistributorController {
         ));
     }
 
+    private String resolveOrEnsureCustomerPin(CustomerOrder order) {
+        if (order == null) return null;
+        if (customerUserRepository != null) {
+            CustomerUser user = null;
+            if (order.getCustomerEmail() != null && !order.getCustomerEmail().trim().isEmpty()) {
+                user = customerUserRepository.findByEmail(order.getCustomerEmail().trim().toLowerCase()).orElse(null);
+            }
+            if (user != null) {
+                String pin = user.getDeliveryPin();
+                if (pin != null && pin.trim().matches("\\d{4}")) {
+                    return pin.trim();
+                }
+                int code = 1000 + new java.security.SecureRandom().nextInt(9000);
+                String generated = String.valueOf(code);
+                user.setDeliveryPin(generated);
+                customerUserRepository.save(user);
+                return generated;
+            }
+        }
+        // Fallback for guest orders without a CustomerUser record
+        String orderPin = order.getPickupOtp();
+        if (orderPin != null && orderPin.trim().matches("\\d{4}")) {
+            return orderPin.trim();
+        }
+        int code = 1000 + new java.security.SecureRandom().nextInt(9000);
+        String generated = String.valueOf(code);
+        order.setPickupOtp(generated);
+        customerOrderRepository.save(order);
+        return generated;
+    }
+
     @PostMapping("/orders/{orderId}/send-pickup-otp")
     public ResponseEntity<?> sendPickupOtp(
             @PathVariable String orderId,
@@ -561,18 +595,15 @@ public class DistributorController {
 
         String customerEmail = order.getCustomerEmail();
         if (customerEmail == null || customerEmail.trim().isEmpty()) {
-            return ResponseEntity.status(400).body(Map.of("error", "This order does not have a registered customer email address for OTP delivery."));
+            return ResponseEntity.status(400).body(Map.of("error", "This order does not have a registered customer email address for PIN delivery."));
         }
 
         if (order.getOrderStatus() == CustomerOrder.OrderStatus.DELIVERED || "COLLECTED".equalsIgnoreCase(order.getPickupStatus())) {
             return ResponseEntity.status(400).body(Map.of("error", "This parcel has already been collected and marked Delivered."));
         }
 
-        // Generate 6-digit secure numeric OTP
-        int code = 100000 + new java.security.SecureRandom().nextInt(900000);
-        String otp = String.valueOf(code);
-        order.setPickupOtp(otp);
-        order.setPickupOtpExpiresAt(LocalDateTime.now().plusMinutes(10));
+        // Send the customer's existing fixed 4-digit personal PIN (never generate a new random OTP)
+        String fixedPin = resolveOrEnsureCustomerPin(order);
         order.setPickupOtpAttempts(0);
         customerOrderRepository.save(order);
 
@@ -587,15 +618,14 @@ public class DistributorController {
         }
 
         if (brevoEmailService != null) {
-            brevoEmailService.sendPickupVerificationOtp(order, otp, hubName);
+            brevoEmailService.sendPickupVerificationOtp(order, fixedPin, hubName);
         }
 
         String maskedEmail = maskEmailAddress(customerEmail);
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "Verification OTP sent successfully to " + maskedEmail,
-                "maskedEmail", maskedEmail,
-                "expiresInSeconds", 600
+                "message", "Customer's fixed 4-digit PIN sent successfully to " + maskedEmail,
+                "maskedEmail", maskedEmail
         ));
     }
 
@@ -611,61 +641,69 @@ public class DistributorController {
         CustomerOrder order = orderOpt.get();
 
         String inputOtp = payload != null ? payload.get("otp") : null;
-        if (inputOtp == null || inputOtp.trim().isEmpty()) {
-            return ResponseEntity.status(400).body(Map.of("error", "Please enter the 6-digit verification OTP provided by the customer."));
+        if (inputOtp == null || !inputOtp.trim().matches("\\d{4}")) {
+            return ResponseEntity.status(400).body(Map.of("error", "Please enter the customer's 4-digit delivery/pickup PIN."));
         }
 
-        if (order.getPickupOtp() == null || order.getPickupOtp().trim().isEmpty()) {
-            return ResponseEntity.status(400).body(Map.of("error", "No active OTP generated for this order. Please click 'Send Verification OTP' first."));
+        String expectedPin = resolveOrEnsureCustomerPin(order);
+        if (expectedPin == null || expectedPin.trim().isEmpty()) {
+            return ResponseEntity.status(400).body(Map.of("error", "Customer PIN could not be resolved for this order."));
         }
 
         int attempts = order.getPickupOtpAttempts() != null ? order.getPickupOtpAttempts() : 0;
         if (attempts >= 5) {
-            return ResponseEntity.status(400).body(Map.of("error", "Maximum verification attempts exceeded (5/5). Please request a new OTP."));
+            return ResponseEntity.status(400).body(Map.of("error", "Maximum verification attempts exceeded (5/5). Please click 'Send PIN to Email' to reset attempts."));
         }
 
-        if (order.getPickupOtpExpiresAt() != null && LocalDateTime.now().isAfter(order.getPickupOtpExpiresAt())) {
-            return ResponseEntity.status(400).body(Map.of("error", "Verification OTP has expired (10-minute limit). Please trigger a new OTP."));
-        }
-
-        if (!order.getPickupOtp().trim().equals(inputOtp.trim())) {
+        if (!expectedPin.trim().equals(inputOtp.trim())) {
             int newAttempts = attempts + 1;
             order.setPickupOtpAttempts(newAttempts);
             customerOrderRepository.save(order);
             int remaining = Math.max(0, 5 - newAttempts);
             return ResponseEntity.status(400).body(Map.of(
-                    "error", "Invalid OTP entered. " + remaining + " attempt(s) remaining.",
+                    "error", "Invalid 4-digit PIN entered. " + remaining + " attempt(s) remaining.",
                     "remainingAttempts", remaining
             ));
         }
 
-        // OTP Verified Successfully! Advance to Stage 4: DELIVERED / COLLECTED
+        // Fixed PIN Verified Successfully! Advance to Stage 4: DELIVERED / COLLECTED
         order.setPickupOtp(null);
         order.setPickupOtpExpiresAt(null);
         order.setPickupOtpAttempts(0);
         order.setPickupVerifiedAt(LocalDateTime.now());
         order.setPickupVerifiedBy(distributorId != null ? distributorId : "Hub Counter Staff");
-        order.setPickupStatus("COLLECTED");
+        boolean isStorePickup = "STORE_PICKUP".equalsIgnoreCase(order.getFulfillmentType())
+                || "HUB_PICKUP".equalsIgnoreCase(order.getFulfillmentType())
+                || (order.getPickupStatus() != null && !"NONE".equalsIgnoreCase(order.getPickupStatus()));
+        if (isStorePickup) {
+            order.setPickupStatus("COLLECTED");
+            order.setDistributorDispatchStatus("COLLECTED_BY_CUSTOMER");
+        } else {
+            order.setDistributorDispatchStatus("DELIVERED");
+        }
         order.setOrderStatus(CustomerOrder.OrderStatus.DELIVERED);
-        order.setDistributorDispatchStatus("COLLECTED_BY_CUSTOMER");
         order.setDeliveredAt(LocalDateTime.now());
 
         // Update tracking checkpoints
         OrderTracking tracking = trackingRepository.findByOrderId(orderId).orElseGet(() -> {
             OrderTracking t = new OrderTracking();
             t.setOrderId(orderId);
-            t.setCourierPartner("Regional Hub Self-Pickup");
-            t.setTrackingNumber("PICKUP-" + orderId);
+            t.setCourierPartner(isStorePickup ? "Regional Hub Self-Pickup" : "Atomy Regional Delivery");
+            t.setTrackingNumber((isStorePickup ? "PICKUP-" : "DEL-") + orderId);
             return t;
         });
         tracking.setCurrentStatus("DELIVERED");
-        tracking.setEstimatedDelivery("Delivered & Collected at Hub");
-        appendTrackingCheckpoint(tracking, "DELIVERED", order.getHubAddress() != null ? order.getHubAddress() : "Regional Hub Counter", "Customer OTP verified in-person at hub counter. Parcel handed over successfully.");
+        tracking.setEstimatedDelivery(isStorePickup ? "Delivered & Collected at Hub" : "Delivered to Customer");
+        appendTrackingCheckpoint(tracking, "DELIVERED",
+                order.getHubAddress() != null ? order.getHubAddress() : "Regional Hub Counter",
+                isStorePickup
+                        ? "Customer 4-digit PIN verified in-person at hub counter. Parcel handed over successfully."
+                        : "Customer 4-digit PIN verified at delivery. Parcel handed over successfully.");
         trackingRepository.save(tracking);
 
         customerOrderRepository.save(order);
 
-        // Send pickup success confirmation email
+        // Send pickup/delivery success confirmation email
         String hubName = order.getAssignedDistributorName() != null ? order.getAssignedDistributorName() : "Atomy Regional Logistics Hub";
         if (brevoEmailService != null) {
             brevoEmailService.sendPickupDeliveredConfirmation(order, hubName);
@@ -673,7 +711,7 @@ public class DistributorController {
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "OTP verified! Order successfully marked as DELIVERED / COLLECTED.",
+                "message", "Customer 4-digit PIN verified! Order successfully marked as DELIVERED.",
                 "order", order
         ));
     }

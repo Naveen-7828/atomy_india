@@ -113,9 +113,9 @@
 
 /* Category Container */
 .category-container {
-  max-width: 1280px;
+  max-width: 1580px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 24px;
 }
 
 /* 2. Category Hero Banner (matches Image 1: in.atomy.com) */
@@ -478,8 +478,8 @@
 
 /* Product Card Style - Clean Boxed Style with Accent Ribbon */
 .cate-product-card {
-  flex: 0 0 240px;
-  width: 240px;
+  flex: 0 0 252px;
+  width: 252px;
   background: #ffffff;
   border-radius: 10px;
   border: 1px solid #e5e7eb;
@@ -919,7 +919,7 @@
 
 .cate-products-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
   gap: 28px 20px;
 }
 

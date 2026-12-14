@@ -334,8 +334,8 @@ export default function DistributorOrdersScreen({
   };
 
   const handleVerifyOtp = async () => {
-    if (!otpModalOrder || !otpInput.trim()) {
-      onToast && onToast('Please enter the 6-digit Pickup OTP.', 'error');
+    if (!otpModalOrder || otpInput.trim().length !== 4) {
+      onToast && onToast('Please enter the customer\'s 4-digit PIN.', 'error');
       return;
     }
     setBusyId(otpModalOrder.orderId);
@@ -694,7 +694,7 @@ export default function DistributorOrdersScreen({
                           style={[styles.dropdownItem, active && styles.dropdownItemSelected]}
                           onPress={() => {
                             setStatusMenuOpen(false);
-                            if (isPickup && stage.value === 'DELIVERED') {
+                            if (stage.value === 'DELIVERED') {
                               setOtpInput('');
                               setOtpModalOrder(ord);
                               return;
@@ -1111,13 +1111,13 @@ export default function DistributorOrdersScreen({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Store Pickup Verification</Text>
+              <Text style={styles.modalTitle}>Customer Handover PIN Verification</Text>
               <TouchableOpacity onPress={() => setOtpModalOrder(null)}>
                 <Ionicons name="close" size={22} color={COLORS.textMuted} />
               </TouchableOpacity>
             </View>
             <Text style={styles.modalSub}>
-              Order #{otpModalOrder?.orderId} • Customer: {otpModalOrder?.customerEmail || otpModalOrder?.customerName}
+              Order #{otpModalOrder?.orderId} • Ask customer for their 4-digit PIN
             </Text>
 
             <TouchableOpacity
@@ -1130,23 +1130,23 @@ export default function DistributorOrdersScreen({
               ) : (
                 <>
                   <Ionicons name="mail-outline" size={16} color={COLORS.primary} />
-                  <Text style={styles.sendOtpBtnText}>Send 6-Digit OTP to Customer Email</Text>
+                  <Text style={styles.sendOtpBtnText}>Send Fixed 4-Digit PIN to Customer Email</Text>
                 </>
               )}
             </TouchableOpacity>
 
             <TextInput
               style={styles.otpInput}
-              placeholder="Enter 6-digit OTP"
+              placeholder="Enter 4-digit PIN"
               placeholderTextColor={COLORS.textLight}
               keyboardType="number-pad"
-              maxLength={6}
+              maxLength={4}
               value={otpInput}
-              onChangeText={setOtpInput}
+              onChangeText={(txt) => setOtpInput(txt.replace(/\D/g, '').slice(0, 4))}
             />
 
             <TouchableOpacity style={styles.modalPrimaryBtn} onPress={handleVerifyOtp}>
-              <Text style={styles.modalPrimaryBtnText}>Verify OTP &amp; Complete Handover</Text>
+              <Text style={styles.modalPrimaryBtnText}>Verify PIN &amp; Complete Handover</Text>
             </TouchableOpacity>
           </View>
         </View>

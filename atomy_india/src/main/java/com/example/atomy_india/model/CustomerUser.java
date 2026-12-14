@@ -63,6 +63,9 @@ public class CustomerUser {
     @Field("redeemed_pv")
     private Long redeemedPv = 0L;
 
+    @Field("delivery_pin")
+    private String deliveryPin;
+
     public CustomerUser() {
         this.createdAt = LocalDateTime.now();
         this.role = "CUSTOMER";
@@ -248,5 +251,13 @@ public class CustomerUser {
 
     public void setRedeemedPv(Long redeemedPv) {
         this.redeemedPv = redeemedPv != null ? redeemedPv : 0L;
+    }
+
+    public String getDeliveryPin() {
+        return deliveryPin;
+    }
+
+    public void setDeliveryPin(String deliveryPin) {
+        this.deliveryPin = deliveryPin;
     }
 }
