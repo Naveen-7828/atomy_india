@@ -23,11 +23,13 @@ import {
   ShieldCheck,
   Sparkles,
   Lock,
-  User
+  User,
+  ShoppingBag
 } from 'lucide-react';
 import Header from '../Header/Header';
 import DistributorOverviewTab from './DistributorOverviewTab';
 import DistributorInventoryPage from './DistributorInventoryPage';
+import DistributorPurchasePage from './DistributorPurchasePage';
 import DistributorOrdersPage from './DistributorOrdersPage';
 import DistributorCustomersPage from './DistributorCustomersPage';
 import DistributorSupportPage from './DistributorSupportPage';
@@ -1425,6 +1427,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
   const NAV_ITEMS = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard, isLocked: isSubstituteStandby },
     { id: 'inventory', label: isEditingProductView ? 'Catalog Editor (Active)' : 'Inventory & Stock', icon: Boxes, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
+    { id: 'purchase', label: 'Purchase Stock', icon: ShoppingBag, isLocked: isSubstituteStandby || isPrimaryMyselfOnLeave },
     { id: 'orders', label: 'Customer Orders', icon: Package, badge: (!isSubstituteStandby && delayedOrders.length > 0) ? `${delayedOrders.length} Late` : null, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
     { id: 'customers', label: 'Customer Details', icon: Users, isLocked: isSubstituteStandby },
     { id: 'support', label: 'Customer Support', icon: Headphones, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
@@ -1906,6 +1909,20 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
                     isLeaveLocked={isPrimaryMyselfOnLeave}
                     substituteName={substituteName}
                     onResumeDuty={handleDirectResumeDuty}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'purchase' && (
+                <div className="admin-tab-content">
+                  <DistributorPurchasePage
+                    distributor={currentDist}
+                    onInventoryUpdated={() => {
+                      setRefreshInventoryKey((k) => k + 1);
+                      loadDistributorData && loadDistributorData(true);
+                    }}
+                    isStandby={isSubstituteStandby}
+                    isLeaveLocked={isPrimaryMyselfOnLeave}
                   />
                 </div>
               )}

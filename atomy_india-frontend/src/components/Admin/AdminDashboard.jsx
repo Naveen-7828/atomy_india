@@ -287,7 +287,7 @@ export default function AdminDashboard({ onBackToStore }) {
         phone: '+91 98765 43210',
         employeeId: 'AT-IN-001',
         department: 'E-Commerce Operations & Supply Chain',
-        location: 'Gurugram HQ, India',
+        location: 'Bangalore HQ, India',
         twoFactorEnabled: true,
         lastLogin: 'Today, 09:30 AM (IST)',
         sessionIp: '192.168.1.104 (Secure VPN)'
@@ -300,7 +300,7 @@ export default function AdminDashboard({ onBackToStore }) {
         phone: '+91 98765 43210',
         employeeId: 'AT-IN-001',
         department: 'E-Commerce Operations & Supply Chain',
-        location: 'Gurugram HQ, India',
+        location: 'Bangalore HQ, India',
         twoFactorEnabled: true,
         lastLogin: 'Today, 09:30 AM (IST)',
         sessionIp: '192.168.1.104 (Secure VPN)'

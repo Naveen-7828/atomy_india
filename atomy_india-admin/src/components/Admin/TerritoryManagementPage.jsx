@@ -26,6 +26,7 @@ import {
 import { fetchDistributorList } from '../../services/distributorService';
 import DeliveryStatusStepper from '../Orders/DeliveryStatusStepper';
 import '../Admin/AdminDashboard.css';
+import './FinanceSettlementPage.css';
 import './TerritoryManagementPage.css';
 
 // Helper to resolve order stage and label for high-level overview
@@ -1119,46 +1120,73 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
       </div>
 
       {/* 2. Top 3 KPI Cards as requested: Total Distributors, Total Covered Area, Commission */}
-      <div className="territory-stats-grid" style={{ marginBottom: '24px' }}>
+      <div className="finance-kpi-grid" style={{ marginBottom: '24px' }}>
         {/* KPI 1: Total Distributors */}
-        <div className="territory-stat-card" style={{ borderLeft: '4px solid #08267E' }}>
-          <div className="territory-stat-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span>Total Distributors</span>
-            <Building2 size={18} color="#08267E" />
+        <div className="finance-kpi-card kpi-card-blue">
+          <div className="card-top-beam beam-blue" />
+          <div className="card-watermark"><Building2 size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">TOTAL DISTRIBUTORS</span>
+              <span className="kpi-micro-tag tag-blue">ACTIVE HUBS</span>
+            </div>
+            <div className="finance-kpi-icon-circle blue-circle">
+              <Building2 size={19} />
+            </div>
           </div>
-          <div className="territory-stat-value" style={{ color: '#0f172a' }}>
-            {totalDistributorsCount} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>Active Regional Hub{totalDistributorsCount !== 1 ? 's' : ''}</span>
+          <div className="finance-kpi-value">
+            {totalDistributorsCount}
+            <span className="kpi-unit-label">Active Regional Hub{totalDistributorsCount !== 1 ? 's' : ''}</span>
           </div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '4px' }}>
-            Authorized regional franchise logistics partners
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-blue">Authorized</span>
+            <span className="sub-text">Regional franchise logistics partners</span>
           </div>
         </div>
 
         {/* KPI 2: Total Covered Area */}
-        <div className="territory-stat-card" style={{ borderLeft: '4px solid #16a34a' }}>
-          <div className="territory-stat-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span>Total Covered Area</span>
-            <MapPin size={18} color="#16a34a" />
+        <div className="finance-kpi-card kpi-card-emerald">
+          <div className="card-top-beam beam-emerald" />
+          <div className="card-watermark"><MapPin size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">TOTAL COVERED AREA</span>
+              <span className="kpi-micro-tag tag-emerald">TERRITORY PINS</span>
+            </div>
+            <div className="finance-kpi-icon-circle emerald-circle">
+              <MapPin size={19} />
+            </div>
           </div>
-          <div className="territory-stat-value" style={{ color: '#16a34a' }}>
-            {totalCoveredPins} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>Covered Territory PIN{totalCoveredPins !== 1 ? 's' : ''}</span>
+          <div className="finance-kpi-value">
+            {totalCoveredPins}
+            <span className="kpi-unit-label">Covered Territory PIN{totalCoveredPins !== 1 ? 's' : ''}</span>
           </div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '4px' }}>
-            Dedicated regional courier and hub coverage
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-emerald">Live Coverage</span>
+            <span className="sub-text">Dedicated regional courier &amp; hub reach</span>
           </div>
         </div>
 
         {/* KPI 3: Commission Model */}
-        <div className="territory-stat-card" style={{ borderLeft: '4px solid #f59e0b' }}>
-          <div className="territory-stat-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span>Partner Commission</span>
-            <IndianRupee size={18} color="#f59e0b" />
+        <div className="finance-kpi-card kpi-card-amber">
+          <div className="card-top-beam beam-amber" />
+          <div className="card-watermark"><IndianRupee size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">PARTNER COMMISSION</span>
+              <span className="kpi-micro-tag tag-amber">MARGIN MODEL</span>
+            </div>
+            <div className="finance-kpi-icon-circle amber-circle">
+              <IndianRupee size={19} />
+            </div>
           </div>
-          <div className="territory-stat-value" style={{ color: '#d97706' }}>
-            7.5% - 8.0% <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>Per Order</span>
+          <div className="finance-kpi-value">
+            7.5% - 8.0%
+            <span className="kpi-unit-label">Per Order</span>
           </div>
-          <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '4px' }}>
-            Auto-credited margin per fulfilled territory delivery
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-amber">Auto-Credited</span>
+            <span className="sub-text">Margin per fulfilled territory delivery</span>
           </div>
         </div>
       </div>

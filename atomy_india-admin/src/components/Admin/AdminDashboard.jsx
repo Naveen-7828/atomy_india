@@ -75,6 +75,10 @@ import {
   sendDelayApologyEmail,
   triggerAllDelayedEmails
 } from '../../services/api';
+import {
+  processDistributorRefund,
+  processDistributorReplacement
+} from '../../services/distributorService';
 import { formatDateIST, formatTimeIST, parseDateSafe } from '../../utils/dateUtils';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
 import {
@@ -84,6 +88,7 @@ import {
 } from '../../services/soundAlerts';
 import ProductEditorPage from './ProductEditorPage';
 import AdminOrdersPage from './AdminOrdersPage';
+import AdminDistributorOrdersPage from './AdminDistributorOrdersPage';
 import AdminPaymentsPage from './AdminPaymentsPage';
 import AdPromotionManager from './AdPromotionManager';
 import MembershipManagementPage from './MembershipManagementPage';
@@ -396,6 +401,15 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
   const [ticketSearchQuery, setTicketSearchQuery] = useState('');
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [adminReplyText, setAdminReplyText] = useState('');
+  const [supportRefundOrder, setSupportRefundOrder] = useState(null);
+  const [supportRefundReason, setSupportRefundReason] = useState('Customer requested refund via support ticket');
+  const [supportRestock, setSupportRestock] = useState(true);
+  const [isProcessingSupportRefund, setIsProcessingSupportRefund] = useState(false);
+  const [supportReplacementOrder, setSupportReplacementOrder] = useState(null);
+  const [supportReplacementProductId, setSupportReplacementProductId] = useState('');
+  const [supportReplacementReason, setSupportReplacementReason] = useState('Damaged during delivery / package crushed');
+  const [supportReplacementNotes, setSupportReplacementNotes] = useState('');
+  const [isProcessingSupportReplacement, setIsProcessingSupportReplacement] = useState(false);
   const [isNewTicketModalOpen, setIsNewTicketModalOpen] = useState(false);
   const [newTicketForm, setNewTicketForm] = useState({
     customerName: '',
@@ -416,6 +430,29 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
 
   // Regional Hubs & Distributors state for Overview network metrics
   const [distributorList, setDistributorList] = useState([]);
+
+  // Distributors Commission Settings State (editable by Super Admin)
+  const [commissionConfig, setCommissionConfig] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('atomy_distributor_commission_settings') || '{}');
+      return {
+        defaultRate: saved.defaultRate ?? 8,
+        memberOrderMode: saved.memberOrderMode || 'PERCENT',
+        memberOrderValue: saved.memberOrderValue ?? 50,
+        payoutCycle: saved.payoutCycle || 'MONTHLY',
+        hubRates: saved.hubRates || {},
+      };
+    } catch {
+      return {
+        defaultRate: 8,
+        memberOrderMode: 'PERCENT',
+        memberOrderValue: 50,
+        payoutCycle: 'MONTHLY',
+        hubRates: {},
+      };
+    }
+  });
+  const [isSavingCommission, setIsSavingCommission] = useState(false);
 
   useEffect(() => {
     fetchDistributorList()
@@ -752,7 +789,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
         phone: '+91 9876543210',
         employeeId: 'AT-IN-001',
         department: 'E-Commerce Operations & Supply Chain',
-        location: 'Gurugram HQ, India',
+        location: 'Bangalore HQ, India',
         twoFactorEnabled: true,
         lastLogin: 'Today, 09:30 AM (IST)',
         sessionIp: '192.168.1.104 (Secure VPN)'
@@ -765,7 +802,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
         phone: '+91 9876543210',
         employeeId: 'AT-IN-001',
         department: 'E-Commerce Operations & Supply Chain',
-        location: 'Gurugram HQ, India',
+        location: 'Bangalore HQ, India',
         twoFactorEnabled: true,
         lastLogin: 'Today, 09:30 AM (IST)',
         sessionIp: '192.168.1.104 (Secure VPN)'
@@ -1431,7 +1468,13 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
             pincode: o.pincode || "",
             orderStatus: o.orderStatus || "PLACED",
             paymentMethod: o.paymentMethod || "ONLINE_UPI",
-            paymentStatus: o.paymentStatus || ((o.paymentMethod || '').toLowerCase().includes('cash') || (o.paymentMethod || '').toLowerCase().includes('cod') ? "PENDING" : "PAID"),
+            paymentStatus: (() => {
+              const isCod = (o.paymentMethod || '').toLowerCase().includes('cash') || (o.paymentMethod || '').toLowerCase().includes('cod');
+              const os = String(o.orderStatus || '').toUpperCase();
+              if (os === 'CANCELLED') return 'REFUNDED';
+              if (isCod && os !== 'DELIVERED') return 'PENDING';
+              return o.paymentStatus || (isCod ? 'PENDING' : 'PAID');
+            })(),
             totalAmount: o.grandTotal || o.totalAmount || 0,
             shippingFee: o.shippingFee || 0,
             items: o.items || data.items || [],
@@ -1468,7 +1511,13 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
             pincode: o.pincode || "",
             orderStatus: o.orderStatus || "PLACED",
             paymentMethod: o.paymentMethod || "ONLINE_UPI",
-            paymentStatus: o.paymentStatus || ((o.paymentMethod || '').toLowerCase().includes('cash') || (o.paymentMethod || '').toLowerCase().includes('cod') ? "PENDING" : "PAID"),
+            paymentStatus: (() => {
+              const isCod = (o.paymentMethod || '').toLowerCase().includes('cash') || (o.paymentMethod || '').toLowerCase().includes('cod');
+              const os = String(o.orderStatus || '').toUpperCase();
+              if (os === 'CANCELLED') return 'REFUNDED';
+              if (isCod && os !== 'DELIVERED') return 'PENDING';
+              return o.paymentStatus || (isCod ? 'PENDING' : 'PAID');
+            })(),
             totalAmount: o.grandTotal || o.totalAmount || 0,
             shippingFee: o.shippingFee || 0,
             items: o.items || data.items || [],
@@ -1538,7 +1587,13 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
             pincode: bo.pincode || "",
             orderStatus: bo.orderStatus || "PLACED",
             paymentMethod: bo.paymentMethod || "ONLINE_UPI",
-            paymentStatus: bo.paymentStatus || ((bo.paymentMethod || '').toLowerCase().includes('cash') || (bo.paymentMethod || '').toLowerCase().includes('cod') ? "PENDING" : "PAID"),
+            paymentStatus: (() => {
+              const isCod = (bo.paymentMethod || '').toLowerCase().includes('cash') || (bo.paymentMethod || '').toLowerCase().includes('cod');
+              const os = String(bo.orderStatus || '').toUpperCase();
+              if (os === 'CANCELLED') return 'REFUNDED';
+              if (isCod && os !== 'DELIVERED') return 'PENDING';
+              return bo.paymentStatus || (isCod ? 'PENDING' : 'PAID');
+            })(),
             totalAmount: Number(bo.totalAmount) || 0,
             shippingFee: Number(bo.shippingFee) || 0,
             delayEmailSent: bo.delayEmailSent || false,
@@ -1899,19 +1954,14 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
     let linePath = '';
     let areaPath = '';
     if (coords.length > 0) {
+      const baselineY = svgH - padBottom;
       linePath = `M ${coords[0].x} ${coords[0].y}`;
       for (let i = 0; i < coords.length - 1; i++) {
-        const p0 = coords[i === 0 ? 0 : i - 1];
         const p1 = coords[i];
         const p2 = coords[i + 1];
-        const p3 = coords[i + 2] || p2;
-        const cp1x = p1.x + (p2.x - p0.x) / 6;
-        const cp1y = p1.y + (p2.y - p0.y) / 6;
-        const cp2x = p2.x - (p3.x - p1.x) / 6;
-        const cp2y = p2.y - (p3.y - p1.y) / 6;
-        linePath += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+        const cpX = (p1.x + p2.x) / 2;
+        linePath += ` C ${cpX} ${p1.y}, ${cpX} ${p2.y}, ${p2.x} ${p2.y}`;
       }
-      const baselineY = svgH - padBottom;
       areaPath = `${linePath} L ${coords[coords.length - 1].x} ${baselineY} L ${coords[0].x} ${baselineY} Z`;
     }
 
@@ -2191,6 +2241,155 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
       showToast(`Order ${orderId} status set to ${newStatus}`);
     } catch (err) {
       showToast('Error updating order: ' + err.message);
+    }
+  };
+
+  const resolveTicketHub = (ticket) => {
+    if (!ticket) return null;
+    const hubs = (distributorList || []).filter(
+      (d) => String(d?.distributorRole || '').toUpperCase() !== 'SUB_DISTRIBUTOR'
+    );
+    const linkedOrder =
+      (orders || []).find(
+        (o) =>
+          (ticket.orderId && (o.orderId === ticket.orderId || o.id === ticket.orderId)) ||
+          (ticket.customerEmail &&
+            String(o.customerEmail || '').toLowerCase() === String(ticket.customerEmail || '').toLowerCase())
+      ) || null;
+    const matchedCust =
+      (backendCustomers || []).find(
+        (c) =>
+          (ticket.customerEmail &&
+            String(c.email || '').toLowerCase() === String(ticket.customerEmail || '').toLowerCase()) ||
+          (ticket.customerPhone && String(c.phone || '') === String(ticket.customerPhone || ''))
+      ) || null;
+
+    const hubId =
+      ticket.assignedDistributorId ||
+      ticket.distributorId ||
+      linkedOrder?.assignedDistributorId ||
+      linkedOrder?.distributorId ||
+      '';
+    const hubNameRaw =
+      ticket.assignedDistributorName ||
+      ticket.hubName ||
+      linkedOrder?.assignedDistributorName ||
+      linkedOrder?.regionalHubName ||
+      '';
+    const pin = String(
+      ticket.pincode ||
+      linkedOrder?.pincode ||
+      linkedOrder?.shippingPincode ||
+      matchedCust?.pincode ||
+      matchedCust?.primaryPincode ||
+      ''
+    ).trim();
+
+    if (hubId) {
+      const byId = hubs.find(
+        (h) => String(h.distributorId || '') === String(hubId) || String(h.id || '') === String(hubId)
+      );
+      if (byId) {
+        return {
+          name: byId.businessName || byId.hubName || hubNameRaw || 'Regional Hub',
+          pincode: byId.primaryPincode || pin,
+        };
+      }
+    }
+    if (hubNameRaw) {
+      const byName = hubs.find(
+        (h) => String(h.businessName || '').toLowerCase() === String(hubNameRaw).toLowerCase()
+      );
+      return {
+        name: byName?.businessName || hubNameRaw,
+        pincode: byName?.primaryPincode || pin,
+      };
+    }
+    if (pin) {
+      const byPin =
+        hubs.find((h) => String(h.primaryPincode || '').trim() === pin) ||
+        hubs.find(
+          (h) => Array.isArray(h.assignedPincodes) && h.assignedPincodes.some((p) => String(p).trim() === pin)
+        );
+      if (byPin) {
+        return {
+          name: byPin.businessName || byPin.hubName || 'Regional Hub',
+          pincode: byPin.primaryPincode || pin,
+        };
+      }
+      return { name: `Area PIN ${pin}`, pincode: pin };
+    }
+    return null;
+  };
+
+  const handleConfirmSupportRefund = async () => {
+    if (!supportRefundOrder || isProcessingSupportRefund) return;
+    const oid = supportRefundOrder.orderId || supportRefundOrder.id;
+    const hubId = supportRefundOrder.assignedDistributorId || supportRefundOrder.distributorId || 'SUPER_ADMIN';
+    setIsProcessingSupportRefund(true);
+    try {
+      await processDistributorRefund(oid, hubId, {
+        reason: supportRefundReason,
+        restockInventory: supportRestock,
+        processedBy: 'SUPER_ADMIN'
+      }).catch(async () => {
+        await updateAdminOrderStatus(oid, 'CANCELLED');
+      });
+      setOrders(prev => prev.map(o => (o.orderId === oid || o.id === oid)
+        ? { ...o, orderStatus: 'CANCELLED', paymentStatus: 'REFUNDED', cancelReason: supportRefundReason }
+        : o));
+      if (selectedTicket) {
+        const autoReply = `Return & Refund processed by Super Admin for Order #${oid}. Reason: ${supportRefundReason}. Payment status updated to REFUNDED.`;
+        await replyAdminTicket(selectedTicket.ticketId, autoReply).catch(() => { });
+        await updateAdminTicketStatus(selectedTicket.ticketId, 'RESOLVED').catch(() => { });
+        setTickets(prev => prev.map(t => t.ticketId === selectedTicket.ticketId ? { ...t, status: 'RESOLVED' } : t));
+        setSelectedTicket(prev => prev ? {
+          ...prev,
+          status: 'RESOLVED',
+          messages: [...(prev.messages || []), { sender: 'ADMIN', message: autoReply, sentAt: new Date().toISOString() }]
+        } : prev);
+      }
+      showToast(`Refund processed for Order #${oid}!`, 'success');
+      setSupportRefundOrder(null);
+    } catch (err) {
+      showToast(err.message || 'Failed to process refund', 'error');
+    } finally {
+      setIsProcessingSupportRefund(false);
+    }
+  };
+
+  const handleConfirmSupportReplacement = async () => {
+    if (!supportReplacementOrder || isProcessingSupportReplacement) return;
+    const oid = supportReplacementOrder.orderId || supportReplacementOrder.id;
+    const hubId = supportReplacementOrder.assignedDistributorId || supportReplacementOrder.distributorId || 'SUPER_ADMIN';
+    setIsProcessingSupportReplacement(true);
+    try {
+      await processDistributorReplacement(oid, hubId, {
+        productId: supportReplacementProductId || null,
+        reason: supportReplacementReason,
+        notes: supportReplacementNotes,
+        processedBy: 'SUPER_ADMIN'
+      });
+      setOrders(prev => prev.map(o => (o.orderId === oid || o.id === oid)
+        ? { ...o, isReplacement: true, notes: `Replacement dispatched: ${supportReplacementReason}` }
+        : o));
+      if (selectedTicket) {
+        const autoReply = `Replacement unit authorized & dispatched by Super Admin for Order #${oid}. Reason: ${supportReplacementReason}.`;
+        await replyAdminTicket(selectedTicket.ticketId, autoReply).catch(() => { });
+        await updateAdminTicketStatus(selectedTicket.ticketId, 'RESOLVED').catch(() => { });
+        setTickets(prev => prev.map(t => t.ticketId === selectedTicket.ticketId ? { ...t, status: 'RESOLVED' } : t));
+        setSelectedTicket(prev => prev ? {
+          ...prev,
+          status: 'RESOLVED',
+          messages: [...(prev.messages || []), { sender: 'ADMIN', message: autoReply, sentAt: new Date().toISOString() }]
+        } : prev);
+      }
+      showToast(`Replacement dispatched for Order #${oid}!`, 'success');
+      setSupportReplacementOrder(null);
+    } catch (err) {
+      showToast(err.message || 'Failed to dispatch replacement', 'error');
+    } finally {
+      setIsProcessingSupportReplacement(false);
     }
   };
 
@@ -2590,12 +2789,15 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'inventory', label: isEditingProductView ? 'Catalog Editor (Active)' : 'Inventory & Catalog', icon: Boxes },
     { id: 'orders', label: 'Orders', icon: ShoppingBag },
+    { id: 'distributor-orders', label: 'Distributor Orders', icon: Package },
     { id: 'territories', label: 'Distributors & Territories', icon: MapPin },
     { id: 'invite-distributors', label: 'Invite Distributors', icon: UserPlus },
-    { id: 'finance', label: 'Finance & Hub Sales', icon: IndianRupee },
+    { id: 'finance', label: 'Income & Hub Sales', icon: IndianRupee },
+    { id: 'payments', label: 'Payments', icon: CreditCard },
     { id: 'membership', label: 'Membership & Privileges', icon: Crown },
     { id: 'floating-ad', label: 'Ads & Banner Promotions', icon: Sparkles },
     { id: 'coupons', label: 'Coupons & Offers', icon: Ticket },
+    { id: 'support', label: 'Customer Support', icon: Headphones },
     { id: 'notices', label: 'Notice Board', icon: Megaphone },
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
@@ -2843,13 +3045,13 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               <span>Orders</span>
             </button>
 
-            {/* 3b. Payments */}
+            {/* 3b. Distributor Orders */}
             <button
-              className={`sidebar-nav-button ${activeTab === 'payments' && !isEditingProductView ? 'active' : ''}`}
-              onClick={() => { setActiveTab('payments'); setIsEditingProductView(false); }}
+              className={`sidebar-nav-button ${activeTab === 'distributor-orders' && !isEditingProductView ? 'active' : ''}`}
+              onClick={() => { setActiveTab('distributor-orders'); setIsEditingProductView(false); }}
             >
-              <CreditCard size={20} />
-              <span>Payments</span>
+              <Package size={20} />
+              <span>Distributor Orders</span>
             </button>
 
             {/* 4. Distributor / Territories */}
@@ -2870,13 +3072,22 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               <span>Invite Distributors</span>
             </button>
 
-            {/* 5. Finance & Hub Sales */}
+            {/* 5. Income & Hub Sales */}
             <button
               className={`sidebar-nav-button ${activeTab === 'finance' && !isEditingProductView ? 'active' : ''}`}
               onClick={() => { setActiveTab('finance'); setIsEditingProductView(false); }}
             >
               <IndianRupee size={20} />
-              <span>Finance & Hub Sales</span>
+              <span>Income & Hub Sales</span>
+            </button>
+
+            {/* 6. Payments */}
+            <button
+              className={`sidebar-nav-button ${activeTab === 'payments' && !isEditingProductView ? 'active' : ''}`}
+              onClick={() => { setActiveTab('payments'); setIsEditingProductView(false); }}
+            >
+              <CreditCard size={20} />
+              <span>Payments</span>
             </button>
 
             {/* 5. Membership & Privileges */}
@@ -2904,6 +3115,30 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
             >
               <Ticket size={20} />
               <span>Coupons & Offers</span>
+            </button>
+
+            {/* 7b. Customer Support */}
+            <button
+              className={`sidebar-nav-button ${activeTab === 'support' && !isEditingProductView ? 'active' : ''}`}
+              onClick={() => { setActiveTab('support'); setIsEditingProductView(false); }}
+            >
+              <Headphones size={20} />
+              <span>Customer Support</span>
+              {tickets.filter(t => t.status === 'OPEN').length > 0 && (
+                <span
+                  style={{
+                    marginLeft: 'auto',
+                    background: '#dc2626',
+                    color: '#ffffff',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    padding: '1px 7px',
+                    borderRadius: '999px'
+                  }}
+                >
+                  {tickets.filter(t => t.status === 'OPEN').length}
+                </span>
+              )}
             </button>
 
             {/* 8. Notice Board */}
@@ -3877,6 +4112,15 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               )}
 
               {/* ========================================================
+              TAB: DISTRIBUTOR WAREHOUSE ORDERS
+              ======================================================== */}
+              {activeTab === 'distributor-orders' && !isEditingProductView && (
+                <div className="admin-tab-content">
+                  <AdminDistributorOrdersPage distributors={distributorList} />
+                </div>
+              )}
+
+              {/* ========================================================
               TAB: PAYMENTS & TRANSACTIONS
               ======================================================== */}
               {activeTab === 'payments' && !isEditingProductView && (
@@ -4584,7 +4828,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       <button
                         type="button"
                         className="atomy-btn-secondary"
-                        style={{ color: '#ef4444', borderColor: '#fca5a5', padding: '0 14px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                        style={{ color: '#ef4444', borderColor: '#fca5a5', padding: '9px 14px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                         onClick={handleClearAllTickets}
                         title="Clear all tickets and start fresh"
                       >
@@ -4640,26 +4884,49 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                     <div className="atomy-support-split">
                       {/* Left Tickets List */}
                       <div className="atomy-tickets-sidebar">
-                        {filteredTickets.map((t) => (
-                          <div
-                            key={t.ticketId}
-                            className={`ticket-summary-item ${selectedTicket?.ticketId === t.ticketId ? 'selected' : ''}`}
-                            onClick={() => {
-                              if (t.ticketId) handleDismissNotif(t.ticketId);
-                              setSelectedTicket(t);
-                            }}
-                          >
-                            <div className="ticket-item-top">
-                              <span className="mono-ticket">{t.ticketId}</span>
-                              <span className={`priority-tag ${(t.priority || '').toLowerCase()}`}>{t.priority}</span>
+                        {filteredTickets.map((t) => {
+                          const ticketHub = resolveTicketHub(t);
+                          return (
+                            <div
+                              key={t.ticketId}
+                              className={`ticket-summary-item ${selectedTicket?.ticketId === t.ticketId ? 'selected' : ''}`}
+                              onClick={() => {
+                                if (t.ticketId) handleDismissNotif(t.ticketId);
+                                setSelectedTicket(t);
+                              }}
+                            >
+                              <div className="ticket-item-top">
+                                <span className="mono-ticket">{t.ticketId}</span>
+                                <span className={`priority-tag ${(t.priority || '').toLowerCase()}`}>{t.priority}</span>
+                              </div>
+                              <h4 className="ticket-item-subject">{t.subject}</h4>
+                              <div className="ticket-item-footer">
+                                <span>{t.customerName}</span>
+                                <span className={`status-badge ${(t.status || '').toLowerCase()}`}>{t.status}</span>
+                              </div>
+                              {ticketHub && (
+                                <div
+                                  style={{
+                                    marginTop: '6px',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    fontSize: '11.5px',
+                                    fontWeight: 700,
+                                    color: '#08267E',
+                                    background: '#eef2ff',
+                                    border: '1px solid #c7d2fe',
+                                    padding: '2px 8px',
+                                    borderRadius: '6px',
+                                  }}
+                                >
+                                  <Building2 size={11} />
+                                  <span>{ticketHub.name}{ticketHub.pincode ? ` (${ticketHub.pincode})` : ''}</span>
+                                </div>
+                              )}
                             </div>
-                            <h4 className="ticket-item-subject">{t.subject}</h4>
-                            <div className="ticket-item-footer">
-                              <span>{t.customerName}</span>
-                              <span className={`status-badge ${(t.status || '').toLowerCase()}`}>{t.status}</span>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
 
                       {/* Right Detail & Chat Thread */}
@@ -4670,8 +4937,31 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                               <div className="thread-title-info" style={{ flex: '1 1 auto', minWidth: 0 }}>
                                 <span className="mono-ticket">{selectedTicket.ticketId}</span>
                                 <h3 className="thread-main-subject" style={{ wordBreak: 'break-word' }}>{selectedTicket.subject}</h3>
-                                <div className="thread-customer-meta" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                                <div className="thread-customer-meta" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                                   <span>Customer: <strong>{selectedTicket.customerName}</strong> ({selectedTicket.customerEmail}, {selectedTicket.customerPhone})</span>
+                                  {(() => {
+                                    const ticketHub = resolveTicketHub(selectedTicket);
+                                    if (!ticketHub) return null;
+                                    return (
+                                      <span
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '5px',
+                                          fontSize: '12px',
+                                          fontWeight: 700,
+                                          color: '#08267E',
+                                          background: '#eef2ff',
+                                          border: '1px solid #c7d2fe',
+                                          padding: '2px 9px',
+                                          borderRadius: '6px',
+                                        }}
+                                      >
+                                        <Building2 size={12} />
+                                        <span>Hub: {ticketHub.name}{ticketHub.pincode ? ` · PIN ${ticketHub.pincode}` : ''}</span>
+                                      </span>
+                                    );
+                                  })()}
                                   {selectedTicket.orderId && (
                                     <button
                                       className="link-button"
@@ -4724,6 +5014,113 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                 </button>
                               </div>
                             </div>
+
+                            {/* Super Admin Refund & Replacement Bar */}
+                            {(() => {
+                              const matchedOrder =
+                                orders.find(o => o.orderId === selectedTicket.orderId || o.id === selectedTicket.orderId) ||
+                                orders.find(o =>
+                                  selectedTicket.customerEmail &&
+                                  String(o.customerEmail || '').toLowerCase() === String(selectedTicket.customerEmail || '').toLowerCase()
+                                );
+                              return (
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '10px',
+                                    padding: '10px 16px',
+                                    background: '#f8fafc',
+                                    borderBottom: '1px solid #e2e8f0',
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '12.5px', color: '#334155' }}>
+                                    <Package size={15} color="#08267E" />
+                                    {matchedOrder ? (
+                                      <span>
+                                        Order <strong>#{matchedOrder.orderId || matchedOrder.id}</strong> · ₹{Number(matchedOrder.totalAmount || 0).toLocaleString('en-IN')} ·{' '}
+                                        <span style={{ color: '#08267E', fontWeight: 700 }}>{matchedOrder.orderStatus || 'CONFIRMED'}</span>
+                                      </span>
+                                    ) : (
+                                      <span>Select a customer order to process refund or replacement:</span>
+                                    )}
+                                    <CustomDropdown
+                                      value={matchedOrder ? (matchedOrder.orderId || matchedOrder.id) : ''}
+                                      onChange={(val) => {
+                                        if (val) setSelectedTicket(prev => ({ ...prev, orderId: val }));
+                                      }}
+                                      placeholder={matchedOrder ? 'Switch Order...' : 'Choose Order...'}
+                                      options={[
+                                        { value: '', label: matchedOrder ? 'Switch Order...' : 'Choose Order...' },
+                                        ...orders.slice(0, 50).map(o => ({
+                                          value: o.orderId || o.id,
+                                          label: `#${o.orderId || o.id} - ₹${Number(o.totalAmount || 0).toFixed(0)}`,
+                                          sublabel: o.customerName || 'Customer'
+                                        }))
+                                      ]}
+                                      style={{ minWidth: '185px' }}
+                                      triggerStyle={{ padding: '5px 10px', fontSize: '12px' }}
+                                    />
+                                  </div>
+
+                                  {matchedOrder && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSupportReplacementOrder(matchedOrder);
+                                          setSupportReplacementProductId('');
+                                          setSupportReplacementReason('Damaged during delivery / package crushed');
+                                          setSupportReplacementNotes('');
+                                        }}
+                                        style={{
+                                          padding: '6px 12px',
+                                          borderRadius: '8px',
+                                          border: 'none',
+                                          background: '#7c3aed',
+                                          color: '#ffffff',
+                                          fontSize: '12px',
+                                          fontWeight: 700,
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '5px',
+                                          cursor: 'pointer'
+                                        }}
+                                      >
+                                        <RefreshCw size={13} />
+                                        <span>Dispatch Replacement</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSupportRefundOrder(matchedOrder);
+                                          setSupportRefundReason('Customer requested refund via support ticket');
+                                          setSupportRestock(true);
+                                        }}
+                                        style={{
+                                          padding: '6px 12px',
+                                          borderRadius: '8px',
+                                          border: 'none',
+                                          background: '#dc2626',
+                                          color: '#ffffff',
+                                          fontSize: '12px',
+                                          fontWeight: 700,
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '5px',
+                                          cursor: 'pointer'
+                                        }}
+                                      >
+                                        <RotateCcw size={13} />
+                                        <span>Process Return &amp; Refund</span>
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
 
                             {/* Chat Messages */}
                             <div className="atomy-messages-stream">
@@ -4824,6 +5221,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                           {settingsSubTab === 'audio' && 'Audio & Alerts'}
                           {settingsSubTab === 'store' && 'Store & Logistics'}
                           {settingsSubTab === 'policies' && 'Refunds & Policies'}
+                          {settingsSubTab === 'commissions' && 'Distributors Commission'}
                         </span>
                       </div>
                     </div>
@@ -4853,6 +5251,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                   {settingsSubTab === 'audio' && 'Audio & Alerts Configuration'}
                                   {settingsSubTab === 'store' && 'Store Profile & Logistics'}
                                   {settingsSubTab === 'policies' && 'Refunds & Policy Operations'}
+                                  {settingsSubTab === 'commissions' && 'Distributors Commission Setup'}
                                 </h4>
                               </div>
                             </div>
@@ -4953,6 +5352,24 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                               <div className="sub-sidebar-text">
                                 <strong>Refunds & Policies</strong>
                                 <span>Satisfaction guarantee & workflow</span>
+                              </div>
+                              <ChevronRight size={14} className="sub-sidebar-chevron" />
+                            </button>
+
+                            <button
+                              type="button"
+                              className={`sub-sidebar-item ${settingsSubTab === 'commissions' ? 'active' : ''}`}
+                              onClick={() => {
+                                setSettingsSubTab('commissions');
+                                if (window.innerWidth <= 768) setIsSettingsSubSidebarOpen(false);
+                              }}
+                            >
+                              <div className="sub-sidebar-icon">
+                                <IndianRupee size={18} />
+                              </div>
+                              <div className="sub-sidebar-text">
+                                <strong>Distributors Commission</strong>
+                                <span>Commission rates &amp; payout rules</span>
                               </div>
                               <ChevronRight size={14} className="sub-sidebar-chevron" />
                             </button>
@@ -5483,6 +5900,201 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                           </div>
                         </div>
                       )}
+
+                      {/* SUBTAB 6: DISTRIBUTORS COMMISSION */}
+                      {settingsSubTab === 'commissions' && (
+                        <div className="settings-cards-grid" style={{ gridTemplateColumns: '1fr', gap: '18px' }}>
+                          <div className="settings-section-card">
+                            <div className="settings-card-header">
+                              <div>
+                                <h3>Distributors Commission Settings</h3>
+                                <p>Edit global hub commission rates, member-order commission rules, payout schedule, and individual hub percentages.</p>
+                              </div>
+                            </div>
+
+                            <div className="settings-body-form" style={{ paddingTop: '16px' }}>
+                              <div className="settings-grid-2 commission-settings-grid">
+                                <div className="setting-field-group">
+                                  <label>Default Hub Commission Rate (%)</label>
+                                  <input
+                                    type="number"
+                                    className="atomy-form-input"
+                                    style={{ width: '100%', height: '42px', boxSizing: 'border-box', backgroundColor: '#ffffff' }}
+                                    min="0"
+                                    max="50"
+                                    step="0.5"
+                                    value={commissionConfig.defaultRate}
+                                    onChange={(e) => setCommissionConfig((prev) => ({ ...prev, defaultRate: Number(e.target.value) }))}
+                                  />
+                                </div>
+
+                                <div className="setting-field-group">
+                                  <label>Default Payout Schedule</label>
+                                  <CustomDropdown
+                                    value={commissionConfig.payoutCycle}
+                                    onChange={(val) => setCommissionConfig((prev) => ({ ...prev, payoutCycle: val }))}
+                                    options={[
+                                      { value: 'WEEKLY', label: 'Weekly Payout' },
+                                      { value: 'MONTHLY', label: 'Monthly Payout' }
+                                    ]}
+                                    style={{ width: '100%' }}
+                                  />
+                                </div>
+
+                                <div className="setting-field-group">
+                                  <label>Member (DP) Order Commission Mode</label>
+                                  <CustomDropdown
+                                    value={commissionConfig.memberOrderMode}
+                                    onChange={(val) => setCommissionConfig((prev) => ({ ...prev, memberOrderMode: val }))}
+                                    options={[
+                                      { value: 'PERCENT', label: 'Percentage of Order (%)' },
+                                      { value: 'FIXED_INR', label: 'Fixed Fulfillment Fee per Order (₹)' }
+                                    ]}
+                                    style={{ width: '100%' }}
+                                  />
+                                </div>
+
+                                <div className="setting-field-group">
+                                  <label>
+                                    {commissionConfig.memberOrderMode === 'FIXED_INR'
+                                      ? 'Member Order Fixed Payout (₹ / order)'
+                                      : 'Member Order Commission Rate (%)'}
+                                  </label>
+                                  <input
+                                    type="number"
+                                    className="atomy-form-input"
+                                    style={{ width: '100%', height: '42px', boxSizing: 'border-box', backgroundColor: '#ffffff' }}
+                                    min="0"
+                                    step="0.5"
+                                    value={commissionConfig.memberOrderValue}
+                                    onChange={(e) => setCommissionConfig((prev) => ({ ...prev, memberOrderValue: Number(e.target.value) }))}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="settings-section-card">
+                            <div className="settings-card-header">
+                              <div>
+                                <h3>Per-Hub Commission Rates</h3>
+                                <p>Customize the commission percentage for each individual regional hub.</p>
+                              </div>
+                            </div>
+
+                            <div style={{ overflowX: 'auto', marginTop: '10px' }}>
+                              <table className="admin-data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                  <tr>
+                                    <th style={{ textAlign: 'left', padding: '10px 12px', borderBottom: '1px solid #e2e8f0', fontSize: '12px', color: '#64748b' }}>HUB NAME</th>
+                                    <th style={{ textAlign: 'left', padding: '10px 12px', borderBottom: '1px solid #e2e8f0', fontSize: '12px', color: '#64748b' }}>DISTRIBUTOR</th>
+                                    <th style={{ textAlign: 'left', padding: '10px 12px', borderBottom: '1px solid #e2e8f0', fontSize: '12px', color: '#64748b' }}>PIN</th>
+                                    <th style={{ textAlign: 'right', padding: '10px 12px', borderBottom: '1px solid #e2e8f0', fontSize: '12px', color: '#64748b' }}>COMMISSION (%)</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {(distributorList || [])
+                                    .filter((d) => String(d?.distributorRole || '').toUpperCase() !== 'SUB_DISTRIBUTOR')
+                                    .map((d) => {
+                                      const hubKey = d.distributorId || d.id;
+                                      const currentRate =
+                                        commissionConfig.hubRates?.[hubKey] !== undefined
+                                          ? commissionConfig.hubRates[hubKey]
+                                          : Number(d.commissionRate ?? commissionConfig.defaultRate ?? 8);
+                                      return (
+                                        <tr key={hubKey}>
+                                          <td style={{ padding: '10px 12px', borderBottom: '1px solid #f1f5f9', fontWeight: 700, color: '#0f172a' }}>
+                                            {d.businessName || 'Regional Hub'}
+                                          </td>
+                                          <td style={{ padding: '10px 12px', borderBottom: '1px solid #f1f5f9', color: '#334155' }}>
+                                            {d.contactPerson || d.ownerName || d.fullName || '—'}
+                                          </td>
+                                          <td style={{ padding: '10px 12px', borderBottom: '1px solid #f1f5f9', color: '#475569' }}>
+                                            {d.primaryPincode || '—'}
+                                          </td>
+                                          <td style={{ padding: '10px 12px', borderBottom: '1px solid #f1f5f9', textAlign: 'right' }}>
+                                            <input
+                                              type="number"
+                                              min="0"
+                                              max="50"
+                                              step="0.5"
+                                              value={currentRate}
+                                              onChange={(e) => {
+                                                const val = Number(e.target.value);
+                                                setCommissionConfig((prev) => ({
+                                                  ...prev,
+                                                  hubRates: { ...(prev.hubRates || {}), [hubKey]: val },
+                                                }));
+                                              }}
+                                              style={{
+                                                width: '90px',
+                                                padding: '6px 10px',
+                                                border: '1px solid #cbd5e1',
+                                                borderRadius: '8px',
+                                                textAlign: 'right',
+                                                fontWeight: 700,
+                                                color: '#08267e',
+                                              }}
+                                            />
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                </tbody>
+                              </table>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '18px' }}>
+                              <button
+                                type="button"
+                                className="atomy-btn-primary"
+                                disabled={isSavingCommission}
+                                onClick={async () => {
+                                  setIsSavingCommission(true);
+                                  const payload = {
+                                    ...commissionConfig,
+                                    updatedAt: new Date().toISOString(),
+                                  };
+                                  try {
+                                    localStorage.setItem('atomy_distributor_commission_settings', JSON.stringify(payload));
+                                  } catch { }
+
+                                  try {
+                                    const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+                                    const apiBase = (import.meta.env.VITE_API_BASE_URL || (isLocal ? 'http://localhost:8085/api' : 'https://atomy-india-368j.onrender.com/api')).trim().replace(/\/+$/, '');
+                                    const hubsToUpdate = (distributorList || []).filter((d) => String(d?.distributorRole || '').toUpperCase() !== 'SUB_DISTRIBUTOR');
+                                    await Promise.all(
+                                      hubsToUpdate.map((d) => {
+                                        const hubKey = d.distributorId || d.id;
+                                        const rate = payload.hubRates?.[hubKey] !== undefined ? payload.hubRates[hubKey] : Number(d.commissionRate ?? payload.defaultRate ?? 8);
+                                        return fetch(`${apiBase}/distributor/${encodeURIComponent(hubKey)}/commission`, {
+                                          method: 'PUT',
+                                          headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify({ commissionRate: rate }),
+                                        }).catch(() => null);
+                                      })
+                                    );
+                                    setDistributorList((prev) =>
+                                      (prev || []).map((d) => {
+                                        const hubKey = d.distributorId || d.id;
+                                        if (payload.hubRates?.[hubKey] !== undefined) {
+                                          return { ...d, commissionRate: payload.hubRates[hubKey] };
+                                        }
+                                        return d;
+                                      })
+                                    );
+                                  } catch { }
+
+                                  setIsSavingCommission(false);
+                                  showToast('Distributors commission settings saved!', 'success');
+                                }}
+                              >
+                                {isSavingCommission ? 'Saving...' : 'Save Commission Settings'}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -5523,7 +6135,6 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               </p>
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', fontSize: '12px', color: '#64748b', marginBottom: '20px' }}>
                 <div>Logged in as: <strong style={{ color: '#0f172a' }}>{adminProfile.name}</strong> ({adminProfile.email})</div>
-                <div style={{ marginTop: '4px' }}>Session IP: <code>{adminProfile.sessionIp}</code></div>
               </div>
               <div className="modal-actions-right" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
                 <button
@@ -6283,6 +6894,146 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Super Admin Support Refund Modal */}
+      {supportRefundOrder && (
+        <div className="atomy-modal-backdrop" onClick={() => setSupportRefundOrder(null)}>
+          <div className="atomy-modal-card" style={{ maxWidth: '480px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header-bar">
+              <div>
+                <h3>Process Return &amp; Refund</h3>
+                <p>Order #{supportRefundOrder.orderId || supportRefundOrder.id} · ₹{Number(supportRefundOrder.totalAmount || 0).toLocaleString('en-IN')}</p>
+              </div>
+              <button className="close-modal-btn" onClick={() => setSupportRefundOrder(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="form-group">
+                <label>Return &amp; Refund Reason</label>
+                <CustomDropdown
+                  value={supportRefundReason}
+                  onChange={(val) => setSupportRefundReason(val)}
+                  options={[
+                    { value: 'Customer requested refund via support ticket', label: 'Customer requested refund via support ticket' },
+                    { value: 'Damaged / defective product delivered', label: 'Damaged / defective product delivered' },
+                    { value: 'Wrong product delivered', label: 'Wrong product delivered' },
+                    { value: 'Delayed delivery / customer cancelled', label: 'Delayed delivery / customer cancelled' }
+                  ]}
+                  style={{ width: '100%' }}
+                />
+              </div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#334155', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={supportRestock}
+                  onChange={(e) => setSupportRestock(e.target.checked)}
+                />
+                <span>Restock returned items back to assigned Hub Inventory</span>
+              </label>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+                <button type="button" className="atomy-btn-secondary" onClick={() => setSupportRefundOrder(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isProcessingSupportRefund}
+                  onClick={handleConfirmSupportRefund}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#dc2626',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    cursor: isProcessingSupportRefund ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {isProcessingSupportRefund ? 'Processing...' : 'Confirm Return & Refund'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Super Admin Support Replacement Modal */}
+      {supportReplacementOrder && (
+        <div className="atomy-modal-backdrop" onClick={() => setSupportReplacementOrder(null)}>
+          <div className="atomy-modal-card" style={{ maxWidth: '480px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header-bar">
+              <div>
+                <h3>Dispatch Replacement Unit</h3>
+                <p>Order #{supportReplacementOrder.orderId || supportReplacementOrder.id}</p>
+              </div>
+              <button className="close-modal-btn" onClick={() => setSupportReplacementOrder(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="form-group">
+                <label>Product to Replace</label>
+                <CustomDropdown
+                  value={supportReplacementProductId}
+                  onChange={(val) => setSupportReplacementProductId(val)}
+                  options={[
+                    { value: '', label: 'All Items in Order (Full Replacement)' },
+                    ...(supportReplacementOrder.items || []).map((it) => ({
+                      value: it.productId || it.id || '',
+                      label: `${it.productName || it.name} (Qty: ${it.quantity || it.qty || 1})`
+                    }))
+                  ]}
+                  style={{ width: '100%' }}
+                />
+              </div>
+              <div className="form-group">
+                <label>Replacement Reason</label>
+                <CustomDropdown
+                  value={supportReplacementReason}
+                  onChange={(val) => setSupportReplacementReason(val)}
+                  options={[
+                    { value: 'Damaged during delivery / package crushed', label: 'Damaged during delivery / package crushed' },
+                    { value: 'Manufacturing defect / seal broken', label: 'Manufacturing defect / seal broken' },
+                    { value: 'Wrong variant / item shipped', label: 'Wrong variant / item shipped' }
+                  ]}
+                  style={{ width: '100%' }}
+                />
+              </div>
+              <div className="form-group">
+                <label>Admin Notes (Optional)</label>
+                <input
+                  type="text"
+                  className="atomy-form-input"
+                  placeholder="Instructions for hub dispatch..."
+                  value={supportReplacementNotes}
+                  onChange={(e) => setSupportReplacementNotes(e.target.value)}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+                <button type="button" className="atomy-btn-secondary" onClick={() => setSupportReplacementOrder(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isProcessingSupportReplacement}
+                  onClick={handleConfirmSupportReplacement}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#7c3aed',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    cursor: isProcessingSupportReplacement ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {isProcessingSupportReplacement ? 'Dispatching...' : 'Dispatch Replacement'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

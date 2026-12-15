@@ -22,6 +22,7 @@ import {
   Navigation,
 } from 'lucide-react';
 import { fetchDistributorList } from '../../services/distributorService';
+import './FinanceSettlementPage.css';
 import './AdminOrdersPage.css';
 
 const FALLBACK_IMG = 'https://resources.atomy.com/20261001111257/common/images/no_img_square.jpg';
@@ -137,6 +138,33 @@ export default function AdminOrdersPage({
       active = false;
     };
   }, []);
+
+  const orderKpis = useMemo(() => {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayMs = todayStart.getTime();
+
+    let todaysOrders = 0;
+    let pendingOrders = 0;
+
+    (orders || []).forEach((o) => {
+      const rawDate = o?.createdAt || o?.orderDate || o?.updatedAt;
+      const ts = rawDate ? new Date(rawDate).getTime() : 0;
+      if (ts >= todayMs) {
+        todaysOrders += 1;
+      }
+      const st = String(o?.orderStatus || '').toUpperCase();
+      if (!isDeliveredStatus(o) && !st.includes('CANCEL') && !st.includes('REFUND')) {
+        pendingOrders += 1;
+      }
+    });
+
+    return {
+      todaysOrders,
+      totalOrders: (orders || []).length,
+      pendingOrders,
+    };
+  }, [orders]);
 
   // Build product image lookup map from catalog
   const productMap = useMemo(() => {
@@ -648,6 +676,93 @@ export default function AdminOrdersPage({
         </div>
         <div className="ao-count-pill">
           Showing <strong>{filteredOrders.length}</strong> of <strong>{orders.length}</strong> Orders
+        </div>
+      </div>
+
+      {/* 3 KPI Cards: Today's Orders, Total Orders, Pending Orders */}
+      <div className="finance-kpi-grid">
+        <div
+          role="button"
+          tabIndex={0}
+          className={`finance-kpi-card kpi-card-blue ${datePreset === 'TODAY' ? 'ao-kpi-selected' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => {
+            setDatePreset('TODAY');
+            setStatusFilter('ALL');
+          }}
+        >
+          <div className="card-top-beam beam-blue" />
+          <div className="card-watermark"><Calendar size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">TODAY&apos;S ORDERS</span>
+              <span className="kpi-micro-tag tag-blue">● LIVE TODAY</span>
+            </div>
+            <div className="finance-kpi-icon-circle blue-circle">
+              <Calendar size={19} />
+            </div>
+          </div>
+          <div className="finance-kpi-value">{orderKpis.todaysOrders}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-blue">Today</span>
+            <span className="sub-text">Placed today across all hubs</span>
+          </div>
+        </div>
+
+        <div
+          role="button"
+          tabIndex={0}
+          className={`finance-kpi-card kpi-card-purple ${datePreset === 'ALL' && statusFilter === 'ALL' ? 'ao-kpi-selected' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => {
+            setDatePreset('ALL');
+            setStatusFilter('ALL');
+          }}
+        >
+          <div className="card-top-beam beam-purple" />
+          <div className="card-watermark"><Package size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">TOTAL ORDERS</span>
+              <span className="kpi-micro-tag tag-purple">ALL-TIME VOLUME</span>
+            </div>
+            <div className="finance-kpi-icon-circle purple-circle">
+              <Package size={19} />
+            </div>
+          </div>
+          <div className="finance-kpi-value">{orderKpis.totalOrders}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-purple">All Hubs</span>
+            <span className="sub-text">All-time customer orders</span>
+          </div>
+        </div>
+
+        <div
+          role="button"
+          tabIndex={0}
+          className={`finance-kpi-card kpi-card-amber ${statusFilter === 'PLACED' ? 'ao-kpi-selected' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => {
+            setDatePreset('ALL');
+            setStatusFilter('PLACED');
+          }}
+        >
+          <div className="card-top-beam beam-amber" />
+          <div className="card-watermark"><Clock size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">PENDING ORDERS</span>
+              <span className="kpi-micro-tag tag-amber">ACTION NEEDED</span>
+            </div>
+            <div className="finance-kpi-icon-circle amber-circle">
+              <Clock size={19} />
+            </div>
+          </div>
+          <div className="finance-kpi-value">{orderKpis.pendingOrders}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-amber">In Progress</span>
+            <span className="sub-text">Awaiting delivery or pickup</span>
+          </div>
         </div>
       </div>
 

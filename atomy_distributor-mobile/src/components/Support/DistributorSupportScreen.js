@@ -14,8 +14,6 @@ import { COLORS, formatInr } from '../../constants/theme';
 import {
   replyDistributorTicket,
   updateDistributorTicketStatus,
-  processDistributorRefund,
-  processDistributorReplacement,
 } from '../../services/distributorApi';
 
 const STATUS_OPTIONS = [
@@ -242,50 +240,11 @@ export default function DistributorSupportScreen({
                   ₹ {formatInr(matchedOrder.totalAmount)} • PIN {matchedOrder.pincode || '—'}
                 </Text>
               </View>
-              {!isReadOnly && (
-                <View style={{ flexDirection: 'row', gap: 6 }}>
-                  <TouchableOpacity
-                    style={styles.deskBtnPurple}
-                    disabled={busy}
-                    onPress={async () => {
-                      setBusy(true);
-                      try {
-                        await processDistributorReplacement(matchedOrder.orderId, distributorId, {
-                          reason: 'Replacement issued via Support Chat',
-                        });
-                        onToast && onToast(`Replacement issued for #${matchedOrder.orderId}`, 'success');
-                        onTicketsUpdated && onTicketsUpdated();
-                      } catch (e) {
-                        onToast && onToast(e.message || 'Replacement failed', 'error');
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    <Text style={styles.deskBtnText}>Replace</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.deskBtnRose}
-                    disabled={busy}
-                    onPress={async () => {
-                      setBusy(true);
-                      try {
-                        await processDistributorRefund(matchedOrder.orderId, distributorId, {
-                          reason: 'Refunded via Support Chat',
-                        });
-                        onToast && onToast(`Refund processed for #${matchedOrder.orderId}`, 'success');
-                        onTicketsUpdated && onTicketsUpdated();
-                      } catch (e) {
-                        onToast && onToast(e.message || 'Refund failed', 'error');
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    <Text style={styles.deskBtnText}>Refund</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+              <View style={{ backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>
+                  Refunds &amp; Replacements managed by Super Admin
+                </Text>
+              </View>
             </View>
           )}
 

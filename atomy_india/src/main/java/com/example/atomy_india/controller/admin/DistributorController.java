@@ -38,6 +38,9 @@ public class DistributorController {
     @Autowired(required = false)
     private CustomerUserRepository customerUserRepository;
 
+    @Autowired(required = false)
+    private HubPurchaseOrderRepository hubPurchaseOrderRepository;
+
     public DistributorController(DistributorRepository distributorRepository,
                                  CustomerOrderRepository customerOrderRepository,
                                  OrderTrackingRepository trackingRepository,
@@ -1396,5 +1399,188 @@ public class DistributorController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", "Invalid status: " + statusStr));
         }
+    }
+
+    // =========================================================================
+    // WAREHOUSE STOCK PURCHASE FOR HUB DISTRIBUTORS
+    // =========================================================================
+
+    @GetMapping("/warehouse-catalog")
+    public ResponseEntity<?> getWarehouseCatalog() {
+        List<Product> products = productRepository.findAll();
+        List<Map<String, Object>> catalog = new ArrayList<>();
+        for (Product p : products) {
+            if (p == null) continue;
+            if (p.getActive() != null && !p.getActive()) continue;
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", p.getId());
+            item.put("name", p.getName());
+            item.put("categoryId", p.getCategoryId());
+            item.put("image", p.getImage());
+            item.put("price", p.getPrice());
+            double dp = (p.getDpPrice() != null && p.getDpPrice().compareTo(BigDecimal.ZERO) > 0)
+                    ? p.getDpPrice().doubleValue()
+                    : (p.getPrice() != null ? p.getPrice().doubleValue() : 0.0);
+            item.put("dpPrice", dp);
+            item.put("pv", p.getPv() != null ? p.getPv() : 0);
+            item.put("warehouseStock", p.getStockQuantity() != null ? p.getStockQuantity() : 500);
+            catalog.add(item);
+        }
+        return ResponseEntity.ok(catalog);
+    }
+
+    @GetMapping("/warehouse-purchases")
+    public ResponseEntity<?> getWarehousePurchases(@RequestParam(required = false) String distributorId) {
+        if (hubPurchaseOrderRepository == null) {
+            return ResponseEntity.ok(Collections.emptyList());
+        }
+        if (distributorId != null && !distributorId.trim().isEmpty()) {
+            Optional<DistributorUser> distOpt = findDistributor(distributorId);
+            String targetId = distOpt.map(d -> {
+                if ("SUB_DISTRIBUTOR".equalsIgnoreCase(d.getDistributorRole()) && d.getParentHubId() != null) {
+                    return d.getParentHubId();
+                }
+                return d.getDistributorId();
+            }).orElse(distributorId.trim());
+            return ResponseEntity.ok(hubPurchaseOrderRepository.findByDistributorIdOrderByPurchasedAtDesc(targetId));
+        }
+        return ResponseEntity.ok(hubPurchaseOrderRepository.findAllByOrderByPurchasedAtDesc());
+    }
+
+    @PostMapping("/warehouse-purchase")
+    public ResponseEntity<?> purchaseWarehouseStock(@RequestBody Map<String, Object> payload) {
+        String distIdParam = payload != null && payload.get("distributorId") != null
+                ? payload.get("distributorId").toString().trim() : "";
+        Optional<DistributorUser> distOpt = findDistributor(distIdParam);
+        if (distOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Distributor hub not found"));
+        }
+        DistributorUser dist = distOpt.get();
+        if (isSubstituteBlocked(dist)) {
+            return ResponseEntity.status(403).body(Map.of("error", "Operations locked: Temporary Substitute is in STANDBY mode."));
+        }
+        String effectiveHubId = ("SUB_DISTRIBUTOR".equalsIgnoreCase(dist.getDistributorRole()) && dist.getParentHubId() != null)
+                ? dist.getParentHubId()
+                : dist.getDistributorId();
+
+        Object rawItems = payload != null ? payload.get("items") : null;
+        if (!(rawItems instanceof List<?> itemList) || itemList.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please select at least one product to purchase."));
+        }
+
+        List<HubPurchaseOrder.HubPurchaseItem> purchaseItems = new ArrayList<>();
+        BigDecimal grandTotal = BigDecimal.ZERO;
+
+        for (Object obj : itemList) {
+            if (!(obj instanceof Map<?, ?> row)) continue;
+            String pid = row.get("productId") != null ? row.get("productId").toString().trim() : "";
+            int qty = 0;
+            try {
+                qty = Integer.parseInt(String.valueOf(row.get("quantity")));
+            } catch (Exception ignored) {}
+            if (pid.isEmpty() || qty <= 0) continue;
+            if (qty > 10) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "error", "Maximum 10 units per item can be purchased at a time."
+                ));
+            }
+
+            Optional<Product> prodOpt = productRepository.findById(pid);
+            if (prodOpt.isEmpty()) continue;
+            Product prod = prodOpt.get();
+
+            if (prod.getStockQuantity() != null && qty > prod.getStockQuantity()) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "error", "Only " + prod.getStockQuantity() + " unit(s) available in Central Warehouse for " + prod.getName()
+                ));
+            }
+
+            BigDecimal unitDp = (prod.getDpPrice() != null && prod.getDpPrice().compareTo(BigDecimal.ZERO) > 0)
+                    ? prod.getDpPrice()
+                    : (prod.getPrice() != null ? prod.getPrice() : BigDecimal.ZERO);
+            BigDecimal lineTotal = unitDp.multiply(BigDecimal.valueOf(qty));
+            grandTotal = grandTotal.add(lineTotal);
+
+            HubPurchaseOrder.HubPurchaseItem item = new HubPurchaseOrder.HubPurchaseItem();
+            item.setProductId(prod.getId());
+            item.setProductName(prod.getName());
+            item.setProductImage(prod.getImage());
+            item.setQuantity(qty);
+            item.setUnitDpPrice(unitDp);
+            item.setLineTotal(lineTotal);
+            purchaseItems.add(item);
+
+            // Deduct from central warehouse stock if tracked
+            if (prod.getStockQuantity() != null) {
+                prod.setStockQuantity(Math.max(0, prod.getStockQuantity() - qty));
+                productRepository.save(prod);
+            }
+
+            // Automatically add purchased stock into the distributor's customer-facing hub inventory
+            DistributorInventory inv = inventoryRepository
+                    .findByDistributorIdAndProductId(effectiveHubId, prod.getId())
+                    .orElseGet(() -> new DistributorInventory(effectiveHubId, prod.getId(), 0));
+            inv.setStockQuantity(inv.getStockQuantity() + qty);
+            inv.setUpdatedAt(LocalDateTime.now());
+            inventoryRepository.save(inv);
+        }
+
+        if (purchaseItems.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No valid products found in purchase request."));
+        }
+
+        HubPurchaseOrder hpo = new HubPurchaseOrder();
+        hpo.setPurchaseOrderId("HPO-" + System.currentTimeMillis());
+        hpo.setDistributorId(effectiveHubId);
+        hpo.setDistributorName(dist.getContactPerson() != null ? dist.getContactPerson() : dist.getEmail());
+        hpo.setHubName(dist.getBusinessName() != null ? dist.getBusinessName() : "Regional Hub");
+        hpo.setPrimaryPincode(dist.getPrimaryPincode());
+        hpo.setItems(purchaseItems);
+        hpo.setTotalAmount(grandTotal);
+        hpo.setPaymentMethod(payload.get("paymentMethod") != null ? payload.get("paymentMethod").toString() : "ONLINE_UPI");
+        hpo.setPaymentStatus("PAID");
+        hpo.setPaymentReference(payload.get("paymentReference") != null
+                ? payload.get("paymentReference").toString()
+                : "PAY-HPO-" + System.currentTimeMillis());
+        hpo.setStatus("COMPLETED");
+        hpo.setPurchasedAt(LocalDateTime.now());
+
+        if (hubPurchaseOrderRepository != null) {
+            hpo = hubPurchaseOrderRepository.save(hpo);
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Warehouse stock purchased! Products have been added to your Hub Inventory.",
+                "purchaseOrder", hpo
+        ));
+    }
+
+    @PutMapping("/{distributorId}/commission")
+    public ResponseEntity<?> updateDistributorCommission(
+            @PathVariable String distributorId,
+            @RequestBody Map<String, Object> body) {
+        Optional<DistributorUser> distOpt = findDistributor(distributorId);
+        if (distOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Distributor not found"));
+        }
+        DistributorUser dist = distOpt.get();
+        if (body != null && body.get("commissionRate") != null) {
+            try {
+                double rate = Double.parseDouble(String.valueOf(body.get("commissionRate")));
+                if (rate < 0 || rate > 100) {
+                    return ResponseEntity.badRequest().body(Map.of("error", "Commission rate must be between 0% and 100%."));
+                }
+                dist.setCommissionRate(rate);
+                distributorRepository.save(dist);
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid commission rate value."));
+            }
+        }
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "distributorId", dist.getDistributorId(),
+                "commissionRate", dist.getCommissionRate()
+        ));
     }
 }

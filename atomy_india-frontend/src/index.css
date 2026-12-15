@@ -246,3 +246,9 @@ select {
   }
 }
 
+/* Hide Microsoft Edge's built-in password reveal/clear icons so custom eye toggles don't duplicate */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none !important;
+}
+

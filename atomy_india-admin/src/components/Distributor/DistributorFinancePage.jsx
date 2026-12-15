@@ -275,10 +275,6 @@ export default function DistributorFinancePage({
       {/* 1. Header Banner */}
       <div className="content-heading-row finance-header-row">
         <div>
-          <div className="finance-badge">
-            <IndianRupee size={14} />
-            <span>Regional Financial Operations & Hub Settlement Engine</span>
-          </div>
           <h2 className="content-title">Finance, Sales & Settlement Management</h2>
           <p className="content-subtitle">
             Real-time territory ledger audit, daily revenue settlements, {commRate}% partner commissions, refund deductions, and regional policy standards for {distributor?.businessName || 'Regional Hub'} (PIN: {distributor?.primaryPincode}).

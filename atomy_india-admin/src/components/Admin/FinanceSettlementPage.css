@@ -172,33 +172,41 @@
 .card-top-beam {
   position: absolute;
   top: 0;
+  bottom: auto;
   left: 0;
   right: 0;
   height: 3.5px;
+  border-radius: 18px 18px 0 0;
 }
 
 .beam-blue {
   background: linear-gradient(90deg, #08267e, #3b82f6);
+  box-shadow: 0 -2px 10px rgba(59, 130, 246, 0.25);
 }
 
 .beam-purple {
   background: linear-gradient(90deg, #8B5CF6, #C084FC);
+  box-shadow: 0 -2px 10px rgba(139, 92, 246, 0.25);
 }
 
 .beam-emerald {
   background: linear-gradient(90deg, #10B981, #34D399);
+  box-shadow: 0 -2px 10px rgba(16, 185, 129, 0.25);
 }
 
 .beam-rose {
   background: linear-gradient(90deg, #F43F5E, #FB7185);
+  box-shadow: 0 -2px 10px rgba(244, 63, 94, 0.25);
 }
 
 .beam-amber {
-  background: linear-gradient(90deg, #F59E0B, #10B981);
+  background: linear-gradient(90deg, #D97706, #FBBF24);
+  box-shadow: 0 -2px 10px rgba(245, 158, 11, 0.25);
 }
 
 .beam-indigo {
   background: linear-gradient(90deg, #6366F1, #818CF8);
+  box-shadow: 0 -2px 10px rgba(99, 102, 241, 0.25);
 }
 
 /* Atmospheric Ambient Watermark Icon */
@@ -1260,10 +1268,7 @@
   }
 
   .kpi-micro-tag {
-    font-size: 8px !important;
-    padding: 1.5px 5px !important;
-    letter-spacing: 0.2px !important;
-    display: inline-block !important;
+    display: none !important;
   }
 
   .finance-kpi-icon-circle {

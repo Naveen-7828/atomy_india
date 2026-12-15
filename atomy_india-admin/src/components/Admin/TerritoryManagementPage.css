@@ -1,5 +1,16 @@
-﻿.territory-page-wrap {
+.territory-page-wrap {
   padding: 24px;
+}
+
+/* Territories page uses left vertical accent beam for visual variety */
+.territory-page-wrap .card-top-beam {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: auto;
+  width: 4px;
+  height: 100%;
+  border-radius: 18px 0 0 18px;
 }
 
 .territory-stats-grid {

@@ -29,6 +29,7 @@ import {
   saveCouponToBackend,
   deleteCouponFromBackend
 } from '../../services/couponService';
+import './FinanceSettlementPage.css';
 import './CouponManager.css';
 
 const STORAGE_KEY = 'atomy_admin_coupons';
@@ -443,47 +444,79 @@ export default function CouponManager({ showToast }) {
 
       {/* 2. KPI Metrics Strip */}
       <div className="coupon-kpi-grid">
-        <div className="coupon-kpi-card">
-          <div className="kpi-icon-wrap blue">
-            <Ticket size={20} />
+        <div className="finance-kpi-card kpi-card-blue">
+          <div className="card-top-beam beam-blue" />
+          <div className="card-watermark"><Ticket size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">TOTAL COUPONS</span>
+              <span className="kpi-micro-tag tag-blue">CONFIGURED</span>
+            </div>
+            <div className="finance-kpi-icon-circle blue-circle">
+              <Ticket size={19} />
+            </div>
           </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Total Coupons</span>
-            <strong className="kpi-value">{stats.total}</strong>
-            <span className="kpi-subtext">Active & configured</span>
-          </div>
-        </div>
-
-        <div className="coupon-kpi-card">
-          <div className="kpi-icon-wrap green">
-            <CheckCircle2 size={20} />
-          </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Active Campaigns</span>
-            <strong className="kpi-value">{stats.active}</strong>
-            <span className="kpi-subtext">Redeemable at checkout</span>
+          <div className="finance-kpi-value">{stats.total}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-blue">All Offers</span>
+            <span className="sub-text">Active &amp; configured</span>
           </div>
         </div>
 
-        <div className="coupon-kpi-card">
-          <div className="kpi-icon-wrap amber">
-            <Clock size={20} />
+        <div className="finance-kpi-card kpi-card-emerald">
+          <div className="card-top-beam beam-emerald" />
+          <div className="card-watermark"><CheckCircle2 size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">ACTIVE CAMPAIGNS</span>
+              <span className="kpi-micro-tag tag-emerald">● LIVE</span>
+            </div>
+            <div className="finance-kpi-icon-circle emerald-circle">
+              <CheckCircle2 size={19} />
+            </div>
           </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Paused / Inactive</span>
-            <strong className="kpi-value">{stats.paused}</strong>
-            <span className="kpi-subtext">Temporarily suspended</span>
+          <div className="finance-kpi-value text-emerald">{stats.active}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-emerald">Live Now</span>
+            <span className="sub-text">Redeemable at checkout</span>
           </div>
         </div>
 
-        <div className="coupon-kpi-card">
-          <div className="kpi-icon-wrap purple">
-            <Sparkles size={20} />
+        <div className="finance-kpi-card kpi-card-amber">
+          <div className="card-top-beam beam-amber" />
+          <div className="card-watermark"><Clock size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">PAUSED / INACTIVE</span>
+              <span className="kpi-micro-tag tag-amber">ON HOLD</span>
+            </div>
+            <div className="finance-kpi-icon-circle amber-circle">
+              <Clock size={19} />
+            </div>
           </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Total Redemptions</span>
-            <strong className="kpi-value">{stats.totalUses.toLocaleString('en-IN')}</strong>
-            <span className="kpi-subtext">Claims by customers</span>
+          <div className="finance-kpi-value">{stats.paused}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-amber">Paused</span>
+            <span className="sub-text">Temporarily suspended</span>
+          </div>
+        </div>
+
+        <div className="finance-kpi-card kpi-card-purple">
+          <div className="card-top-beam beam-purple" />
+          <div className="card-watermark"><Sparkles size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">TOTAL REDEMPTIONS</span>
+              <span className="kpi-micro-tag tag-purple">ENGAGEMENT</span>
+            </div>
+            <div className="finance-kpi-icon-circle purple-circle">
+              <Sparkles size={19} />
+            </div>
+          </div>
+          <div className="finance-kpi-value">{stats.totalUses.toLocaleString('en-IN')}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-purple">Claims</span>
+            <span className="sub-text">Claims by customers</span>
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    COUPONS & PROMOTIONAL VOUCHERS MANAGER STYLES (Admin Dashboard)
    ========================================================================== */
 
@@ -6,6 +6,17 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+/* Coupons & Offers page uses left vertical accent beam */
+.coupon-manager-root .card-top-beam {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: auto;
+  width: 4px;
+  height: 100%;
+  border-radius: 18px 0 0 18px;
 }
 
 /* 1. KPI Metrics Grid */

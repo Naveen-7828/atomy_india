@@ -587,10 +587,6 @@ export default function DistributorSupportPage({
       {/* 1. Header Row */}
       <div className="content-heading-row with-filter">
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#eef2ff', color: '#08267e', padding: '4px 10px', borderRadius: '16px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', marginBottom: '6px' }}>
-            <Headphones size={13} />
-            <span>Regional Customer Care &amp; Assistance Desk</span>
-          </div>
           <h2 className="content-title">Customer Support &amp; Order Inquiries</h2>
           <p className="content-subtitle">
             Resolve delivery queries, damaged item reports, customer return assistance, and order inquiries for territory PIN: <strong>{distributor?.primaryPincode}</strong> ({distributor?.city || 'Regional Hub'}, {distributor?.state}).
@@ -1205,60 +1201,19 @@ export default function DistributorSupportPage({
                       )}
 
                       {matchedOrder && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplacementModalOrder(matchedOrder);
-                              setReplacementProductId('');
-                              setReplacementReason('Damaged during delivery / package crushed');
-                              setReplacementNotes('');
-                            }}
-                            style={{
-                              padding: '7px 14px',
-                              borderRadius: '8px',
-                              border: 'none',
-                              background: '#7c3aed',
-                              color: '#ffffff',
-                              fontSize: '12.5px',
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              cursor: 'pointer'
-                            }}
-                            title="Dispatch replacement unit from hub stock"
-                          >
-                            <RefreshCw size={14} />
-                            <span>Dispatch Replacement</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRefundModalOrder(matchedOrder);
-                              setRefundReason('Customer requested refund via support ticket');
-                              setRestockInventory(true);
-                            }}
-                            style={{
-                              padding: '7px 14px',
-                              borderRadius: '8px',
-                              border: 'none',
-                              background: '#dc2626',
-                              color: '#ffffff',
-                              fontSize: '12.5px',
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              cursor: 'pointer'
-                            }}
-                            title="Process return & refund to customer"
-                          >
-                            <RotateCcw size={14} />
-                            <span>Process Return &amp; Refund</span>
-                          </button>
-                        </>
+                        <span
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '8px',
+                            background: '#f1f5f9',
+                            border: '1px solid #cbd5e1',
+                            color: '#475569',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                          }}
+                        >
+                          Refunds &amp; Replacements are managed by Super Admin
+                        </span>
                       )}
                     </div>
                   </div>

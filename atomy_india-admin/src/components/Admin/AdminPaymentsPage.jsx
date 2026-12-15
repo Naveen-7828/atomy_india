@@ -20,8 +20,14 @@ import {
   AlertTriangle,
   RefreshCw,
 } from 'lucide-react';
-import { fetchDistributorList } from '../../services/distributorService';
+import {
+  fetchDistributorList,
+  fetchWarehouseCatalog,
+  fetchWarehousePurchases,
+} from '../../services/distributorService';
+import './FinanceSettlementPage.css';
 import './AdminPaymentsPage.css';
+import CustomDropdown from '../common/CustomDropdown';
 
 const PAYOUT_STORAGE_KEY = 'atomy_hub_payout_settlements';
 
@@ -62,10 +68,10 @@ function getCustomerDisplay(order) {
   const primaryName = !isNameEmail
     ? rawName
     : recipient && !recipient.includes('@')
-    ? recipient
-    : email
-    ? email.split('@')[0]
-    : 'Atomy Customer';
+      ? recipient
+      : email
+        ? email.split('@')[0]
+        : 'Atomy Customer';
   return { primaryName, email: email || '—', phone: phone || '—' };
 }
 
@@ -79,12 +85,14 @@ export default function AdminPaymentsPage({
   // Sub-tabs: 'payouts' | 'refunds' | 'history'
   const [activeSubTab, setActiveSubTab] = useState('payouts');
   // Payout cycle: 'WEEKLY' | 'MONTHLY' | 'ALL'
-  const [payoutCycle, setPayoutCycle] = useState('MONTHLY');
+  const [payoutCycle, setPayoutCycle] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [refundFilter, setRefundFilter] = useState('ALL'); // 'ALL' | 'REFUNDED' | 'CANCELLED' | 'REPLACEMENT'
   const [hubFilter, setHubFilter] = useState('ALL');
 
   const [loadedDistributors, setLoadedDistributors] = useState(distributors || []);
+  const [warehouseCatalog, setWarehouseCatalog] = useState([]);
+  const [warehousePurchases, setWarehousePurchases] = useState([]);
   const [payoutModalHub, setPayoutModalHub] = useState(null);
   const [payoutAmountInput, setPayoutAmountInput] = useState('');
   const [payoutMode, setPayoutMode] = useState('NEFT / Bank Transfer');
@@ -102,6 +110,27 @@ export default function AdminPaymentsPage({
   });
 
   useEffect(() => {
+    Promise.all([
+      fetchWarehouseCatalog().catch(() => []),
+      fetchWarehousePurchases().catch(() => []),
+    ]).then(([catList, purList]) => {
+      if (Array.isArray(catList)) setWarehouseCatalog(catList);
+      if (Array.isArray(purList)) setWarehousePurchases(purList);
+    });
+  }, []);
+
+  const dpLookup = useMemo(() => {
+    const byId = new Map();
+    const byName = new Map();
+    (warehouseCatalog || []).forEach((p) => {
+      const dp = Number(p.dpPrice || p.price || 0);
+      if (p.id && dp > 0) byId.set(String(p.id).trim().toLowerCase(), dp);
+      if (p.name && dp > 0) byName.set(String(p.name).trim().toLowerCase(), dp);
+    });
+    return { byId, byName };
+  }, [warehouseCatalog]);
+
+  useEffect(() => {
     if (Array.isArray(distributors) && distributors.length > 0) {
       setLoadedDistributors(distributors);
       return;
@@ -110,20 +139,21 @@ export default function AdminPaymentsPage({
       .then((list) => {
         if (Array.isArray(list)) setLoadedDistributors(list);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [distributors]);
 
   const saveSettlements = (next) => {
     setSettlements(next);
     try {
       localStorage.setItem(PAYOUT_STORAGE_KEY, JSON.stringify(next));
-    } catch {}
+    } catch { }
   };
 
-  // Build primary hubs map + sub-distributor-to-primary-hub mapping
-  const { primaryHubs, subToPrimaryMap } = useMemo(() => {
+  // Build primary hubs map + alias lookup + sub-distributor-to-primary-hub mapping
+  const { primaryHubs, subToPrimaryMap, hubAliasMap } = useMemo(() => {
     const hubs = new Map();
     const subMap = new Map();
+    const aliasMap = new Map();
 
     (loadedDistributors || []).forEach((d) => {
       if (!d) return;
@@ -131,6 +161,7 @@ export default function AdminPaymentsPage({
       const id = String(d.distributorId || d.id || '');
       if (role === 'SUB_DISTRIBUTOR' && d.parentHubId) {
         subMap.set(id, String(d.parentHubId));
+        if (d.id) subMap.set(String(d.id), String(d.parentHubId));
         if (d.businessName) subMap.set(d.businessName.toLowerCase(), String(d.parentHubId));
         return;
       }
@@ -138,9 +169,10 @@ export default function AdminPaymentsPage({
       const fullAddr = [d.address || d.hubAddress || d.street, d.city, d.state, d.primaryPincode]
         .filter(Boolean)
         .join(', ');
+      const hubName = d.businessName || d.hubName || 'Atomy Regional Hub';
       hubs.set(id, {
         id,
-        hubName: d.businessName || d.hubName || 'Atomy Regional Hub',
+        hubName,
         distributorName: d.contactPerson || d.ownerName || d.fullName || d.name || 'Hub Manager',
         phone: d.phone || d.mobile || '—',
         email: d.email || '—',
@@ -151,20 +183,38 @@ export default function AdminPaymentsPage({
         assignedPincodes: Array.isArray(d.assignedPincodes) ? d.assignedPincodes : [],
         commissionRate: Number(d.commissionRate || 8.0),
       });
+      aliasMap.set(id, id);
+      if (d.id) aliasMap.set(String(d.id), id);
+      if (d.distributorId) aliasMap.set(String(d.distributorId), id);
+      if (hubName) aliasMap.set(`name:${hubName.trim().toLowerCase()}`, id);
     });
 
-    return { primaryHubs: hubs, subToPrimaryMap: subMap };
+    return { primaryHubs: hubs, subToPrimaryMap: subMap, hubAliasMap: aliasMap };
   }, [loadedDistributors]);
 
   const resolveOrderToHub = (order) => {
-    let assignedId = order?.assignedDistributorId || order?.distributorId || '';
-    if (assignedId && subToPrimaryMap.has(String(assignedId))) {
-      assignedId = subToPrimaryMap.get(String(assignedId));
+    let assignedId = String(order?.assignedDistributorId || order?.distributorId || '').trim();
+    if (assignedId && subToPrimaryMap.has(assignedId)) {
+      assignedId = subToPrimaryMap.get(assignedId);
     }
-    if (assignedId && primaryHubs.has(String(assignedId))) {
-      return primaryHubs.get(String(assignedId));
+    if (assignedId && hubAliasMap.has(assignedId)) {
+      const canonical = hubAliasMap.get(assignedId);
+      if (primaryHubs.has(canonical)) return primaryHubs.get(canonical);
     }
-    const orderPin = String(order?.pincode || order?.shippingPincode || '').trim();
+    const orderHubName = String(order?.assignedDistributorName || order?.regionalHubName || '').trim().toLowerCase();
+    if (orderHubName) {
+      if (subToPrimaryMap.has(orderHubName)) {
+        const parentId = subToPrimaryMap.get(orderHubName);
+        if (primaryHubs.has(parentId)) return primaryHubs.get(parentId);
+      }
+      const byNameId = hubAliasMap.get(`name:${orderHubName}`);
+      if (byNameId && primaryHubs.has(byNameId)) {
+        return primaryHubs.get(byNameId);
+      }
+    }
+    const orderPin = String(
+      order?.pincode || order?.shippingPincode || order?.deliveryPincode || order?.shippingAddress?.pincode || ''
+    ).trim();
     if (orderPin) {
       for (const hub of primaryHubs.values()) {
         if (hub.pincode === orderPin || hub.assignedPincodes.includes(orderPin)) {
@@ -196,15 +246,41 @@ export default function AdminPaymentsPage({
     return 0;
   }, [payoutCycle]);
 
-  // Compute Hub-wise Commissions, Paid Out & Pending Payouts
+  // Compute Hub-wise DP Cost Returned + Commissions + Delivery Fees = Total Payout Owed
   const hubPayoutRows = useMemo(() => {
+    const depositMap = new Map();
+    (warehousePurchases || []).forEach((po) => {
+      const rawId = String(po?.distributorId || '').trim();
+      const poName = String(po?.hubName || '').trim().toLowerCase();
+      let dKey = (rawId && hubAliasMap.get(rawId)) || (poName && hubAliasMap.get(`name:${poName}`)) || rawId;
+      if (!dKey && po?.primaryPincode) {
+        for (const hub of primaryHubs.values()) {
+          if (hub.pincode === String(po.primaryPincode).trim()) {
+            dKey = hub.id;
+            break;
+          }
+        }
+      }
+      if (!dKey) return;
+      const prev = depositMap.get(dKey) || { amount: 0, count: 0 };
+      prev.amount += Number(po.totalAmount || 0);
+      prev.count += 1;
+      depositMap.set(dKey, prev);
+    });
+
     const map = new Map();
     for (const hub of primaryHubs.values()) {
+      const dep = depositMap.get(String(hub.id)) || { amount: 0, count: 0 };
       map.set(hub.id, {
         ...hub,
         ordersCount: 0,
         grossSales: 0,
+        stockDepositReceived: dep.amount,
+        depositCount: dep.count,
+        stockCostReturned: 0,
         commissionEarned: 0,
+        deliveryFeesTotal: 0,
+        totalPayoutOwed: 0,
         paidAmount: 0,
         pendingAmount: 0,
       });
@@ -220,23 +296,47 @@ export default function AdminPaymentsPage({
 
       const hub = resolveOrderToHub(ord);
       if (!map.has(hub.id)) {
+        const dep = depositMap.get(String(hub.id)) || { amount: 0, count: 0 };
         map.set(hub.id, {
           ...hub,
           ordersCount: 0,
           grossSales: 0,
+          stockDepositReceived: dep.amount,
+          depositCount: dep.count,
+          stockCostReturned: 0,
           commissionEarned: 0,
+          deliveryFeesTotal: 0,
+          totalPayoutOwed: 0,
           paidAmount: 0,
           pendingAmount: 0,
         });
       }
       const entry = map.get(hub.id);
       const amt = Number(ord.totalAmount || ord.amount || 0);
+      const deliveryFee = Number(ord.shippingFee || ord.shippingCharge || 0);
       const explicitComm = Number(ord.distributorCommission || 0);
       const comm = explicitComm > 0 ? explicitComm : amt * ((entry.commissionRate || 8) / 100);
 
+      // Compute exact Warehouse DP cost of items sold in this order
+      let orderDpCost = 0;
+      const items = Array.isArray(ord.items) ? ord.items : [];
+      if (items.length > 0) {
+        items.forEach((it) => {
+          const qty = Number(it.quantity || it.qty || 1);
+          const pid = String(it.productId || it.id || '').trim().toLowerCase();
+          const pname = String(it.productName || it.name || '').trim().toLowerCase();
+          const unitDp = dpLookup.byId.get(pid) ?? dpLookup.byName.get(pname) ?? Number(it.dpPrice || it.price || 0);
+          orderDpCost += unitDp * qty;
+        });
+      } else {
+        orderDpCost = Math.max(0, amt - deliveryFee) * 0.8;
+      }
+
       entry.ordersCount += 1;
       entry.grossSales += amt;
+      entry.stockCostReturned += orderDpCost;
       entry.commissionEarned += comm;
+      entry.deliveryFeesTotal += deliveryFee;
     });
 
     (settlements || []).forEach((s) => {
@@ -251,13 +351,17 @@ export default function AdminPaymentsPage({
       }
     });
 
-    const rows = Array.from(map.values()).map((r) => ({
-      ...r,
-      pendingAmount: Math.max(0, r.commissionEarned - r.paidAmount),
-    }));
+    const rows = Array.from(map.values()).map((r) => {
+      const totalPayoutOwed = r.stockCostReturned + r.commissionEarned + r.deliveryFeesTotal;
+      return {
+        ...r,
+        totalPayoutOwed,
+        pendingAmount: Math.max(0, totalPayoutOwed - r.paidAmount),
+      };
+    });
 
-    return rows.sort((a, b) => b.pendingAmount - a.pendingAmount || b.commissionEarned - a.commissionEarned);
-  }, [orders, primaryHubs, settlements, payoutCycle, cycleStartMs]);
+    return rows.sort((a, b) => b.pendingAmount - a.pendingAmount || b.totalPayoutOwed - a.totalPayoutOwed);
+  }, [orders, primaryHubs, subToPrimaryMap, hubAliasMap, settlements, payoutCycle, cycleStartMs, dpLookup, warehousePurchases]);
 
   // Refunds & Replacements Records (with explicit Hub + Customer details)
   const refundRecords = useMemo(() => {
@@ -433,42 +537,92 @@ export default function AdminPaymentsPage({
 
       {/* KPI Cards */}
       <div className="ap-kpi-grid">
-        <div className="ap-kpi-card ap-kpi-amber">
-          <div className="ap-kpi-top">
-            <span className="ap-kpi-label">Pending Hub Payouts</span>
-            <Clock size={18} className="ap-kpi-icon" />
+        <div className="finance-kpi-card kpi-card-amber">
+          <div className="card-top-beam beam-amber" />
+          <div className="card-watermark"><Clock size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">PENDING HUB PAYOUTS</span>
+              <span className="kpi-micro-tag tag-amber">DUE TO HUBS</span>
+            </div>
+            <div className="finance-kpi-icon-circle amber-circle">
+              <Clock size={19} />
+            </div>
           </div>
-          <div className="ap-kpi-value">₹{formatInr(kpiStats.totalPendingPayout)}</div>
-          <div className="ap-kpi-sub">
-            {kpiStats.pendingHubCount} hub{kpiStats.pendingHubCount === 1 ? '' : 's'} awaiting payout ({payoutCycle.toLowerCase()})
+          <div className="finance-kpi-value">
+            <span className="finance-currency-symbol">₹</span>
+            {formatInr(kpiStats.totalPendingPayout)}
+          </div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-amber">{kpiStats.pendingHubCount} hub{kpiStats.pendingHubCount === 1 ? '' : 's'}</span>
+            <span className="sub-text">awaiting payout ({payoutCycle.toLowerCase()})</span>
           </div>
         </div>
 
-        <div className="ap-kpi-card ap-kpi-green">
-          <div className="ap-kpi-top">
-            <span className="ap-kpi-label">Paid Out to Hubs</span>
-            <CheckCircle2 size={18} className="ap-kpi-icon" />
+        <div className="finance-kpi-card kpi-card-emerald">
+          <div className="card-top-beam beam-emerald" />
+          <div className="card-watermark"><CheckCircle2 size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">PAID OUT TO HUBS</span>
+              <span className="kpi-micro-tag tag-emerald">SETTLED</span>
+            </div>
+            <div className="finance-kpi-icon-circle emerald-circle">
+              <CheckCircle2 size={19} />
+            </div>
           </div>
-          <div className="ap-kpi-value">₹{formatInr(kpiStats.totalPaidPayout)}</div>
-          <div className="ap-kpi-sub">{settlements.length} completed payout settlements</div>
+          <div className="finance-kpi-value text-emerald">
+            <span className="finance-currency-symbol">₹</span>
+            {formatInr(kpiStats.totalPaidPayout)}
+          </div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-emerald">{settlements.length} payouts</span>
+            <span className="sub-text">completed hub settlements</span>
+          </div>
         </div>
 
-        <div className="ap-kpi-card ap-kpi-blue">
-          <div className="ap-kpi-top">
-            <span className="ap-kpi-label">Distributor Commissions</span>
-            <Wallet size={18} className="ap-kpi-icon" />
+        <div className="finance-kpi-card kpi-card-blue">
+          <div className="card-top-beam beam-blue" />
+          <div className="card-watermark"><Wallet size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">DISTRIBUTOR COMMISSIONS</span>
+              <span className="kpi-micro-tag tag-blue">EARNED IN CYCLE</span>
+            </div>
+            <div className="finance-kpi-icon-circle blue-circle">
+              <Wallet size={19} />
+            </div>
           </div>
-          <div className="ap-kpi-value">₹{formatInr(kpiStats.totalCommissions)}</div>
-          <div className="ap-kpi-sub">Total hub commission earned in cycle</div>
+          <div className="finance-kpi-value">
+            <span className="finance-currency-symbol">₹</span>
+            {formatInr(kpiStats.totalCommissions)}
+          </div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-blue">{payoutCycle.toLowerCase()}</span>
+            <span className="sub-text">Total hub commission earned</span>
+          </div>
         </div>
 
-        <div className="ap-kpi-card ap-kpi-red">
-          <div className="ap-kpi-top">
-            <span className="ap-kpi-label">Refunds &amp; Replacements</span>
-            <RotateCcw size={18} className="ap-kpi-icon" />
+        <div className="finance-kpi-card kpi-card-rose">
+          <div className="card-top-beam beam-rose" />
+          <div className="card-watermark"><RotateCcw size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">REFUNDS &amp; REPLACEMENTS</span>
+              <span className="kpi-micro-tag tag-rose">REVERSALS</span>
+            </div>
+            <div className="finance-kpi-icon-circle rose-circle">
+              <RotateCcw size={19} />
+            </div>
           </div>
-          <div className="ap-kpi-value">₹{formatInr(kpiStats.totalRefundAmount)}</div>
-          <div className="ap-kpi-sub">{kpiStats.refundCount} refund / cancellation / replacement orders</div>
+          <div className="finance-kpi-value text-rose">
+            <span className="finance-currency-symbol">₹</span>
+            {formatInr(kpiStats.totalRefundAmount)}
+          </div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-rose">{kpiStats.refundCount} orders</span>
+            <span className="sub-text">refund / cancel / replacement</span>
+          </div>
         </div>
       </div>
 
@@ -547,116 +701,154 @@ export default function AdminPaymentsPage({
         )}
 
         {activeSubTab === 'refunds' && (
-          <select
-            className="ap-select"
+          <CustomDropdown
             value={refundFilter}
-            onChange={(e) => setRefundFilter(e.target.value)}
-          >
-            <option value="ALL">All Types</option>
-            <option value="REFUNDED">Refunded</option>
-            <option value="CANCELLED">Cancelled</option>
-            <option value="REPLACEMENT">Replacement</option>
-          </select>
+            onChange={(val) => setRefundFilter(val)}
+            options={[
+              { value: 'ALL', label: 'All Types' },
+              { value: 'REFUNDED', label: 'Refunded' },
+              { value: 'CANCELLED', label: 'Cancelled' },
+              { value: 'REPLACEMENT', label: 'Replacement' }
+            ]}
+            style={{ minWidth: '155px' }}
+          />
         )}
 
-        <select
-          className="ap-select"
+        <CustomDropdown
           value={hubFilter}
-          onChange={(e) => setHubFilter(e.target.value)}
-        >
-          <option value="ALL">All Hubs</option>
-          {hubNames.map((h) => (
-            <option key={h} value={h}>
-              {h}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => setHubFilter(val)}
+          options={[
+            { value: 'ALL', label: 'All Hubs' },
+            ...hubNames.map((h) => ({ value: h, label: h }))
+          ]}
+          style={{ minWidth: '190px' }}
+        />
       </div>
 
       {/* TAB 1: DISTRIBUTOR COMMISSIONS & PAYOUTS */}
       {activeSubTab === 'payouts' && (
-        <div className="ap-table-wrap">
-          <table className="ap-table">
-            <thead>
-              <tr>
-                <th>HUB &amp; DISTRIBUTOR DETAILS</th>
-                <th>HUB ADDRESS</th>
-                <th>ORDERS &amp; SALES</th>
-                <th>COMMISSION</th>
-                <th>PAID OUT</th>
-                <th>PENDING TO PAY</th>
-                <th style={{ textAlign: 'center' }}>ACTION</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredHubPayouts.length === 0 ? (
+        <>
+          <div className="ap-deposit-summary-bar">
+            <div className="ap-deposit-summary-item">
+              <span>Stock Deposits Received from Hubs:</span>{' '}
+              <strong style={{ color: '#08267e' }}>
+                ₹{formatInr(hubPayoutRows.reduce((s, r) => s + Number(r.stockDepositReceived || 0), 0))}
+              </strong>{' '}
+              <span>({hubPayoutRows.reduce((s, r) => s + Number(r.depositCount || 0), 0)} challans)</span>
+            </div>
+            <div className="ap-deposit-summary-item">
+              <span>Total Repayable on Sales (DP + Comm + Deliv):</span>{' '}
+              <strong style={{ color: '#0369a1' }}>
+                ₹{formatInr(hubPayoutRows.reduce((s, r) => s + Number(r.totalPayoutOwed || 0), 0))}
+              </strong>
+            </div>
+            <div className="ap-deposit-summary-item">
+              <span>Unsettled Deposit Held:</span>{' '}
+              <strong style={{ color: '#7c3aed' }}>
+                ₹{formatInr(
+                  hubPayoutRows.reduce(
+                    (s, r) => s + Math.max(0, Number(r.stockDepositReceived || 0) - Number(r.stockCostReturned || 0)),
+                    0
+                  )
+                )}
+              </strong>
+            </div>
+          </div>
+          <div className="ap-table-wrap">
+            <table className="ap-table">
+              <thead>
                 <tr>
-                  <td colSpan={7} className="ap-empty-cell">
-                    No hubs match the current filters.
-                  </td>
+                  <th>HUB &amp; DISTRIBUTOR DETAILS</th>
+                  <th>HUB ADDRESS</th>
+                  <th>STOCK DEPOSIT RECEIVED</th>
+                  <th>ORDERS &amp; SALES</th>
+                  <th>REPAY (DP + COMM + DELIV)</th>
+                  <th>PAID OUT</th>
+                  <th>PENDING TO PAY</th>
+                  <th style={{ textAlign: 'center' }}>ACTION</th>
                 </tr>
-              ) : (
-                filteredHubPayouts.map((hub) => (
-                  <tr key={hub.id}>
-                    <td>
-                      <div className="ap-hub-name">
-                        <Building2 size={14} style={{ marginRight: 5, verticalAlign: 'middle', color: '#08267e' }} />
-                        {hub.hubName}
-                      </div>
-                      <div className="ap-cust-sub">
-                        <User size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />
-                        <strong>{hub.distributorName}</strong>
-                      </div>
-                      <div className="ap-cust-sub">
-                        {hub.phone} · {hub.email}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="ap-address-cell">
-                        <MapPin size={13} style={{ flexShrink: 0, marginTop: 2, color: '#64748b' }} />
-                        <span>{hub.address}</span>
-                      </div>
-                      {hub.pincode && (
-                        <div className="ap-hub-sub">PIN: {hub.pincode}</div>
-                      )}
-                    </td>
-                    <td>
-                      <div className="ap-amount">₹{formatInr(hub.grossSales)}</div>
-                      <div className="ap-hub-sub">{hub.ordersCount} orders ({payoutCycle.toLowerCase()})</div>
-                    </td>
-                    <td>
-                      <div className="ap-amount" style={{ color: '#0369a1' }}>
-                        ₹{formatInr(hub.commissionEarned)}
-                      </div>
-                      <div className="ap-hub-sub">{hub.commissionRate}% rate</div>
-                    </td>
-                    <td>
-                      <div className="ap-amount" style={{ color: '#047857' }}>
-                        ₹{formatInr(hub.paidAmount)}
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`ap-pending-pill ${hub.pendingAmount > 0 ? 'has-due' : 'settled'}`}>
-                        ₹{formatInr(hub.pendingAmount)}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <button
-                        type="button"
-                        className="ap-pay-btn"
-                        disabled={hub.pendingAmount <= 0}
-                        onClick={() => openPayoutModal(hub)}
-                      >
-                        <Send size={13} />
-                        <span>{hub.pendingAmount > 0 ? 'Pay Payout' : 'Settled'}</span>
-                      </button>
+              </thead>
+              <tbody>
+                {filteredHubPayouts.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="ap-empty-cell">
+                      No hubs match the current filters.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  filteredHubPayouts.map((hub) => (
+                    <tr key={hub.id}>
+                      <td>
+                        <div className="ap-hub-name">
+                          <Building2 size={14} style={{ marginRight: 5, verticalAlign: 'middle', color: '#08267e' }} />
+                          {hub.hubName}
+                        </div>
+                        <div className="ap-cust-sub">
+                          <User size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                          <strong>{hub.distributorName}</strong>
+                        </div>
+                        <div className="ap-cust-sub">
+                          {hub.phone} · {hub.email}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="ap-address-cell">
+                          <MapPin size={13} style={{ flexShrink: 0, marginTop: 2, color: '#64748b' }} />
+                          <span>{hub.address}</span>
+                        </div>
+                        {hub.pincode && (
+                          <div className="ap-hub-sub">PIN: {hub.pincode}</div>
+                        )}
+                      </td>
+                      <td>
+                        <div className="ap-amount" style={{ color: '#7c3aed' }}>
+                          ₹{formatInr(hub.stockDepositReceived)}
+                        </div>
+                        <div className="ap-hub-sub">
+                          {hub.depositCount || 0} challan{hub.depositCount === 1 ? '' : 's'} · Held: ₹
+                          {formatInr(Math.max(0, Number(hub.stockDepositReceived || 0) - Number(hub.stockCostReturned || 0)))}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="ap-amount">₹{formatInr(hub.grossSales)}</div>
+                        <div className="ap-hub-sub">{hub.ordersCount} orders ({payoutCycle.toLowerCase()})</div>
+                      </td>
+                      <td>
+                        <div className="ap-amount" style={{ color: '#0369a1' }}>
+                          ₹{formatInr(hub.totalPayoutOwed)}
+                        </div>
+                        <div className="ap-hub-sub">
+                          DP ₹{formatInr(hub.stockCostReturned)} + Comm ₹{formatInr(hub.commissionEarned)} ({hub.commissionRate}%) + Del ₹{formatInr(hub.deliveryFeesTotal)}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="ap-amount" style={{ color: '#047857' }}>
+                          ₹{formatInr(hub.paidAmount)}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`ap-pending-pill ${hub.pendingAmount > 0 ? 'has-due' : 'settled'}`}>
+                          ₹{formatInr(hub.pendingAmount)}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          className="ap-pay-btn"
+                          disabled={hub.pendingAmount <= 0}
+                          onClick={() => openPayoutModal(hub)}
+                        >
+                          <Send size={13} />
+                          <span>{hub.pendingAmount > 0 ? 'Pay Payout' : 'Settled'}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {/* TAB 2: REFUNDS & REPLACEMENTS (WITH HUB + CUSTOMER DETAILS) */}

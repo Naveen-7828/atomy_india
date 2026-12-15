@@ -30,6 +30,7 @@ export default function MenuDrawerModal({
     { id: 'home', label: 'Overview', icon: 'grid-outline' },
     { id: 'orders', label: 'Customer Orders', icon: 'cart-outline', badge: badges.pendingOrders || 0, badgeColor: COLORS.primary },
     { id: 'inventory', label: 'Inventory', icon: 'cube-outline', badge: badges.lowStock > 0 ? `${badges.lowStock} Low` : 0, badgeBg: COLORS.amberBg, badgeTextColor: COLORS.amber },
+    { id: 'purchase', label: 'Purchase Stock', icon: 'bag-add-outline' },
     { id: 'customers', label: 'Customer Details', icon: 'people-outline' },
     { id: 'memberships', label: 'Membership Accounts', icon: 'ribbon-outline' },
     { id: 'finance', label: 'Finance & Settlements', icon: 'cash-outline' },

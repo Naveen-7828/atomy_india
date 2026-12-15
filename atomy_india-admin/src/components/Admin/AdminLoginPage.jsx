@@ -612,7 +612,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
             <div className="security-badge-divider">•</div>
             <div className="security-badge-item">
               <Building2 size={14} />
-              <span>Gurugram HQ Node</span>
+              <span>Bangalore HQ Node</span>
             </div>
           </div>
         </div>

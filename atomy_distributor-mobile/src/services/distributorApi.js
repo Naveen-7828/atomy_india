@@ -370,3 +370,25 @@ export async function updateDistributorTicketStatus(ticketId, status) {
     body: JSON.stringify({ status }),
   });
 }
+
+// Warehouse Stock Purchase
+export async function fetchWarehouseCatalog() {
+  return apiFetch('/distributor/warehouse-catalog');
+}
+
+export async function fetchWarehousePurchases(distributorId) {
+  const q = distributorId ? `?distributorId=${encodeURIComponent(distributorId)}` : '';
+  return apiFetch(`/distributor/warehouse-purchases${q}`);
+}
+
+export async function purchaseWarehouseStock(distributorId, items, paymentMethod = 'ONLINE_UPI', paymentReference = '') {
+  return apiFetch('/distributor/warehouse-purchase', {
+    method: 'POST',
+    body: JSON.stringify({
+      distributorId,
+      items,
+      paymentMethod,
+      paymentReference,
+    }),
+  });
+}

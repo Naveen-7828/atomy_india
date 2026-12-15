@@ -67,7 +67,7 @@ export default function FinanceSettlementPage({
           setMembersList(list);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       mounted = false;
     };
@@ -246,24 +246,10 @@ export default function FinanceSettlementPage({
       city: 'Krishnagiri',
       state: 'Tamil Nadu',
       primaryPincode: '635002',
-      assignedPincodes: ['635002', '635202'],
+      assignedPincodes: ['635002'],
       phone: '+91 95388 53454',
       email: 'selvakumarc029@gmail.com',
       commissionRate: 8.0,
-      status: 'ACTIVE'
-    },
-    {
-      id: 'CENTRAL_SUPER_HUB',
-      distributorId: 'CENTRAL_SUPER_HUB',
-      businessName: 'Atomy Central Logistics Hub (Gurugram HQ)',
-      contactPerson: 'Central Super Admin',
-      city: 'Gurugram',
-      state: 'Haryana',
-      primaryPincode: '122001',
-      assignedPincodes: ['122001', '110001'],
-      phone: '+91 124 4567890',
-      email: 'admin@atomy.com',
-      commissionRate: 0,
       status: 'ACTIVE'
     }
   ], []);
@@ -358,6 +344,18 @@ export default function FinanceSettlementPage({
 
     let totalReplacementsCount = 0;
     let estimatedReplacementValue = 0;
+    let totalDeliveryFees = 0;
+    let totalProductDpCost = 0;
+
+    const productDpMap = new Map();
+    (products || []).forEach((p) => {
+      const dp = Number(p?.dpPrice || 0);
+      const mrp = Number(p?.mrp || p?.price || 0);
+      if (dp > 0 && (mrp <= 0 || dp < mrp)) {
+        if (p?.id) productDpMap.set(String(p.id).trim().toLowerCase(), dp);
+        if (p?.name) productDpMap.set(String(p.name).trim().toLowerCase(), dp);
+      }
+    });
 
     // Payment Methods Breakdown
     const methodTotals = {
@@ -373,8 +371,26 @@ export default function FinanceSettlementPage({
       const isToday = orderTs >= startOfToday;
       const isCancelledOrRefunded = order.orderStatus === 'CANCELLED' || order.paymentStatus === 'REFUNDED';
 
+      overallGrossSales += amt;
       if (!isCancelledOrRefunded) {
-        overallGrossSales += amt;
+        const delFee = Number(order.shippingFee || order.shippingCharge || 0);
+        totalDeliveryFees += delFee;
+        const items = Array.isArray(order.items) ? order.items : [];
+        if (items.length > 0) {
+          items.forEach((it) => {
+            const q = Number(it.quantity || it.qty || 1);
+            const pid = String(it.productId || it.id || '').trim().toLowerCase();
+            const pname = String(it.productName || it.name || '').trim().toLowerCase();
+            const itemPrice = Number(it.price || it.unitPrice || 0);
+            const mappedDp = productDpMap.get(pid) ?? productDpMap.get(pname) ?? Number(it.dpPrice || 0);
+            const dp = mappedDp > 0 && (itemPrice <= 0 || mappedDp < itemPrice)
+              ? mappedDp
+              : (itemPrice > 0 ? itemPrice * 0.8 : mappedDp);
+            totalProductDpCost += dp * q;
+          });
+        } else {
+          totalProductDpCost += Math.max(0, amt - delFee) * 0.8;
+        }
         if (isToday) {
           todayGrossSales += amt;
           todayOrdersCount += 1;
@@ -390,6 +406,7 @@ export default function FinanceSettlementPage({
         totalRefundedAmount += amt;
         totalRefundedCount += 1;
         if (isToday) {
+          todayGrossSales += amt;
           todayRefundedAmount += amt;
           todayRefundCount += 1;
         }
@@ -462,6 +479,8 @@ export default function FinanceSettlementPage({
       totalReplacementsCount,
       estimatedReplacementValue,
       netRealizedRevenue,
+      totalDeliveryFees,
+      totalProductDpCost,
       membershipRevenue,
       totalMembersCount,
       totalPlatformRevenue,
@@ -493,12 +512,17 @@ export default function FinanceSettlementPage({
       }
     }
 
-    if (order.pincode) {
-      const pin = String(order.pincode).trim();
+    const pin = String(
+      order.pincode || order.shippingPincode || order.deliveryPincode || order.shippingAddress?.pincode || ''
+    ).trim();
+    if (pin) {
+      // Match primaryPincode across all hubs first so a hub's own primary PIN always wins
       for (const [id, hub] of hubMap.entries()) {
         if (hub.primaryPincode && String(hub.primaryPincode).trim() === pin) {
           return id;
         }
+      }
+      for (const [id, hub] of hubMap.entries()) {
         if (Array.isArray(hub.assignedPincodes) && hub.assignedPincodes.some(p => String(p).trim() === pin)) {
           return id;
         }
@@ -860,6 +884,16 @@ export default function FinanceSettlementPage({
   }, [hubSalesAnalytics.hubsArray, hubSearchQuery, hubSortBy]);
 
   // Filtered orders list for the financial transaction ledger
+  const isOrderPaymentPending = (order) => {
+    const ps = String(order?.paymentStatus || '').toUpperCase();
+    const pm = String(order?.paymentMethod || '').toUpperCase();
+    const os = String(order?.orderStatus || '').toUpperCase();
+    if (ps === 'REFUNDED' || os === 'CANCELLED') return false;
+    if (ps === 'PENDING' || ps === 'UNPAID' || ps === 'FAILED') return true;
+    if ((pm.includes('CASH') || pm === 'COD') && os !== 'DELIVERED') return true;
+    return false;
+  };
+
   const filteredLedgerOrders = useMemo(() => {
     return orders.filter(order => {
       const ts = getOrderTimestamp(order);
@@ -868,7 +902,9 @@ export default function FinanceSettlementPage({
       if (timeRange === 'MONTH' && ts < thirtyDaysAgo) return false;
 
       const isRef = order.paymentStatus === 'REFUNDED' || order.orderStatus === 'CANCELLED';
-      if (statusFilter === 'PAID' && isRef) return false;
+      const isPending = isOrderPaymentPending(order);
+      if (statusFilter === 'PAID' && (isRef || isPending)) return false;
+      if (statusFilter === 'PENDING' && !isPending) return false;
       if (statusFilter === 'REFUNDED' && !isRef) return false;
       if (statusFilter === 'CANCELLED' && order.orderStatus !== 'CANCELLED') return false;
 
@@ -936,11 +972,7 @@ export default function FinanceSettlementPage({
       {/* 1. Header Banner */}
       <div className="content-heading-row finance-header-row">
         <div>
-          <div className="finance-badge">
-            <IndianRupee size={14} />
-            <span>Financial Operations &amp; Regional Hub Sales Engine</span>
-          </div>
-          <h2 className="content-title">Finance, Hub Sales &amp; Settlement Management</h2>
+          <h2 className="content-title">Income &amp; Hub Sales</h2>
           <p className="content-subtitle">
             Dynamic overall sales analytics, today's aggregated revenue across regional hubs, top-performing monthly champion, hub down list, and interactive growth charts.
           </p>
@@ -981,30 +1013,7 @@ export default function FinanceSettlementPage({
           </div>
         </div>
 
-        {/* KPI 2: Overall Orders */}
-        <div className="finance-kpi-card kpi-card-purple">
-          <div className="card-top-beam beam-purple" />
-          <div className="card-watermark"><ShoppingBag size={78} /></div>
-          <div className="finance-kpi-header">
-            <div>
-              <span className="finance-kpi-title">OVERALL ORDERS</span>
-              <span className="kpi-micro-tag tag-purple">LIFETIME VOLUME</span>
-            </div>
-            <div className="finance-kpi-icon-circle purple-circle">
-              <ShoppingBag size={19} />
-            </div>
-          </div>
-          <div className="finance-kpi-value">
-            {financeStats.overallOrdersCount}
-            <span className="kpi-unit-label">total orders</span>
-          </div>
-          <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-purple">100% Dynamic</span>
-            <span className="sub-text">All-time direct consumer dispatches</span>
-          </div>
-        </div>
-
-        {/* KPI 3: Overall Gross Sale */}
+        {/* KPI 2: Overall Gross Sale */}
         <div className="finance-kpi-card kpi-card-emerald">
           <div className="card-top-beam beam-emerald" />
           <div className="card-watermark"><IndianRupee size={82} /></div>
@@ -1027,33 +1036,7 @@ export default function FinanceSettlementPage({
           </div>
         </div>
 
-        {/* KPI 4: Monthly Sales Champion Hub */}
-        <div className="finance-kpi-card kpi-card-amber">
-          <div className="card-top-beam beam-amber" />
-          <div className="card-watermark"><Trophy size={80} /></div>
-          <div className="finance-kpi-header">
-            <div>
-              <span className="finance-kpi-title">TOP HUB THIS MONTH</span>
-              <span className="kpi-micro-tag tag-amber">ðŸ‘‘ SALES CHAMPION</span>
-            </div>
-            <div className="finance-kpi-icon-circle amber-circle">
-              <Trophy size={19} />
-            </div>
-          </div>
-          <div className="finance-kpi-value" style={{ fontSize: '20px', fontWeight: 800 }}>
-            {hubSalesAnalytics.topHubOfMonth?.businessName || 'Atomy Regional Hub'}
-          </div>
-          <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-amber">
-              ₹ {hubSalesAnalytics.topHubOfMonth?.monthGrossSales.toLocaleString('en-IN') || 0}
-            </span>
-            <span className="sub-text">
-              ({hubSalesAnalytics.monthLeaderShare}% of total monthly revenue)
-            </span>
-          </div>
-        </div>
-
-        {/* KPI 5: Total Membership Revenue */}
+        {/* KPI 3: Total Membership Revenue */}
         <div className="finance-kpi-card kpi-card-purple">
           <div className="card-top-beam beam-purple" />
           <div className="card-watermark"><Crown size={78} /></div>
@@ -1112,42 +1095,44 @@ export default function FinanceSettlementPage({
               <ShieldCheck size={19} />
             </div>
           </div>
-          <div className="finance-kpi-value text-emerald">
+          <div className="finance-kpi-value">
             <span className="finance-currency-symbol">₹</span>
             {Math.max(
               0,
               financeStats.totalPlatformRevenue -
-                (hubSalesAnalytics?.hubList || []).reduce(
-                  (acc, h) => acc + ((h.lifetimeGrossSales || 0) * ((h.commissionRate || 8) / 100)),
-                  0
-                )
+              financeStats.totalDeliveryFees -
+              financeStats.totalProductDpCost -
+              (hubSalesAnalytics?.hubList || []).reduce(
+                (acc, h) => acc + ((h.lifetimeGrossSales || 0) * ((h.commissionRate || 8) / 100)),
+                0
+              )
             ).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-emerald">After Hub Commissions</span>
+            <span className="sub-stat-pill pill-emerald">After DP, Comm &amp; Deliv</span>
             <span className="sub-text">Platform revenue less hub payouts</span>
           </div>
         </div>
 
         {/* KPI 8: Net Realized Order Revenue */}
-        <div className="finance-kpi-card kpi-card-emerald">
-          <div className="card-top-beam beam-emerald" />
+        <div className="finance-kpi-card kpi-card-purple">
+          <div className="card-top-beam beam-purple" />
           <div className="card-watermark"><IndianRupee size={82} /></div>
           <div className="finance-kpi-header">
             <div>
               <span className="finance-kpi-title">NET ORDER REVENUE</span>
-              <span className="kpi-micro-tag tag-emerald">★ REALIZED</span>
+              <span className="kpi-micro-tag tag-purple">★ REALIZED</span>
             </div>
-            <div className="finance-kpi-icon-circle emerald-circle">
+            <div className="finance-kpi-icon-circle purple-circle">
               <IndianRupee size={19} />
             </div>
           </div>
-          <div className="finance-kpi-value text-emerald">
+          <div className="finance-kpi-value">
             <span className="finance-currency-symbol">₹</span>
             {financeStats.netRealizedRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-emerald">Order Sales</span>
+            <span className="sub-stat-pill pill-purple">Order Sales</span>
             <span className="sub-text">Gross product sales less refunds</span>
           </div>
         </div>
@@ -1722,6 +1707,7 @@ export default function FinanceSettlementPage({
                 options={[
                   { value: 'ALL', label: 'All Payment Statuses' },
                   { value: 'PAID', label: 'Settled / Paid Only' },
+                  { value: 'PENDING', label: 'Pending / COD Unpaid' },
                   { value: 'REFUNDED', label: 'Refunded / Reversals' },
                   { value: 'CANCELLED', label: 'Cancelled Orders' }
                 ]}
@@ -1753,6 +1739,8 @@ export default function FinanceSettlementPage({
                 <tbody>
                   {filteredLedgerOrders.map((order) => {
                     const isCancelledOrRef = order.paymentStatus === 'REFUNDED' || order.orderStatus === 'CANCELLED';
+                    const isPending = isOrderPaymentPending(order);
+                    const isCod = String(order.paymentMethod || '').toUpperCase().includes('CASH') || String(order.paymentMethod || '').toUpperCase() === 'COD';
                     const amt = Number(order.totalAmount) || 0;
                     const dateFormatted = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-IN', {
                       day: 'numeric',
@@ -1794,7 +1782,7 @@ export default function FinanceSettlementPage({
                         </td>
 
                         <td style={{ textAlign: 'right' }}>
-                          <span className={`order-amount-bold ${isCancelledOrRef ? 'text-strikethrough text-rose' : 'text-emerald'}`}>
+                          <span className={`order-amount-bold ${isCancelledOrRef ? 'text-strikethrough text-rose' : (isPending ? '' : 'text-emerald')}`} style={isPending ? { color: '#b45309' } : undefined}>
                             ₹ {amt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                           </span>
                         </td>
@@ -1804,6 +1792,18 @@ export default function FinanceSettlementPage({
                             <span className="status-chip-badge chip-refunded">
                               <RotateCcw size={12} />
                               <span>{order.orderStatus === 'CANCELLED' ? 'CANCELLED' : 'REFUNDED'}</span>
+                            </span>
+                          ) : isPending ? (
+                            <span
+                              className="status-chip-badge"
+                              style={{
+                                background: '#fffbeb',
+                                color: '#b45309',
+                                border: '1px solid #fde68a',
+                              }}
+                            >
+                              <Clock size={12} />
+                              <span>{isCod ? 'PENDING (COD)' : 'PENDING'}</span>
                             </span>
                           ) : (
                             <span className="status-chip-badge chip-settled">

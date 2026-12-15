@@ -35,6 +35,7 @@ import {
   updateHubLeaveStatus
 } from '../../services/distributorService';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
+import './FinanceSettlementPage.css';
 import './InviteDistributorsPage.css';
 
 export default function InviteDistributorsPage({ showToast }) {
@@ -105,7 +106,7 @@ export default function InviteDistributorsPage({ showToast }) {
       // Clear legacy localStorage cache of demo invites
       try {
         localStorage.removeItem('atomy_invited_distributors');
-      } catch {}
+      } catch { }
 
       const data = await fetchDistributorList().catch(() => null);
       if (Array.isArray(data) && data.length > 0) {
@@ -171,7 +172,7 @@ export default function InviteDistributorsPage({ showToast }) {
     setPinCheckInput(cleaned);
 
     if (cleaned.length === 6) {
-      const assignedDist = distributors.find(d => 
+      const assignedDist = distributors.find(d =>
         d.primaryPincode === cleaned || (d.assignedPincodes && d.assignedPincodes.includes(cleaned))
       );
 
@@ -235,7 +236,7 @@ export default function InviteDistributorsPage({ showToast }) {
 
     setIsSubmitting(true);
     try {
-      const bizName = inviteForm.isSubDistributor 
+      const bizName = inviteForm.isSubDistributor
         ? (inviteForm.businessName || `${inviteForm.parentHubName} (Co-Manager)`)
         : inviteForm.businessName;
 
@@ -357,10 +358,10 @@ export default function InviteDistributorsPage({ showToast }) {
           primaryName: primaryDist.contactPerson,
           hubId: primaryDist.distributorId || primaryDist.id
         });
-      } catch (e) {}
+      } catch (e) { }
       if (showToast) {
         showToast(
-          nextOnLeave 
+          nextOnLeave
             ? `Hub handed over to Temporary Substitute (${substituteDist ? substituteDist.contactPerson : 'Backup'})! Substitute is now ACTIVE.`
             : `Hub returned to Primary Manager (${primaryDist.contactPerson})! Substitute is back on STANDBY.`,
           'success'
@@ -420,16 +421,28 @@ export default function InviteDistributorsPage({ showToast }) {
     });
   }, [distributors, search, stateFilter, statusFilter]);
 
-  // Primary Hubs for Co-Manager selection dropdown
+  // Primary Hubs for Co-Manager selection dropdown (exclude hubs that already have a substitute/Co-Manager)
   const primaryHubs = useMemo(() => {
-    return distributors.filter(d => d.distributorRole !== 'SUB_DISTRIBUTOR');
+    const subs = distributors.filter(d => d.distributorRole === 'SUB_DISTRIBUTOR');
+    return distributors.filter(d => {
+      if (d.distributorRole === 'SUB_DISTRIBUTOR') return false;
+      const alreadyHasSub = subs.some(sub => {
+        const subParentId = String(sub.parentHubId || '').trim();
+        const subParentName = String(sub.parentHubName || '').trim().toLowerCase();
+        return (
+          (subParentId && (subParentId === String(d.distributorId || '') || subParentId === String(d.id || ''))) ||
+          (subParentName && d.businessName && subParentName === String(d.businessName).trim().toLowerCase())
+        );
+      });
+      return !alreadyHasSub;
+    });
   }, [distributors]);
 
   // Dynamic search filter for hubs by name or PIN code
   const filteredPrimaryHubs = useMemo(() => {
     if (!hubSearchQuery.trim()) return primaryHubs;
     const q = hubSearchQuery.toLowerCase().trim();
-    return primaryHubs.filter(h => 
+    return primaryHubs.filter(h =>
       (h.businessName || '').toLowerCase().includes(q) ||
       (h.primaryPincode || '').includes(q) ||
       (h.city || '').toLowerCase().includes(q) ||
@@ -486,7 +499,7 @@ export default function InviteDistributorsPage({ showToast }) {
     if (!clean) return;
 
     // Check if directly matches a 6-digit PIN or full business name
-    const match = primaryHubs.find(h => 
+    const match = primaryHubs.find(h =>
       h.primaryPincode === clean ||
       (h.businessName && h.businessName.toLowerCase() === clean) ||
       (h.contactPerson && h.contactPerson.toLowerCase() === clean)
@@ -564,12 +577,12 @@ export default function InviteDistributorsPage({ showToast }) {
   return (
     <div className="invite-distributors-page-wrap">
       {/* Page Header */}
-      <div className="invite-page-header">
-        <div className="invite-header-content">
+      <div
+        className="invite-page-header"
+        style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '12px' }}
+      >
+        <div className="invite-header-content" style={{ flex: 'none', width: '100%' }}>
           <h1 className="invite-page-title">Invite & Onboard Regional Distributors</h1>
-          <p className="invite-page-subtitle">
-            Authorize regional logistics partners by PIN code area. Send portal access invitations and credentials directly to their email via Brevo.
-          </p>
         </div>
 
         <div className="invite-header-actions">
@@ -630,47 +643,79 @@ export default function InviteDistributorsPage({ showToast }) {
 
       {/* Metrics Row */}
       <div className="invite-metrics-grid">
-        <div className="invite-metric-card">
-          <div className="metric-icon-box blue">
-            <Building2 size={22} />
+        <div className="finance-kpi-card kpi-card-blue">
+          <div className="card-top-beam beam-blue" />
+          <div className="card-watermark"><Building2 size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">TOTAL REGIONAL HUBS</span>
+              <span className="kpi-micro-tag tag-blue">NETWORK</span>
+            </div>
+            <div className="finance-kpi-icon-circle blue-circle">
+              <Building2 size={19} />
+            </div>
           </div>
-          <div className="metric-details">
-            <span className="metric-label">Total Regional Hubs</span>
-            <span className="metric-value">{metrics.totalHubs}</span>
-            <span className="metric-sub">{metrics.activeHubs} Active • {metrics.pendingInvites} Pending</span>
-          </div>
-        </div>
-
-        <div className="invite-metric-card">
-          <div className="metric-icon-box green">
-            <MapPin size={22} />
-          </div>
-          <div className="metric-details">
-            <span className="metric-label">Covered PIN Code Areas</span>
-            <span className="metric-value">{metrics.totalPinsCovered}</span>
-            <span className="metric-sub">Dedicated Logistics Reach</span>
+          <div className="finance-kpi-value">{metrics.totalHubs}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-blue">{metrics.activeHubs} Active</span>
+            <span className="sub-text">{metrics.pendingInvites} Pending onboarding</span>
           </div>
         </div>
 
-        <div className="invite-metric-card">
-          <div className="metric-icon-box amber">
-            <Clock size={22} />
+        <div className="finance-kpi-card kpi-card-emerald">
+          <div className="card-top-beam beam-emerald" />
+          <div className="card-watermark"><MapPin size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">COVERED PIN CODE AREAS</span>
+              <span className="kpi-micro-tag tag-emerald">REACH</span>
+            </div>
+            <div className="finance-kpi-icon-circle emerald-circle">
+              <MapPin size={19} />
+            </div>
           </div>
-          <div className="metric-details">
-            <span className="metric-label">Pending Onboarding</span>
-            <span className="metric-value">{metrics.pendingInvites}</span>
-            <span className="metric-sub">Awaiting Link Activation</span>
+          <div className="finance-kpi-value">{metrics.totalPinsCovered}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-emerald">PIN Coverage</span>
+            <span className="sub-text">Dedicated logistics reach</span>
           </div>
         </div>
 
-        <div className="invite-metric-card">
-          <div className="metric-icon-box purple">
-            <Sparkles size={22} />
+        <div className="finance-kpi-card kpi-card-amber">
+          <div className="card-top-beam beam-amber" />
+          <div className="card-watermark"><Clock size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">PENDING ONBOARDING</span>
+              <span className="kpi-micro-tag tag-amber">INVITES</span>
+            </div>
+            <div className="finance-kpi-icon-circle amber-circle">
+              <Clock size={19} />
+            </div>
           </div>
-          <div className="metric-details">
-            <span className="metric-label">Partner Commission Model</span>
-            <span className="metric-value">7.5% - 8.0%</span>
-            <span className="metric-sub">Auto-calculated per order</span>
+          <div className="finance-kpi-value">{metrics.pendingInvites}</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-amber">Awaiting</span>
+            <span className="sub-text">Awaiting link activation</span>
+          </div>
+        </div>
+
+        <div className="finance-kpi-card kpi-card-purple">
+          <div className="card-top-beam beam-purple" />
+          <div className="card-watermark"><Sparkles size={78} /></div>
+          <div className="finance-kpi-header">
+            <div>
+              <span className="finance-kpi-title">PARTNER COMMISSION</span>
+              <span className="kpi-micro-tag tag-purple">MARGIN MODEL</span>
+            </div>
+            <div className="finance-kpi-icon-circle purple-circle">
+              <Sparkles size={19} />
+            </div>
+          </div>
+          <div className="finance-kpi-value">7.5% - 8.0%</div>
+          <div className="finance-kpi-sub">
+            <span className="sub-stat-pill pill-purple">Per Order</span>
+            <span className="sub-text">Auto-calculated per order</span>
           </div>
         </div>
       </div>
@@ -683,7 +728,7 @@ export default function InviteDistributorsPage({ showToast }) {
             <div>
               <h3 className="checker-heading">Check Territory PIN Code Availability</h3>
               <p className="checker-sub">
-                Enter any 6-digit Indian PIN code to verify if that territory is vacant or already assigned before sending an onboarding invitation.
+                Enter any 6-digit Indian PIN code to verify if that territory is vacant or already assigned before sending an onboarding invitation through email.
               </p>
             </div>
           </div>
@@ -892,42 +937,43 @@ export default function InviteDistributorsPage({ showToast }) {
               filteredDistributors.map((dist) => {
                 const distId = dist.distributorId || dist.id;
                 const isSendingThis = sendingInviteId === distId;
+                const hasCoManager =
+                  dist.distributorRole !== 'SUB_DISTRIBUTOR' &&
+                  (distributors || []).some((sub) => {
+                    if (sub.distributorRole !== 'SUB_DISTRIBUTOR') return false;
+                    const subParentId = String(sub.parentHubId || '').trim();
+                    const subParentName = String(sub.parentHubName || '').trim().toLowerCase();
+                    return (
+                      (subParentId &&
+                        (subParentId === String(dist.distributorId || '') || subParentId === String(dist.id || ''))) ||
+                      (subParentName &&
+                        dist.businessName &&
+                        subParentName === String(dist.businessName).trim().toLowerCase())
+                    );
+                  });
                 return (
                   <tr key={distId} className="invite-table-row">
                     <td>
                       <div className="dist-business-cell">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            flexWrap: 'wrap',
+                          }}
+                        >
                           <span className="dist-biz-name">{dist.businessName}</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           {dist.distributorRole === 'SUB_DISTRIBUTOR' ? (
                             <span style={{ fontSize: '10.5px', background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
                               Co-Manager (Shared Hub)
                             </span>
                           ) : (
-                            <>
-                              <span style={{ fontSize: '10.5px', background: '#EEF2FF', color: '#08267E', border: '1px solid #C7D2FE', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                                Primary Hub
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); handleInviteSubDistributor(dist); }}
-                                style={{
-                                  fontSize: '10.5px',
-                                  background: '#ecfdf5',
-                                  color: '#047857',
-                                  border: '1px solid #a7f3d0',
-                                  padding: '1px 7px',
-                                  borderRadius: '4px',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px'
-                                }}
-                                title="Onboard a Co-Manager who shares this hub's inventory and dispatches"
-                              >
-                                <UserPlus size={11} /> + Add Co-Manager
-                              </button>
-                            </>
+                            <span style={{ fontSize: '10.5px', background: '#EEF2FF', color: '#08267E', border: '1px solid #C7D2FE', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                              Primary Hub
+                            </span>
                           )}
                           {dist.onLeave && (
                             <span style={{ fontSize: '10.5px', background: '#fef3c7', color: '#b45309', border: '1px solid #fde68a', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
@@ -942,8 +988,8 @@ export default function InviteDistributorsPage({ showToast }) {
                           </span>
                         )}
                         {dist.hubAddress ? (
-                          <span style={{ fontSize: '11.5px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.35 }}>
-                            <MapPin size={12} color="#08267E" style={{ flexShrink: 0, marginTop: '2px' }} />
+                          <span style={{ fontSize: '13px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.4 }}>
+                            <MapPin size={13} color="#08267E" style={{ flexShrink: 0, marginTop: '3px' }} />
                             <span>{dist.hubAddress}</span>
                           </span>
                         ) : (
@@ -1006,7 +1052,7 @@ export default function InviteDistributorsPage({ showToast }) {
 
                           return (
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                              {substitute && (
+                              {substitute ? (
                                 <button
                                   type="button"
                                   onClick={() => handleToggleHandover(dist, substitute)}
@@ -1038,7 +1084,30 @@ export default function InviteDistributorsPage({ showToast }) {
                                     </>
                                   )}
                                 </button>
-                              )}
+                              ) : !hasCoManager ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); handleInviteSubDistributor(dist); }}
+                                  style={{
+                                    fontSize: '11px',
+                                    background: '#ecfdf5',
+                                    color: '#047857',
+                                    border: '1.5px solid #a7f3d0',
+                                    padding: '5px 9px',
+                                    borderRadius: '6px',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                  title="Onboard a Co-Manager who shares this hub's inventory and dispatches"
+                                >
+                                  <UserPlus size={12} />
+                                  <span>+ Add Co-Manager</span>
+                                </button>
+                              ) : null}
                             </div>
                           );
                         })()}
@@ -1110,7 +1179,7 @@ export default function InviteDistributorsPage({ showToast }) {
                     {inviteForm.isSubDistributor ? 'Onboard Temporary Substitute (Backup)' : 'Onboard New Regional Distributor'}
                   </h3>
                   <p className="modal-subtitle">
-                    {inviteForm.isSubDistributor 
+                    {inviteForm.isSubDistributor
                       ? 'Assign a standby backup distributor to take over this regional hub when the primary distributor is unavailable or on leave.'
                       : 'Generate access credentials and dispatch onboarding email with portal link.'}
                   </p>
@@ -1618,10 +1687,10 @@ export default function InviteDistributorsPage({ showToast }) {
                     disabled={isSubmitting}
                     className="btn-modal-submit"
                   >
-                    {isSubmitting 
-                      ? 'Sending Invitation...' 
-                      : inviteForm.isSubDistributor 
-                        ? 'Send Invitation & Onboard Substitute' 
+                    {isSubmitting
+                      ? 'Sending Invitation...'
+                      : inviteForm.isSubDistributor
+                        ? 'Send Invitation & Onboard Substitute'
                         : 'Send Invitation & Onboard Hub'}
                   </button>
                 ) : (

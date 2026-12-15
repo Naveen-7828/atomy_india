@@ -42,6 +42,7 @@ import StandbyLockoutScreen from './src/components/Layout/StandbyLockoutScreen';
 import DistributorHomeScreen from './src/components/Home/DistributorHomeScreen';
 import DistributorOrdersScreen from './src/components/Orders/DistributorOrdersScreen';
 import DistributorInventoryScreen from './src/components/Inventory/DistributorInventoryScreen';
+import DistributorPurchaseScreen from './src/components/Inventory/DistributorPurchaseScreen';
 import DistributorCustomersScreen from './src/components/Customers/DistributorCustomersScreen';
 import DistributorMembershipsScreen from './src/components/Memberships/DistributorMembershipsScreen';
 import DistributorFinanceScreen from './src/components/Finance/DistributorFinanceScreen';
@@ -53,6 +54,7 @@ const SCREEN_TITLES = {
   home: 'Hub Overview',
   orders: 'Customer Orders',
   inventory: 'Hub Inventory',
+  purchase: 'Purchase Stock',
   customers: 'Customer Details',
   memberships: 'Membership Accounts',
   finance: 'Finance & Settlements',
@@ -512,6 +514,15 @@ export default function App() {
               onInventoryUpdated={() => syncAllData(true)}
               onToast={showToast}
               registerBackHandler={registerSubBackHandler}
+            />
+          )}
+
+          {activeScreen === 'purchase' && (
+            <DistributorPurchaseScreen
+              distributorId={distributorId}
+              isReadOnly={isReadOnly}
+              onInventoryUpdated={() => syncAllData(true)}
+              onToast={showToast}
             />
           )}
 

@@ -241,10 +241,6 @@ export default function MembershipManagementPage() {
       {/* 1. Header & Actions Strip */}
       <div className="membership-page-header">
         <div>
-          <div className="membership-header-badge">
-            <Crown size={15} />
-            <span>SINGLE-CLASS ATOMY DISTRIBUTOR MEMBERSHIP</span>
-          </div>
           <h2 className="membership-page-title">Membership Management</h2>
           <p className="membership-page-subtitle">
             Single class membership model with Monthly & Annual billing plans. Active members automatically unlock wholesale

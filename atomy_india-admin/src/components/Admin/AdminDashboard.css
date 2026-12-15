@@ -3663,6 +3663,12 @@ select.atomy-dropdown:focus,
   border: 1px solid #e2e8f0 !important;
 }
 
+.commission-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 22px;
+}
+
 .setting-field-group {
   display: flex;
   flex-direction: column;
@@ -6844,13 +6850,78 @@ input:checked + .slider:before {
   /* Customer Support Split */
   .atomy-support-split,
   .support-split-layout {
-    grid-template-columns: 1fr !important;
-    gap: 16px !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   .atomy-tickets-sidebar {
     max-height: 280px !important;
     overflow-y: auto !important;
+    overflow-x: hidden !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .ticket-summary-item {
+    padding: 12px 14px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .ticket-item-top,
+  .ticket-item-footer {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .atomy-ticket-thread-pane,
+  .thread-wrapper {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .thread-top-bar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    padding: 14px !important;
+  }
+
+  .thread-status-select-wrap {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+  }
+
+  .atomy-reply-form {
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 12px !important;
+  }
+
+  .atomy-reply-form .atomy-btn-primary {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .commission-settings-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .settings-cards-grid,
+  .settings-section-card,
+  .settings-content-pane {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   /* Finance & Settlements */

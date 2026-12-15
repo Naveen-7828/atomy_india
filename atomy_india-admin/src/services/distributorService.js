@@ -467,3 +467,36 @@ export async function updateDistributorSettings(distributorId, settingsPayload, 
     return { success: true, localOnly: true, ...settingsPayload };
   }
 }
+
+export async function fetchWarehouseCatalog() {
+  const res = await fetch(`${API_BASE}/distributor/warehouse-catalog`);
+  if (!res.ok) throw new Error('Failed to load central warehouse catalog');
+  return res.json();
+}
+
+export async function fetchWarehousePurchases(distributorId) {
+  const url = distributorId
+    ? `${API_BASE}/distributor/warehouse-purchases?distributorId=${encodeURIComponent(distributorId)}`
+    : `${API_BASE}/distributor/warehouse-purchases`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Failed to load warehouse purchase history');
+  return res.json();
+}
+
+export async function purchaseWarehouseStock(distributorId, items, paymentMethod = 'ONLINE_UPI', paymentReference = '') {
+  const res = await fetch(`${API_BASE}/distributor/warehouse-purchase`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      distributorId,
+      items,
+      paymentMethod,
+      paymentReference
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to complete warehouse purchase');
+  }
+  return res.json();
+}
