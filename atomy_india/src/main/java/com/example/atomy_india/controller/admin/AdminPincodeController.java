@@ -1,7 +1,9 @@
 package com.example.atomy_india.controller.admin;
 
+import com.example.atomy_india.model.DistributorHierarchy;
 import com.example.atomy_india.model.DistributorUser;
 import com.example.atomy_india.model.IndiaPincode;
+import com.example.atomy_india.repository.DistributorHierarchyRepository;
 import com.example.atomy_india.repository.DistributorRepository;
 import com.example.atomy_india.service.BrevoEmailService;
 import com.example.atomy_india.repository.IndiaPincodeRepository;
@@ -31,6 +33,9 @@ public class AdminPincodeController {
 
     @Autowired
     private BrevoEmailService brevoEmailService;
+
+    @Autowired(required = false)
+    private DistributorHierarchyRepository distributorHierarchyRepository;
 
     @GetMapping
     public ResponseEntity<?> getPincodes(
@@ -126,6 +131,87 @@ public class AdminPincodeController {
             }
 
             DistributorUser dist = distOpt.get();
+
+            // Preserve under-persons & their references: promote direct children to the referrer who referred this distributor
+            String deletedId = dist.getDistributorId();
+            String referrerId = dist.getReferredByDistributorId();
+            String referrerName = dist.getReferredByName();
+            String deletedPos = dist.getTreePosition();
+
+            List<DistributorUser> allDistributors = distributorRepository.findAll();
+            List<DistributorUser> directChildren = new ArrayList<>();
+            for (DistributorUser candidate : allDistributors) {
+                if (candidate.getDistributorId() != null && candidate.getDistributorId().equals(deletedId)) continue;
+                boolean isDirectChild = (deletedId != null && deletedId.equals(candidate.getReferredByDistributorId()))
+                        || (deletedId != null && (candidate.getDistributorId().equals(dist.getLeftChildDistributorId())
+                        || candidate.getDistributorId().equals(dist.getRightChildDistributorId())));
+                if (isDirectChild) {
+                    directChildren.add(candidate);
+                }
+            }
+
+            if (referrerId != null && !referrerId.isBlank()) {
+                Optional<DistributorUser> refOpt = distributorRepository.findByDistributorId(referrerId);
+                if (refOpt.isPresent()) {
+                    DistributorUser ref = refOpt.get();
+                    if (deletedId != null && deletedId.equals(ref.getLeftChildDistributorId())) {
+                        ref.setLeftChildDistributorId(null);
+                    }
+                    if (deletedId != null && deletedId.equals(ref.getRightChildDistributorId())) {
+                        ref.setRightChildDistributorId(null);
+                    }
+                    for (int i = 0; i < directChildren.size(); i++) {
+                        DistributorUser child = directChildren.get(i);
+                        child.setReferredByDistributorId(ref.getDistributorId());
+                        child.setReferredByName(referrerName != null ? referrerName : ref.getContactPerson());
+                        if (i == 0 && deletedPos != null && !deletedPos.isBlank()) {
+                            child.setTreePosition(deletedPos);
+                            if ("LEFT".equalsIgnoreCase(deletedPos) && ref.getLeftChildDistributorId() == null) {
+                                ref.setLeftChildDistributorId(child.getDistributorId());
+                            } else if ("RIGHT".equalsIgnoreCase(deletedPos) && ref.getRightChildDistributorId() == null) {
+                                ref.setRightChildDistributorId(child.getDistributorId());
+                            }
+                        } else if (ref.getLeftChildDistributorId() == null) {
+                            child.setTreePosition("LEFT");
+                            ref.setLeftChildDistributorId(child.getDistributorId());
+                        } else if (ref.getRightChildDistributorId() == null) {
+                            child.setTreePosition("RIGHT");
+                            ref.setRightChildDistributorId(child.getDistributorId());
+                        }
+                        distributorRepository.save(child);
+                        if (distributorHierarchyRepository != null) {
+                            DistributorHierarchy ch = distributorHierarchyRepository.findByDistributorId(child.getDistributorId())
+                                    .orElse(new DistributorHierarchy(child.getDistributorId()));
+                            ch.setSponsorDistributorId(ref.getDistributorId());
+                            ch.setSponsorName(child.getReferredByName());
+                            ch.setTreePosition(child.getTreePosition());
+                            ch.setUpdatedAt(LocalDateTime.now());
+                            distributorHierarchyRepository.save(ch);
+                        }
+                    }
+                    distributorRepository.save(ref);
+                    if (distributorHierarchyRepository != null) {
+                        distributorHierarchyRepository.findByDistributorId(ref.getDistributorId()).ifPresent(rh -> {
+                            rh.setLeftChildDistributorId(ref.getLeftChildDistributorId());
+                            rh.setRightChildDistributorId(ref.getRightChildDistributorId());
+                            rh.setUpdatedAt(LocalDateTime.now());
+                            distributorHierarchyRepository.save(rh);
+                        });
+                    }
+                }
+            } else {
+                for (DistributorUser child : directChildren) {
+                    child.setReferredByDistributorId(null);
+                    child.setReferredByName(null);
+                    distributorRepository.save(child);
+                }
+            }
+
+            if (distributorHierarchyRepository != null && deletedId != null) {
+                distributorHierarchyRepository.findByDistributorId(deletedId)
+                        .ifPresent(distributorHierarchyRepository::delete);
+            }
+
             distributorRepository.delete(dist);
 
             // Unassign pincodes only if primary distributor is being removed

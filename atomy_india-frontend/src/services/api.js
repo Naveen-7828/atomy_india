@@ -618,6 +618,34 @@ export async function fetchPublishedNotices() {
   return [];
 }
 
+// =========================================================================
+// OUT-OF-STOCK CUSTOMER INTEREST & RESTOCK NOTIFICATION APIs
+// =========================================================================
+export async function registerStockInterest({ productId, productName, customerEmail, customerName, pincode }) {
+  const res = await fetch(`${API_BASE}/stock-interests`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId, productName, customerEmail, customerName, pincode }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || 'Could not record stock interest');
+  }
+  return data;
+}
+
+export async function fetchCustomerStockInterests(email) {
+  if (!email) return [];
+  try {
+    const res = await fetch(`${API_BASE}/stock-interests/customer?email=${encodeURIComponent(email.trim())}`);
+    if (res.ok) {
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    }
+  } catch {}
+  return [];
+}
+
 
 
 

@@ -226,9 +226,9 @@ export default function DistributorOrdersPage({
     return `${targetStr} (${isRemote ? 'Within 3 Days • Mountain/Forest' : 'Within 2 Days • Nearby Hub'})`;
   };
 
-  // Exact SLA delivery logic identical to Super Admin
+  // Exact 48-hour SLA delivery logic identical to Super Admin
   const getOrderDeliverySLA = (order) => {
-    if (!order) return { isDelayed: false, targetDate: null, targetDateStr: '', delayDays: 0, daysLeft: 0, statusText: 'On Schedule' };
+    if (!order) return { isDelayed: false, targetDate: null, targetDateStr: '', delayDays: 0, daysLeft: 0, overdueText: '', statusText: 'On Schedule' };
 
     const isDelivered = String(order.orderStatus || '').toUpperCase() === 'DELIVERED';
     const isCancelled = String(order.orderStatus || '').toUpperCase() === 'CANCELLED';
@@ -236,16 +236,22 @@ export default function DistributorOrdersPage({
     const base = getOrderBaseDate(order);
     const isRemote = isRemoteTerrain(order);
     const slaDays = isRemote ? 3 : 2;
+    const slaHours = isRemote ? 72 : 48;
 
-    const targetDate = new Date(base);
-    targetDate.setDate(targetDate.getDate() + slaDays);
+    const targetDate = new Date(base.getTime() + slaHours * 60 * 60 * 1000);
 
     const now = new Date();
-    const diffTime = now.getTime() - targetDate.getTime();
-    const delayDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffMs = now.getTime() - targetDate.getTime();
+    const delayDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
     const daysLeft = Math.ceil((targetDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const remMs = Math.max(0, targetDate.getTime() - now.getTime());
+    const remHours = Math.floor(remMs / (1000 * 60 * 60));
+    const remMins = Math.floor((remMs % (1000 * 60 * 60)) / (1000 * 60));
+    const overHours = Math.max(1, Math.floor(Math.max(0, diffMs) / (1000 * 60 * 60)));
+    const overdueText = overHours < 48 ? `${overHours}h` : `${Math.floor(overHours / 24)}d ${overHours % 24}h`;
 
     const isDelayed = !isDelivered && !isCancelled && now > targetDate;
+    const targetDateStr = `${targetDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}, ${targetDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`;
 
     return {
       isDelayed,
@@ -253,20 +259,22 @@ export default function DistributorOrdersPage({
       isCancelled,
       isRemote,
       slaDays,
-      slaLabel: isRemote ? '3-Day SLA (Mountain/Forest)' : '2-Day SLA (Nearby Hub)',
+      slaHours,
+      slaLabel: isRemote ? '72h SLA (Mountain/Forest)' : '48h SLA (Nearby Hub)',
       targetDate,
-      targetDateStr: targetDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      targetDateStr,
       delayDays: Math.max(1, delayDays),
       daysLeft: Math.max(0, daysLeft),
+      overdueText,
       statusText: isDelivered
         ? 'Delivered'
         : isCancelled
           ? 'Cancelled'
           : isDelayed
-            ? `Delayed by ${Math.max(1, delayDays)} day${delayDays > 1 ? 's' : ''}`
-            : daysLeft === 0
-              ? 'Due Today'
-              : `${daysLeft} day${daysLeft > 1 ? 's' : ''} left`
+            ? `Delayed by ${overdueText}`
+            : remMs < 60000
+              ? 'Due now'
+              : `${remHours}h ${remMins}m left`
     };
   };
 
@@ -1014,8 +1022,8 @@ export default function DistributorOrdersPage({
                             Cancelled
                           </span>
                         ) : sla.isDelayed ? (
-                          <span className="sla-badge delayed" title={`Target deadline was ${sla.targetDateStr} (${sla.slaDays}d SLA)`}>
-                            <AlertTriangle size={11} color="#dc2626" /> Overdue ({sla.delayDays}d)
+                          <span className="sla-badge delayed" title={`Target deadline was ${sla.targetDateStr} (${sla.slaHours || 48}h SLA)`}>
+                            <AlertTriangle size={11} color="#dc2626" /> Overdue ({sla.overdueText || `${sla.delayDays}d`})
                           </span>
                         ) : (
                           <span className="sla-badge on-schedule" title={`Delivery target: ${sla.targetDateStr}`}>
@@ -1621,7 +1629,7 @@ export default function DistributorOrdersPage({
                         <span>DELIVERY SLA &amp; DEADLINE</span>
                         {sla.isDelayed && (
                           <span style={{ color: '#dc2626', fontWeight: 800, fontSize: '11px', display: 'flex', alignItems: 'center', gap: '3px' }}>
-                            <AlertTriangle size={12} color="#dc2626" /> OVERDUE ({sla.delayDays}D)
+                            <AlertTriangle size={12} color="#dc2626" /> OVERDUE ({(sla.overdueText || `${sla.delayDays}D`).toUpperCase()})
                           </span>
                         )}
                       </div>

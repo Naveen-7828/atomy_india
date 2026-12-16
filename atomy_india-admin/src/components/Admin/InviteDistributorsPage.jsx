@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   UserPlus,
   MapPin,
@@ -40,7 +41,7 @@ import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUti
 import './FinanceSettlementPage.css';
 import './InviteDistributorsPage.css';
 
-export default function InviteDistributorsPage({ showToast }) {
+export default function InviteDistributorsPage({ showToast, onPendingCountChange }) {
   const [distributors, setDistributors] = useState([]);
   const [referralApplications, setReferralApplications] = useState([]);
   const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
@@ -584,6 +585,17 @@ export default function InviteDistributorsPage({ showToast }) {
     return ['ALL', ...Array.from(s)];
   }, [distributors]);
 
+  const pendingVerifyCount = useMemo(
+    () => referralApplications.filter((a) => a.status === 'PENDING').length,
+    [referralApplications]
+  );
+
+  useEffect(() => {
+    if (typeof onPendingCountChange === 'function') {
+      onPendingCountChange(pendingVerifyCount);
+    }
+  }, [pendingVerifyCount, onPendingCountChange]);
+
   return (
     <div className="invite-distributors-page-wrap">
       {/* Page Header */}
@@ -591,8 +603,63 @@ export default function InviteDistributorsPage({ showToast }) {
         className="invite-page-header"
         style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '12px' }}
       >
-        <div className="invite-header-content" style={{ flex: 'none', width: '100%' }}>
+        <div
+          className="invite-header-content"
+          style={{ flex: 'none', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}
+        >
           <h1 className="invite-page-title">Invite & Onboard Regional Distributors</h1>
+
+          <button
+            type="button"
+            className="btn-open-invite-modal"
+            style={{
+              background: '#7c3aed',
+              borderColor: '#7c3aed',
+              color: '#ffffff',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+              marginLeft: 'auto',
+              position: 'relative',
+              overflow: 'visible',
+            }}
+            onClick={() => {
+              setIsVerifyModalOpen(true);
+              fetchReferralApplications('ALL')
+                .then((apps) => {
+                  if (Array.isArray(apps)) setReferralApplications(apps);
+                })
+                .catch(() => {});
+            }}
+          >
+            <ShieldCheck size={15} />
+            <span>Verify</span>
+            {pendingVerifyCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-9px',
+                  right: '-9px',
+                  minWidth: '22px',
+                  height: '22px',
+                  padding: '0 6px',
+                  borderRadius: '999px',
+                  background: '#ef4444',
+                  color: '#ffffff',
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '2px solid #ffffff',
+                  boxShadow: '0 2px 8px rgba(239, 68, 68, 0.45)',
+                  boxSizing: 'border-box',
+                }}
+              >
+                {pendingVerifyCount}
+              </span>
+            )}
+          </button>
         </div>
 
         <div className="invite-header-actions">
@@ -648,25 +715,6 @@ export default function InviteDistributorsPage({ showToast }) {
               <span>Clear All Distributors</span>
             </button>
           )}
-
-          <button
-            type="button"
-            className="btn-open-invite-modal"
-            style={{ background: '#7c3aed', borderColor: '#7c3aed', color: '#ffffff', display: 'inline-flex', alignItems: 'center', gap: '7px' }}
-            onClick={async () => {
-              const apps = await fetchReferralApplications('ALL').catch(() => []);
-              if (Array.isArray(apps)) setReferralApplications(apps);
-              setIsVerifyModalOpen(true);
-            }}
-          >
-            <ShieldCheck size={15} />
-            <span>Verify</span>
-            {referralApplications.filter((a) => a.status === 'PENDING').length > 0 && (
-              <span style={{ background: '#ef4444', color: '#ffffff', borderRadius: '999px', padding: '1px 7px', fontSize: '11px', fontWeight: 800 }}>
-                {referralApplications.filter((a) => a.status === 'PENDING').length}
-              </span>
-            )}
-          </button>
         </div>
       </div>
 
@@ -1741,15 +1789,69 @@ export default function InviteDistributorsPage({ showToast }) {
       {/* MODAL 2 removed: 1 Sub-Admin strictly manages 1 PIN code */}
 
       {/* VERIFY REFERRAL APPLICATIONS MODAL */}
-      {isVerifyModalOpen && (
-        <div className="invite-modal-backdrop" onClick={() => setIsVerifyModalOpen(false)}>
-          <div className="invite-modal-card" style={{ maxWidth: '760px', width: '95%' }} onClick={(e) => e.stopPropagation()}>
-            <div className="invite-modal-header">
+      {isVerifyModalOpen && createPortal(
+        <div
+          className="modal-backdrop-overlay"
+          onClick={() => setIsVerifyModalOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.68)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+            zIndex: 999999,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff',
+              borderRadius: '18px',
+              maxWidth: '760px',
+              width: '95%',
+              maxHeight: '86vh',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
+              border: '1px solid #e2e8f0',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                padding: '16px 20px',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                background: '#f8fafc',
+              }}
+            >
               <div>
-                <h3>Central Distributor Verification Queue</h3>
-                <p>Verify referred distributor applications and send dashboard link &amp; credentials</p>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0f172a' }}>Central Distributor Verification Queue</h3>
+                <p style={{ margin: '3px 0 0', fontSize: '12.5px', color: '#64748b' }}>Verify referred distributor applications and send dashboard link &amp; credentials</p>
               </div>
-              <button type="button" className="modal-close-btn" onClick={() => setIsVerifyModalOpen(false)}>
+              <button
+                type="button"
+                onClick={() => setIsVerifyModalOpen(false)}
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#475569',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
                 <X size={18} />
               </button>
             </div>
@@ -1846,7 +1948,8 @@ export default function InviteDistributorsPage({ showToast }) {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

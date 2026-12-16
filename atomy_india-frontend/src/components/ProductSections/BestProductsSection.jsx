@@ -283,29 +283,43 @@ export default function BestProductsSection({
                               (product.code && String(item.code || item.itemCode) === String(product.code || product.itemCode))
                           )
                         );
-                        return (
+                        return isOutOfStock ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onProductClick && onProductClick(product);
+                            }}
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: '999px',
+                              border: '1px solid #93c5fd',
+                              background: '#eff6ff',
+                              color: '#08267e',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                            }}
+                            title="Out of Stock — Click to tap I'm Interested & get notified"
+                          >
+                            I&apos;m Interested
+                          </button>
+                        ) : (
                           <button
                             type="button"
                             className={`product-cart-quick-btn ${isInCart ? 'in-cart' : ''}`}
-                            disabled={isOutOfStock}
                             style={
-                              isOutOfStock
-                                ? { opacity: 0.5, cursor: 'not-allowed', background: '#94a3b8' }
-                                : (isInCart
-                                  ? { background: '#08267e', borderColor: '#08267e', color: '#ffffff' }
-                                  : {})
+                              isInCart
+                                ? { background: '#08267e', borderColor: '#08267e', color: '#ffffff' }
+                                : {}
                             }
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (isOutOfStock) return;
                               onAddToCart && onAddToCart(product);
                             }}
-                            aria-label={
-                              isOutOfStock
-                                ? `${product.name} is out of stock in your area`
-                                : (isInCart ? `${product.name} is already in cart` : `Add ${product.name} to cart`)
-                            }
-                            title={isOutOfStock ? "Out of Stock in your area" : (isInCart ? "Already in Cart" : "Add to Cart")}
+                            aria-label={isInCart ? `${product.name} is already in cart` : `Add ${product.name} to cart`}
+                            title={isInCart ? "Already in Cart" : "Add to Cart"}
                           >
                             <ShoppingCart size={18} />
                           </button>

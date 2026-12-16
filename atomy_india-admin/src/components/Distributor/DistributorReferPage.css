@@ -101,6 +101,8 @@
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .dr-back-root-btn:hover {
@@ -111,11 +113,13 @@
   position: sticky;
   top: 0;
   z-index: 60;
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 12px;
   padding: 12px 16px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -138,13 +142,24 @@
 .dr-breadcrumbs {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
   gap: 6px;
+  padding-bottom: 2px;
+}
+
+.dr-breadcrumbs::-webkit-scrollbar {
+  display: none;
 }
 
 .dr-crumb-sep {
   color: #94a3b8;
   font-weight: 700;
+  flex-shrink: 0;
 }
 
 .dr-crumb-btn {
@@ -156,6 +171,8 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .dr-crumb-btn.active {
@@ -179,9 +196,9 @@
 
 .dr-map-viewport {
   width: 100%;
-  height: calc(100vh - 190px);
-  min-height: 540px;
-  max-height: 760px;
+  height: calc(100vh - 230px);
+  min-height: 490px;
+  max-height: 700px;
   overflow: hidden;
   overscroll-behavior: contain;
   position: relative;
@@ -197,7 +214,7 @@
 .dr-map-canvas {
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
-  padding-top: 8px;
+  padding-top: 20px;
 }
 
 .dr-tree-stage {
@@ -1462,8 +1479,8 @@
   .dr-explorer-bar {
     position: sticky;
     top: 0;
-    z-index: 40;
-    flex-wrap: wrap;
+    z-index: 60;
+    flex-wrap: nowrap;
     gap: 8px;
     padding: 10px 12px;
   }
@@ -1524,7 +1541,7 @@
 .dr-map-canvas {
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
-  padding-top: 8px;
+  padding-top: 20px;
 }
 
 .dr-tree-stage {

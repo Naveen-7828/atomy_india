@@ -47,6 +47,39 @@ public class DistributorController {
     @Autowired(required = false)
     private ReferralApplicationRepository referralApplicationRepository;
 
+    @Autowired(required = false)
+    private StockInterestRequestRepository stockInterestRequestRepository;
+
+    private void notifyInterestedCustomersIfBackInStock(String distributorId, String productId, String productName, int newStockQty) {
+        if (stockInterestRequestRepository == null || newStockQty < 2 || distributorId == null || productId == null) {
+            return;
+        }
+        try {
+            List<StockInterestRequest> pending = stockInterestRequestRepository
+                    .findByDistributorIdAndProductIdAndStatus(distributorId, productId, "PENDING");
+            if (pending == null || pending.isEmpty()) return;
+
+            String safeProdName = (productName != null && !productName.isBlank()) ? productName : "Product";
+            for (StockInterestRequest req : pending) {
+                if (req.getCustomerEmail() != null && !req.getCustomerEmail().isBlank()) {
+                    String pinLabel = (req.getPincode() != null && !req.getPincode().isBlank())
+                            ? " (PIN " + req.getPincode() + ")" : "";
+                    CustomerNotification notif = new CustomerNotification(
+                            req.getCustomerEmail().trim().toLowerCase(),
+                            "Back in Stock: " + safeProdName,
+                            safeProdName + " is now available at your regional Atomy hub" + pinLabel + ". Order now!",
+                            "stock_available",
+                            productId
+                    );
+                    notificationRepository.save(notif);
+                }
+                req.setStatus("NOTIFIED");
+                req.setNotifiedAt(LocalDateTime.now());
+                stockInterestRequestRepository.save(req);
+            }
+        } catch (Exception ignored) {}
+    }
+
     public DistributorController(DistributorRepository distributorRepository,
                                  CustomerOrderRepository customerOrderRepository,
                                  OrderTrackingRepository trackingRepository,
@@ -1206,6 +1239,7 @@ public class DistributorController {
 
         inv.updateStock(qty, threshold);
         DistributorInventory saved = inventoryRepository.save(inv);
+        notifyInterestedCustomersIfBackInStock(distId, productId, saved.getProductName(), saved.getStockQuantity());
         return ResponseEntity.ok(saved);
     }
 
@@ -1529,6 +1563,7 @@ public class DistributorController {
             inv.setStockQuantity(inv.getStockQuantity() + qty);
             inv.setUpdatedAt(LocalDateTime.now());
             inventoryRepository.save(inv);
+            notifyInterestedCustomersIfBackInStock(effectiveHubId, prod.getId(), prod.getName(), inv.getStockQuantity());
         }
 
         if (purchaseItems.isEmpty()) {
@@ -1713,7 +1748,51 @@ public class DistributorController {
             }
         }
 
+        // Skip SUSPENDED / INACTIVE distributors in the visible tree while promoting their active under-persons
+        // up to the person who referred the suspended distributor (never delete/suspend downline!).
         for (DistributorUser d : primaryById.values()) {
+            boolean dInactive = "SUSPENDED".equalsIgnoreCase(d.getStatus()) || "INACTIVE".equalsIgnoreCase(d.getStatus());
+            if (dInactive) continue;
+
+            // Clear direct child pointers that point to a suspended/inactive child so promoted grandchildren can fill them
+            if (d.getLeftChildDistributorId() != null) {
+                DistributorUser lc = primaryById.get(d.getLeftChildDistributorId());
+                if (lc != null && ("SUSPENDED".equalsIgnoreCase(lc.getStatus()) || "INACTIVE".equalsIgnoreCase(lc.getStatus()))) {
+                    d.setLeftChildDistributorId(null);
+                }
+            }
+            if (d.getRightChildDistributorId() != null) {
+                DistributorUser rc = primaryById.get(d.getRightChildDistributorId());
+                if (rc != null && ("SUSPENDED".equalsIgnoreCase(rc.getStatus()) || "INACTIVE".equalsIgnoreCase(rc.getStatus()))) {
+                    d.setRightChildDistributorId(null);
+                }
+            }
+
+            // Walk up past any suspended/inactive sponsor to the nearest active referrer
+            String sponsorId = d.getReferredByDistributorId();
+            Set<String> walked = new HashSet<>();
+            DistributorUser lastSkipped = null;
+            while (sponsorId != null && !sponsorId.trim().isEmpty() && !walked.contains(sponsorId)) {
+                walked.add(sponsorId);
+                DistributorUser sp = primaryById.get(sponsorId.trim());
+                if (sp == null) break;
+                boolean spInactive = "SUSPENDED".equalsIgnoreCase(sp.getStatus()) || "INACTIVE".equalsIgnoreCase(sp.getStatus());
+                if (!spInactive) break;
+                lastSkipped = sp;
+                sponsorId = sp.getReferredByDistributorId();
+            }
+
+            if (lastSkipped != null && sponsorId != null && !sponsorId.trim().isEmpty()) {
+                DistributorUser activeBoss = primaryById.get(sponsorId.trim());
+                if (activeBoss != null) {
+                    d.setReferredByDistributorId(activeBoss.getDistributorId());
+                    d.setReferredByName(activeBoss.getContactPerson() != null ? activeBoss.getContactPerson() : activeBoss.getBusinessName());
+                    if (lastSkipped.getTreePosition() != null && !lastSkipped.getTreePosition().isBlank()) {
+                        d.setTreePosition(lastSkipped.getTreePosition());
+                    }
+                }
+            }
+
             if (d.getReferredByDistributorId() != null && !d.getReferredByDistributorId().trim().isEmpty()) {
                 childrenBySponsor
                         .computeIfAbsent(d.getReferredByDistributorId().trim(), k -> new ArrayList<>())
@@ -1944,11 +2023,21 @@ public class DistributorController {
     public ResponseEntity<?> referAndOnboardDistributor(
             @PathVariable String distributorId,
             @RequestBody Map<String, Object> req) {
-        Optional<DistributorUser> actorOpt = findDistributor(distributorId);
-        if (actorOpt.isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Referring distributor not found"));
+        boolean isCentralBossActor = "ATOMY-CENTRAL-HUB".equalsIgnoreCase(distributorId != null ? distributorId.trim() : "");
+        DistributorUser actor;
+        if (isCentralBossActor) {
+            actor = new DistributorUser();
+            actor.setDistributorId("ATOMY-CENTRAL-HUB");
+            actor.setBusinessName("Atomy India Central Hub");
+            actor.setContactPerson("Atomy India Central Hub");
+            actor.setDistributorRole("PRIMARY");
+        } else {
+            Optional<DistributorUser> actorOpt = findDistributor(distributorId);
+            if (actorOpt.isEmpty()) {
+                return ResponseEntity.status(404).body(Map.of("error", "Referring distributor not found"));
+            }
+            actor = actorOpt.get();
         }
-        DistributorUser actor = actorOpt.get();
         if ("SUB_DISTRIBUTOR".equalsIgnoreCase(actor.getDistributorRole())) {
             return ResponseEntity.status(403).body(Map.of("error", "Sub-distributors cannot onboard new hubs"));
         }
@@ -1957,14 +2046,23 @@ public class DistributorController {
                 ? String.valueOf(req.get("targetSponsorId")).trim()
                 : actor.getDistributorId();
 
-        Optional<DistributorUser> sponsorOpt = findDistributor(targetSponsorId);
-        if (sponsorOpt.isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Target sponsor hub not found"));
+        boolean isCentralBossSponsor = "ATOMY-CENTRAL-HUB".equalsIgnoreCase(targetSponsorId);
+        DistributorUser sponsor;
+        if (isCentralBossSponsor) {
+            sponsor = new DistributorUser();
+            sponsor.setDistributorId("ATOMY-CENTRAL-HUB");
+            sponsor.setBusinessName("Atomy India Central Hub");
+            sponsor.setContactPerson("Atomy India Central Hub");
+        } else {
+            Optional<DistributorUser> sponsorOpt = findDistributor(targetSponsorId);
+            if (sponsorOpt.isEmpty()) {
+                return ResponseEntity.status(404).body(Map.of("error", "Target sponsor hub not found"));
+            }
+            sponsor = sponsorOpt.get();
         }
-        DistributorUser sponsor = sponsorOpt.get();
 
         // Verify targetSponsor is actor or in actor's downline
-        if (!sponsor.getDistributorId().equals(actor.getDistributorId())) {
+        if (!isCentralBossActor && !sponsor.getDistributorId().equals(actor.getDistributorId())) {
             boolean inDownline = false;
             String curRef = sponsor.getReferredByDistributorId();
             int hops = 0;
@@ -2032,12 +2130,14 @@ public class DistributorController {
 
         DistributorUser saved = distributorRepository.save(child);
 
-        if ("LEFT".equals(position)) {
-            sponsor.setLeftChildDistributorId(saved.getDistributorId());
-        } else {
-            sponsor.setRightChildDistributorId(saved.getDistributorId());
+        if (!isCentralBossSponsor) {
+            if ("LEFT".equals(position)) {
+                sponsor.setLeftChildDistributorId(saved.getDistributorId());
+            } else {
+                sponsor.setRightChildDistributorId(saved.getDistributorId());
+            }
+            distributorRepository.save(sponsor);
         }
-        distributorRepository.save(sponsor);
 
         // Save to dedicated distributor_hierarchy table
         if (distributorHierarchyRepository != null) {
@@ -2114,11 +2214,20 @@ public class DistributorController {
         if (businessName.isEmpty() || contactPerson.isEmpty() || email.isEmpty() || !pincode.matches("^\\d{6}$")) {
             return ResponseEntity.badRequest().body(Map.of("error", "Hub Name, Contact Name, Email, and a 6-digit PIN code are required"));
         }
-        Optional<DistributorUser> sponsorOpt = findDistributor(sponsorId);
-        if (sponsorOpt.isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Sponsor hub not found"));
+        String resolvedSponsorId;
+        String resolvedSponsorName;
+        if ("ATOMY-CENTRAL-HUB".equalsIgnoreCase(sponsorId)) {
+            resolvedSponsorId = "ATOMY-CENTRAL-HUB";
+            resolvedSponsorName = "Atomy India Central Hub";
+        } else {
+            Optional<DistributorUser> sponsorOpt = findDistributor(sponsorId);
+            if (sponsorOpt.isEmpty()) {
+                return ResponseEntity.status(404).body(Map.of("error", "Sponsor hub not found"));
+            }
+            DistributorUser sponsor = sponsorOpt.get();
+            resolvedSponsorId = sponsor.getDistributorId();
+            resolvedSponsorName = sponsor.getBusinessName();
         }
-        DistributorUser sponsor = sponsorOpt.get();
         if (distributorRepository.findByEmailIgnoreCase(email).isPresent()) {
             return ResponseEntity.badRequest().body(Map.of("error", "A distributor with this email already exists: " + email));
         }
@@ -2128,8 +2237,8 @@ public class DistributorController {
 
         ReferralApplication app = new ReferralApplication();
         app.setApplicationId("APP-" + System.currentTimeMillis());
-        app.setSponsorDistributorId(sponsor.getDistributorId());
-        app.setSponsorName(sponsor.getBusinessName());
+        app.setSponsorDistributorId(resolvedSponsorId);
+        app.setSponsorName(resolvedSponsorName);
         app.setTreePosition(position);
         app.setBusinessName(businessName);
         app.setContactPerson(contactPerson);

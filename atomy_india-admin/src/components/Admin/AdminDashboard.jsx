@@ -77,7 +77,8 @@ import {
 } from '../../services/api';
 import {
   processDistributorRefund,
-  processDistributorReplacement
+  processDistributorReplacement,
+  fetchReferralApplications
 } from '../../services/distributorService';
 import { formatDateIST, formatTimeIST, parseDateSafe } from '../../utils/dateUtils';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
@@ -221,6 +222,25 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
   // Navigation tabs: 'overview' | 'inventory' | 'orders' | 'customers' | 'membership' | 'coupons' | 'support' | 'settings' | 'floating-ad'
   const [activeTab, setActiveTab] = useState('overview');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [pendingVerifyCount, setPendingVerifyCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const loadPendingVerifications = async () => {
+      try {
+        const list = await fetchReferralApplications('PENDING');
+        if (active && Array.isArray(list)) {
+          setPendingVerifyCount(list.length);
+        }
+      } catch {}
+    };
+    loadPendingVerifications();
+    const interval = setInterval(loadPendingVerifications, 30000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
   // Sub-sidebar state inside Settings page: 'profile' | 'security' | 'audio' | 'store' | 'policies'
   const [settingsSubTab, setSettingsSubTab] = useState('profile');
   const [isSettingsSubSidebarOpen, setIsSettingsSubSidebarOpen] = useState(() => typeof window !== 'undefined' ? window.innerWidth > 768 : true);
@@ -969,7 +989,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
   // Remote forest/mountain/hill areas with limited transportation: 3 days (3-Day SLA)
   // Guaranteed static deadline: based strictly on fixed order date, never shifts on login
   const getOrderDeliverySLA = (order) => {
-    if (!order) return { isDelayed: false, targetDate: null, targetDateStr: '', delayDays: 0, daysLeft: 0, statusText: 'On Schedule' };
+    if (!order) return { isDelayed: false, targetDate: null, targetDateStr: '', delayDays: 0, daysLeft: 0, overdueText: '', statusText: 'On Schedule' };
 
     const isDelivered = order.orderStatus === 'DELIVERED';
     const isCancelled = order.orderStatus === 'CANCELLED';
@@ -977,16 +997,22 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
     const base = getOrderBaseDate(order);
     const isRemote = isRemoteTerrain(order);
     const slaDays = isRemote ? 3 : 2;
+    const slaHours = isRemote ? 72 : 48;
 
-    const targetDate = new Date(base);
-    targetDate.setDate(targetDate.getDate() + slaDays);
+    const targetDate = new Date(base.getTime() + slaHours * 60 * 60 * 1000);
 
     const now = new Date();
-    const diffTime = now.getTime() - targetDate.getTime();
-    const delayDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffMs = now.getTime() - targetDate.getTime();
+    const delayDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
     const daysLeft = Math.ceil((targetDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const remMs = Math.max(0, targetDate.getTime() - now.getTime());
+    const remHours = Math.floor(remMs / (1000 * 60 * 60));
+    const remMins = Math.floor((remMs % (1000 * 60 * 60)) / (1000 * 60));
+    const overHours = Math.max(1, Math.floor(Math.max(0, diffMs) / (1000 * 60 * 60)));
+    const overdueText = overHours < 48 ? `${overHours}h` : `${Math.floor(overHours / 24)}d ${overHours % 24}h`;
 
     const isDelayed = !isDelivered && !isCancelled && now > targetDate;
+    const targetDateStr = `${targetDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}, ${targetDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`;
 
     return {
       isDelayed,
@@ -994,20 +1020,22 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
       isCancelled,
       isRemote,
       slaDays,
-      slaLabel: isRemote ? '3-Day SLA (Mountain/Forest)' : '2-Day SLA (Nearby Hub)',
+      slaHours,
+      slaLabel: isRemote ? '72h SLA (Mountain/Forest)' : '48h SLA (Nearby Hub)',
       targetDate,
-      targetDateStr: targetDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      targetDateStr,
       delayDays: Math.max(1, delayDays),
       daysLeft: Math.max(0, daysLeft),
+      overdueText,
       statusText: isDelivered
         ? 'Delivered'
         : isCancelled
           ? 'Cancelled'
           : isDelayed
-            ? `Delayed by ${Math.max(1, delayDays)} day${delayDays > 1 ? 's' : ''}`
-            : daysLeft === 0
-              ? 'Due Today'
-              : `${daysLeft} day${daysLeft > 1 ? 's' : ''} left`
+            ? `Delayed by ${overdueText}`
+            : remMs < 60000
+              ? 'Due now'
+              : `${remHours}h ${remMins}m left`
     };
   };
 
@@ -2853,7 +2881,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
     { id: 'orders', label: 'Orders', icon: ShoppingBag },
     { id: 'distributor-orders', label: 'Distributor Orders', icon: Package },
     { id: 'territories', label: 'Distributors & Territories', icon: MapPin },
-    { id: 'invite-distributors', label: 'Invite Distributors', icon: UserPlus },
+    { id: 'invite-distributors', label: 'Invite Distributors', icon: UserPlus, badge: pendingVerifyCount > 0 ? pendingVerifyCount : null },
     { id: 'finance', label: 'Income & Hub Sales', icon: IndianRupee },
     { id: 'payments', label: 'Payments', icon: CreditCard },
     { id: 'membership', label: 'Membership & Privileges', icon: Crown },
@@ -3132,6 +3160,27 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
             >
               <UserPlus size={20} />
               <span>Invite Distributors</span>
+              {pendingVerifyCount > 0 && (
+                <span
+                  className="sidebar-nav-badge"
+                  style={{
+                    background: '#ef4444',
+                    color: '#ffffff',
+                    marginLeft: 'auto',
+                    borderRadius: '999px',
+                    minWidth: '22px',
+                    height: '22px',
+                    padding: '0 7px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '11.5px',
+                    fontWeight: 800,
+                  }}
+                >
+                  {pendingVerifyCount}
+                </span>
+              )}
             </button>
 
             {/* 5. Income & Hub Sales */}
@@ -4355,8 +4404,8 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                                             Cancelled
                                           </span>
                                         ) : sla.isDelayed ? (
-                                          <span className="sla-badge delayed" title={`Target deadline was ${sla.targetDateStr} (${sla.slaDays}d SLA)`}>
-                                            <AlertTriangle size={11} color="#dc2626" /> Overdue ({sla.delayDays}d)
+                                          <span className="sla-badge delayed" title={`Target deadline was ${sla.targetDateStr} (${sla.slaHours || 48}h SLA)`}>
+                                            <AlertTriangle size={11} color="#dc2626" /> Overdue ({sla.overdueText || `${sla.delayDays}d`})
                                           </span>
                                         ) : (
                                           <span className="sla-badge on-schedule" title={`Delivery target: ${sla.targetDateStr}`}>
@@ -4533,7 +4582,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
               TAB: INVITE & ONBOARD REGIONAL DISTRIBUTORS (PIN CODES)
               ======================================================== */}
               {activeTab === 'invite-distributors' && !isEditingProductView && (
-                <InviteDistributorsPage showToast={showToast} />
+                <InviteDistributorsPage showToast={showToast} onPendingCountChange={setPendingVerifyCount} />
               )}
 
               {/* ========================================================
@@ -6426,7 +6475,7 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
                       <span>DELIVERY SLA & DEADLINE</span>
                       {sla.isDelayed && (
                         <span style={{ color: '#dc2626', fontWeight: 800, fontSize: '11px', display: 'flex', alignItems: 'center', gap: '3px' }}>
-                          <AlertTriangle size={12} color="#dc2626" /> OVERDUE ({sla.delayDays}D)
+                          <AlertTriangle size={12} color="#dc2626" /> OVERDUE ({(sla.overdueText || `${sla.delayDays}D`).toUpperCase()})
                         </span>
                       )}
                     </div>

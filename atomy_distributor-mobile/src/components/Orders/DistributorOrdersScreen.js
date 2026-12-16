@@ -115,10 +115,10 @@ function getOrderSla(order) {
   const base = order.createdAt ? new Date(order.createdAt) : new Date();
   const text = `${order.shippingAddress || ''} ${order.city || ''} ${order.state || ''}`.toLowerCase();
   const isRemote = /forest|mountain|hills?|ghat|ooty|nilgiris|kodaikanal|yercaud|munnar|wayanad|shimla|manali|ladakh/i.test(text);
-  const slaDays = isRemote ? 3 : 2;
-  const target = new Date(isNaN(base.getTime()) ? Date.now() : base.getTime());
-  target.setDate(target.getDate() + slaDays);
-  const targetDateStr = target.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const slaHours = isRemote ? 72 : 48;
+  const baseMs = isNaN(base.getTime()) ? Date.now() : base.getTime();
+  const target = new Date(baseMs + slaHours * 60 * 60 * 1000);
+  const targetDateStr = `${target.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}, ${target.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}`;
 
   if (isDeliveredOrderStatus(st, order.pickupStatus)) {
     return { isDelayed: false, isDone: true, targetDateStr, label: 'Delivered' };
@@ -127,12 +127,16 @@ function getOrderSla(order) {
     return { isDelayed: false, isCancelled: true, targetDateStr, label: 'Cancelled' };
   }
   const now = new Date();
-  const diffDays = Math.ceil((now.getTime() - target.getTime()) / (1000 * 60 * 60 * 24));
-  if (now > target) {
-    return { isDelayed: true, targetDateStr, label: `Overdue (${Math.max(1, diffDays)}d)` };
+  const diffMs = now.getTime() - target.getTime();
+  if (diffMs > 0) {
+    const overHours = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60)));
+    const overLabel = overHours < 48 ? `${overHours}h` : `${Math.floor(overHours / 24)}d ${overHours % 24}h`;
+    return { isDelayed: true, targetDateStr, label: `Overdue (${overLabel})` };
   }
-  const left = Math.max(0, Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
-  return { isDelayed: false, targetDateStr, label: left === 0 ? 'Due Today' : `${left}d left` };
+  const remMs = Math.max(0, target.getTime() - now.getTime());
+  const remHours = Math.floor(remMs / (1000 * 60 * 60));
+  const remMins = Math.floor((remMs % (1000 * 60 * 60)) / (1000 * 60));
+  return { isDelayed: false, targetDateStr, label: remMs < 60000 ? 'Due now' : `${remHours}h ${remMins}m left` };
 }
 
 function parseTrackingCheckpoints(ord) {

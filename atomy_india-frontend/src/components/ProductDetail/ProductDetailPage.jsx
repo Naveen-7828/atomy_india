@@ -27,7 +27,8 @@ import {
   Mail,
   Clock,
   MapPin,
-  MessageSquare
+  MessageSquare,
+  Bell
 } from 'lucide-react';
 import {
   GST_BADGE_IMAGE,
@@ -38,7 +39,7 @@ import { getProductYoutubeVideo } from '../../data/productYoutubeVideos';
 import { calculateProductPricing } from '../../services/membershipService';
 import { getProductStats, recordProductAddedToCart } from '../../services/productStatsService';
 import { calculateProductTax, isProductGstReduced } from '../../services/taxService';
-import { fetchHubDetails } from '../../services/api';
+import { fetchHubDetails, registerStockInterest, fetchCustomerStockInterests } from '../../services/api';
 import { MenuToggleIcon } from '../FloatingToolbar/FloatingToolbar';
 import './ProductDetailPage.css';
 
@@ -70,6 +71,62 @@ export default function ProductDetailPage({
     )
   );
   const [liveReviews, setLiveReviews] = useState(Array.isArray(product?.reviews) ? product.reviews : []);
+  const [interestSubmitted, setInterestSubmitted] = useState(false);
+  const [interestSubmitting, setInterestSubmitting] = useState(false);
+  const [interestMessage, setInterestMessage] = useState('');
+  const [showInterestEmailBox, setShowInterestEmailBox] = useState(false);
+  const [interestEmailInput, setInterestEmailInput] = useState('');
+
+  const storedCustomer = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('currentUser');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    setInterestSubmitted(false);
+    setInterestMessage('');
+    setShowInterestEmailBox(false);
+    const email = storedCustomer?.email;
+    const pid = String(product?.id || product?.code || '').trim();
+    if (!email || !pid) return;
+    fetchCustomerStockInterests(email).then((list) => {
+      if (Array.isArray(list) && list.some((r) => String(r.productId) === pid)) {
+        setInterestSubmitted(true);
+      }
+    });
+  }, [product?.id, product?.code, storedCustomer?.email]);
+
+  const handleNotifyMeSubmit = async (overrideEmail) => {
+    const emailToUse = String(overrideEmail || storedCustomer?.email || interestEmailInput || '').trim();
+    if (!emailToUse || !emailToUse.includes('@')) {
+      setShowInterestEmailBox(true);
+      return;
+    }
+    setInterestSubmitting(true);
+    try {
+      const pinToUse = (() => {
+        try { return localStorage.getItem('atomy_customer_pincode') || storedCustomer?.pincode || ''; } catch { return ''; }
+      })();
+      const res = await registerStockInterest({
+        productId: String(product?.id || product?.code || ''),
+        productName: product?.name || 'Product',
+        customerEmail: emailToUse,
+        customerName: storedCustomer?.name || storedCustomer?.fullName || emailToUse.split('@')[0],
+        pincode: pinToUse,
+      });
+      setInterestSubmitted(true);
+      setShowInterestEmailBox(false);
+      setInterestMessage(res.message || "Interest recorded! We'll notify you once the distributor restocks this item.");
+    } catch (err) {
+      setInterestMessage(err.message || 'Unable to save request right now.');
+    } finally {
+      setInterestSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     if (!product?.id) return;
@@ -972,38 +1029,98 @@ export default function ProductDetailPage({
               </div>
 
               {/* Action Buttons: Add to Cart and Buy Now in the same row */}
-              <div className="pdp-floating-action-buttons">
-                <button
-                  type="button"
-                  className={`pdp-cart-btn ${isInCart ? 'already-in-cart' : ''}`}
-                  disabled={isOutOfDelivery}
-                  style={
-                    isOutOfDelivery
-                      ? { background: '#cbd5e1', cursor: 'not-allowed', color: '#64748b' }
-                      : (isInCart ? { background: '#08267e', borderColor: '#08267e', color: '#ffffff' } : {})
-                  }
-                  onClick={() => {
-                    if (isOutOfDelivery) return;
-                    onAddToCart && onAddToCart(product, effectiveQty);
-                  }}
-                >
-                  <ShoppingCart size={18} />
-                  <span>{isOutOfDelivery ? 'Unavailable in this Location' : (isInCart ? 'Already in Cart' : 'Add to Cart')}</span>
-                </button>
+              {isOutOfDelivery ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' }}>
+                  <button
+                    type="button"
+                    disabled={interestSubmitting || interestSubmitted}
+                    onClick={() => handleNotifyMeSubmit()}
+                    style={{
+                      width: '100%',
+                      padding: '13px 18px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      background: interestSubmitted ? '#059669' : '#08267e',
+                      color: '#ffffff',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      cursor: interestSubmitted ? 'default' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      boxShadow: '0 4px 12px rgba(8, 38, 126, 0.22)',
+                    }}
+                  >
+                    <Bell size={17} />
+                    <span>
+                      {interestSubmitted
+                        ? "✓ I'm Interested (You will be notified when available)"
+                        : (interestSubmitting ? 'Sending Interest to Distributor...' : "I'm Interested • Notify Me When Available")}
+                    </span>
+                  </button>
 
-                <button
-                  type="button"
-                  className="pdp-buy-now-btn"
-                  disabled={isOutOfDelivery}
-                  style={isOutOfDelivery ? { background: '#94a3b8', cursor: 'not-allowed' } : {}}
-                  onClick={() => {
-                    if (isOutOfDelivery) return;
-                    onBuyNow && onBuyNow(product, effectiveQty);
-                  }}
-                >
-                  {isOutOfDelivery ? 'Unavailable' : 'Buy Now'}
-                </button>
-              </div>
+                  {showInterestEmailBox && !interestSubmitted && (
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        type="email"
+                        value={interestEmailInput}
+                        onChange={(e) => setInterestEmailInput(e.target.value)}
+                        placeholder="Enter your email for restock notification"
+                        style={{
+                          flex: 1,
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #cbd5e1',
+                          fontSize: '13px',
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleNotifyMeSubmit(interestEmailInput)}
+                        style={{
+                          padding: '10px 16px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: '#08267e',
+                          color: '#ffffff',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Notify Me
+                      </button>
+                    </div>
+                  )}
+
+                  {interestMessage && (
+                    <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#047857', background: '#ecfdf5', padding: '8px 12px', borderRadius: '8px', border: '1px solid #a7f3d0' }}>
+                      {interestMessage}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="pdp-floating-action-buttons">
+                  <button
+                    type="button"
+                    className={`pdp-cart-btn ${isInCart ? 'already-in-cart' : ''}`}
+                    style={isInCart ? { background: '#08267e', borderColor: '#08267e', color: '#ffffff' } : {}}
+                    onClick={() => onAddToCart && onAddToCart(product, effectiveQty)}
+                  >
+                    <ShoppingCart size={18} />
+                    <span>{isInCart ? 'Already in Cart' : 'Add to Cart'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="pdp-buy-now-btn"
+                    onClick={() => onBuyNow && onBuyNow(product, effectiveQty)}
+                  >
+                    Buy Now
+                  </button>
+                </div>
+              )}
             </div>
 
           </div>

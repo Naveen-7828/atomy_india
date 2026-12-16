@@ -4190,8 +4190,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#08267E',
   },
   openUpiBtn: {
+    width: '100%',
+    alignSelf: 'stretch',
     backgroundColor: '#08267E',
     paddingVertical: 13,
+    paddingHorizontal: 14,
     borderRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
@@ -4208,11 +4211,15 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13.5,
     fontWeight: '800',
+    textAlign: 'center',
+    flexShrink: 1,
   },
   verifyUpiBtn: {
     width: '100%',
+    alignSelf: 'stretch',
     backgroundColor: '#0F172A',
     paddingVertical: 13,
+    paddingHorizontal: 14,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -4221,6 +4228,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13.5,
     fontWeight: '700',
+    textAlign: 'center',
+    flexShrink: 1,
   },
   securitySubnote: {
     fontSize: 11,
@@ -4233,16 +4242,21 @@ const styles = StyleSheet.create({
   spinnerRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
   },
   vpaToggleBtn: {
+    width: '100%',
     paddingVertical: 10,
     marginTop: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   vpaToggleText: {
     fontSize: 12.5,
     fontWeight: '700',
     color: '#08267E',
+    textAlign: 'center',
   },
   vpaInputBox: {
     width: '100%',

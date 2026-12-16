@@ -3,6 +3,89 @@ const defaultBaseUrl = isLocalhost ? 'http://localhost:8085/api' : 'https://atom
 const rawBase = (import.meta.env.VITE_API_BASE_URL || defaultBaseUrl).trim().replace(/\/+$/, '');
 const API_BASE = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
 
+export async function lookupPincodeArea(pin) {
+  const cleanPin = String(pin || '').trim();
+  if (cleanPin.length !== 6) return null;
+
+  // 1. Backend MongoDB + Server-side India Post lookup (most accurate, no browser SSL issues)
+  try {
+    const res = await fetch(`${API_BASE}/pincodes/lookup?pincode=${encodeURIComponent(cleanPin)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.valid) {
+        const office = data.officeName && !String(data.officeName).startsWith('Local Area (') ? data.officeName : '';
+        const district = data.district && data.district !== 'General Delivery Zone' ? data.district : '';
+        const stateName = data.state && data.state !== 'India' ? data.state : '';
+        const text = [office, district, stateName].filter(Boolean).join(' • ');
+        if (text) {
+          return { text, district, state: stateName };
+        }
+      }
+    }
+  } catch {}
+
+  // 2. Direct India Post fallback
+  try {
+    const controller = new AbortController();
+    const tid = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(`https://api.postalpincode.in/pincode/${cleanPin}`, { signal: controller.signal });
+    clearTimeout(tid);
+    const arr = await res.json();
+    const first = Array.isArray(arr) ? arr[0] : null;
+    const offices = first?.Status === 'Success' && Array.isArray(first.PostOffice) ? first.PostOffice : [];
+    if (offices.length > 0) {
+      const names = offices.slice(0, 3).map((po) => po.Name).filter(Boolean).join(', ');
+      const district = offices[0]?.District || '';
+      const stateName = offices[0]?.State || '';
+      return {
+        text: [names, district, stateName].filter(Boolean).join(' • '),
+        district,
+        state: stateName,
+      };
+    }
+  } catch {}
+
+  // 3. Zippopotam / Nominatim fallbacks
+  try {
+    const controller = new AbortController();
+    const tid = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(`https://api.zippopotam.us/in/${cleanPin}`, { signal: controller.signal });
+    clearTimeout(tid);
+    if (res.ok) {
+      const zData = await res.json();
+      const places = Array.isArray(zData?.places) ? zData.places : [];
+      if (places.length > 0) {
+        const names = places.slice(0, 3).map((p) => p['place name']).filter(Boolean).join(', ');
+        const stateName = places[0]?.state || '';
+        const text = [names, stateName].filter(Boolean).join(' • ');
+        if (text) return { text, district: places[0]?.['place name'] || '', state: stateName };
+      }
+    }
+  } catch {}
+
+  try {
+    const controller = new AbortController();
+    const tid = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(cleanPin)}&country=India&format=json&addressdetails=1&limit=1`,
+      { signal: controller.signal }
+    );
+    clearTimeout(tid);
+    if (res.ok) {
+      const arr = await res.json();
+      const first = Array.isArray(arr) ? arr[0] : null;
+      const addr = first?.address || {};
+      const area = addr.suburb || addr.village || addr.town || addr.city || addr.county || '';
+      const district = addr.state_district || addr.city || addr.county || '';
+      const stateName = addr.state || '';
+      const text = [area, district, stateName].filter(Boolean).join(' • ');
+      if (text) return { text, district, state: stateName };
+    }
+  } catch {}
+
+  return null;
+}
+
 export async function loginAdminOrDistributor(username, password) {
   try {
     const res = await fetch(`${API_BASE}/admin/auth/login`, {

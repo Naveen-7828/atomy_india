@@ -363,5 +363,12 @@ export async function deleteAdminNotice(id) {
   return res.json();
 }
 
+export async function fetchDistributorStockInterests(distributorId) {
+  if (!distributorId) return { requests: [], byProductCounts: {} };
+  const res = await fetch(`${API_BASE}/stock-interests/distributor/${encodeURIComponent(distributorId)}`);
+  if (!res.ok) return { requests: [], byProductCounts: {} };
+  return res.json();
+}
+
 
 

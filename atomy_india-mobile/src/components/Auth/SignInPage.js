@@ -309,7 +309,7 @@ export default function SignInPage({
         onAuthSuccess(userSession, Boolean(res.data.isNewUser));
       }
     } else {
-      setErrorMsg(res.data?.message || 'Google sign-in could not authenticate with backend.');
+      setErrorMsg(res.data?.message || res.error || 'Google sign-in could not authenticate with backend.');
     }
   };
 

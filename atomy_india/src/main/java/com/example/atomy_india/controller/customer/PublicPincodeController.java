@@ -84,6 +84,71 @@ public class PublicPincodeController {
             return ResponseEntity.ok(res);
         }
 
+        // Check if an existing regional distributor hub has city/state for this PIN
+        try {
+            for (DistributorUser d : distributorRepository.findAll()) {
+                String pPin = d.getPrimaryPincode() != null ? d.getPrimaryPincode().trim() : "";
+                boolean matches = pin.equals(pPin) || (d.getAssignedPincodes() != null && d.getAssignedPincodes().stream().anyMatch(x -> pin.equals(String.valueOf(x).trim())));
+                if (matches && d.getCity() != null && !d.getCity().isBlank()) {
+                    String rawCity = d.getCity().trim();
+                    String office = rawCity.contains(",") ? rawCity.split(",")[0].trim() : rawCity;
+                    String district = rawCity.contains(",") ? rawCity.split(",")[1].trim() : rawCity;
+                    String stateName = (d.getState() != null && !d.getState().isBlank()) ? d.getState().trim() : "Tamil Nadu";
+                    res.put("valid", true);
+                    res.put("pincode", pin);
+                    res.put("officeName", office);
+                    res.put("district", district);
+                    res.put("state", stateName);
+                    res.put("isAssigned", true);
+                    res.put("distributorName", d.getBusinessName());
+                    res.put("isDeliverable", true);
+                    res.put("deliveryTimeFrame", "Within 2 Days via Regional Hub");
+                    return ResponseEntity.ok(res);
+                }
+            }
+        } catch (Exception ignored) {}
+
+        // Live India Post lookup fallback
+        try {
+            org.springframework.web.client.RestTemplate rt = new org.springframework.web.client.RestTemplate();
+            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+            headers.set("User-Agent", "Mozilla/5.0");
+            org.springframework.http.HttpEntity<Void> reqEntity = new org.springframework.http.HttpEntity<>(headers);
+            org.springframework.http.ResponseEntity<Object[]> resp = rt.exchange(
+                    "https://api.postalpincode.in/pincode/" + pin,
+                    org.springframework.http.HttpMethod.GET,
+                    reqEntity,
+                    Object[].class
+            );
+            Object[] arr = resp.getBody();
+            if (arr != null && arr.length > 0 && arr[0] instanceof Map<?, ?> first
+                    && "Success".equalsIgnoreCase(String.valueOf(first.get("Status")))
+                    && first.get("PostOffice") instanceof List<?> offices && !offices.isEmpty()) {
+                List<String> names = new ArrayList<>();
+                String district = "";
+                String state = "";
+                for (int i = 0; i < Math.min(3, offices.size()); i++) {
+                    if (offices.get(i) instanceof Map<?, ?> po) {
+                        Object nm = po.get("Name");
+                        if (nm != null && !nm.toString().isBlank()) names.add(nm.toString().trim());
+                        if (district.isEmpty() && po.get("District") != null) district = po.get("District").toString().trim();
+                        if (state.isEmpty() && po.get("State") != null) state = po.get("State").toString().trim();
+                    }
+                }
+                if (!names.isEmpty() || !district.isEmpty()) {
+                    res.put("valid", true);
+                    res.put("pincode", pin);
+                    res.put("officeName", String.join(", ", names));
+                    res.put("district", district.isEmpty() ? "General Delivery Zone" : district);
+                    res.put("state", state.isEmpty() ? "India" : state);
+                    res.put("isAssigned", false);
+                    res.put("isDeliverable", false);
+                    res.put("deliveryTimeFrame", "No Regional Hub Serving This Location");
+                    return ResponseEntity.ok(res);
+                }
+            }
+        } catch (Exception ignored) {}
+
         // Generic fallback for any Indian 6-digit PIN code without an active hub
         res.put("valid", true);
         res.put("pincode", pin);

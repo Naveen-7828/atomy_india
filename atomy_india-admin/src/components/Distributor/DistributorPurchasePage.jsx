@@ -43,6 +43,7 @@ function formatInr(val) {
 
 export default function DistributorPurchasePage({
   distributor,
+  stockInterestsByProduct = {},
   onInventoryUpdated,
   isStandby = false,
   isLeaveLocked = false,
@@ -346,6 +347,23 @@ export default function DistributorPurchasePage({
                       <div className="dp-prod-body">
                         <div className="dp-prod-id">{prod.id}</div>
                         <h4 className="dp-prod-name">{prod.name}</h4>
+                        {Number(stockInterestsByProduct[prod.id] || 0) > 0 && (
+                          <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            background: '#fff7ed',
+                            color: '#c2410c',
+                            border: '1px solid #fed7aa',
+                            borderRadius: '999px',
+                            padding: '3px 9px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            marginBottom: '6px',
+                          }}>
+                            🔥 {stockInterestsByProduct[prod.id]} Customer{stockInterestsByProduct[prod.id] > 1 ? 's' : ''} Interested
+                          </div>
+                        )}
                         <div className="dp-price-row">
                           <div>
                             <span className="dp-dp-label">Hub Buy Price (DP)</span>

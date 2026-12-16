@@ -43,7 +43,7 @@ import DistributorNotificationsPage from './DistributorNotificationsPage';
 import DistributorNoticesPage from './DistributorNoticesPage';
 import DistributorTrackingModal from './DistributorTrackingModal';
 import ProductEditorPage from '../Admin/ProductEditorPage';
-import { updateAdminProduct, fetchDistributorNotices, getNoticesStreamUrl } from '../../services/api';
+import { updateAdminProduct, fetchDistributorNotices, getNoticesStreamUrl, fetchDistributorStockInterests } from '../../services/api';
 import {
   fetchDistributorStats,
   fetchDistributorOrders,
@@ -157,6 +157,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
 
   const isSubstituteStandbyRef = useRef(isSubstituteStandby);
   const [showWelcomeGuide, setShowWelcomeGuide] = useState(false);
+  const [stockInterests, setStockInterests] = useState({ requests: [], byProductCounts: {} });
   const [floatingNotices, setFloatingNotices] = useState(() => {
     try {
       const raw = localStorage.getItem('atomy_dist_notices_list_cache');
@@ -611,14 +612,22 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
   const loadDashboardData = async (isBackground = false) => {
     if (!isBackground) setIsLoading(true);
     try {
-      const [profileRes, statsRes, ordersRes, custsRes, teamRes, ticketsRes] = await Promise.allSettled([
+      const [profileRes, statsRes, ordersRes, custsRes, teamRes, ticketsRes, interestsRes] = await Promise.allSettled([
         fetchDistributorProfile(distId),
         fetchDistributorStats(distId),
         fetchDistributorOrders(distId, 'ALL'),
         fetchDistributorCustomers(distId),
         fetchHubTeam(distId),
-        fetchDistributorTickets(distId)
+        fetchDistributorTickets(distId),
+        fetchDistributorStockInterests(distId)
       ]);
+
+      if (interestsRes.status === 'fulfilled' && interestsRes.value) {
+        setStockInterests({
+          requests: Array.isArray(interestsRes.value.requests) ? interestsRes.value.requests : [],
+          byProductCounts: interestsRes.value.byProductCounts || {},
+        });
+      }
 
       if (teamRes.status === 'fulfilled' && teamRes.value) {
         setHubTeamInfo(teamRes.value);
@@ -1351,7 +1360,24 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       }
     });
 
-    // 4. Low stock alert if any
+    // 4. Customer Out-of-Stock Interest alerts (prompts distributor to buy stock)
+    (stockInterests?.requests || []).forEach((req) => {
+      const reqNotifId = `notif_stock_interest_${req.id}`;
+      if (!deletedSet.has(reqNotifId)) {
+        list.push({
+          id: reqNotifId,
+          type: 'inventory',
+          priority: 'alert',
+          title: `🔔 Customer Wants Stock: ${req.productName || 'Product'}`,
+          message: `${req.customerName || 'A customer'} (PIN ${req.pincode || currentDist?.primaryPincode || ''}) clicked "I'm Interested". Purchase this stock so they get notified automatically!`,
+          targetTab: 'purchase',
+          createdAt: req.createdAt || new Date().toISOString(),
+          read: checkIsRead(reqNotifId, null, null),
+        });
+      }
+    });
+
+    // 5. Low stock alert if any
     if (stats?.lowStockProductsCount > 0) {
       const stockId = `notif_low_stock_${distId}`;
       if (!deletedSet.has(stockId)) {
@@ -1369,7 +1395,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
     }
 
     return list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-  }, [currentDist, notifState, isSubDistributor, isSubstituteInCommand, orders, tickets, distId, primaryManager, stats]);
+  }, [currentDist, notifState, isSubDistributor, isSubstituteInCommand, orders, tickets, distId, primaryManager, stats, stockInterests]);
 
   // Handlers for user interactions
   const handleMarkNotificationAsRead = (id, forceRead = true) => {
@@ -2037,6 +2063,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
                 <div className="admin-tab-content">
                   <DistributorPurchasePage
                     distributor={currentDist}
+                    stockInterestsByProduct={stockInterests?.byProductCounts || {}}
                     onInventoryUpdated={() => {
                       setRefreshInventoryKey((k) => k + 1);
                       loadDistributorData && loadDistributorData(true);

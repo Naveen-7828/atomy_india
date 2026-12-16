@@ -21,10 +21,12 @@ import {
   Calendar,
   Layers,
   FileText,
-  ShoppingBag
+  ShoppingBag,
+  GitBranch
 } from 'lucide-react';
 import { fetchDistributorList } from '../../services/distributorService';
 import DeliveryStatusStepper from '../Orders/DeliveryStatusStepper';
+import DistributorReferPage from '../Distributor/DistributorReferPage';
 import '../Admin/AdminDashboard.css';
 import './FinanceSettlementPage.css';
 import './TerritoryManagementPage.css';
@@ -136,6 +138,7 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
 
   // Selected distributor for Overall Overview Page
   const [selectedDistributor, setSelectedDistributor] = useState(null);
+  const [showNetworkTree, setShowNetworkTree] = useState(false);
 
   // Overview sub-tab: 'customers' | 'orders'
   const [overviewTab, setOverviewTab] = useState('customers');
@@ -1106,17 +1109,80 @@ export default function TerritoryManagementPage({ showToast, orders = [], custom
     );
   }
 
+  if (showNetworkTree) {
+    const selvaHub =
+      distributors.find((d) => String(d.distributorId).toUpperCase() === 'DIST-635002') ||
+      distributors.find((d) => String(d.businessName || d.contactPerson || '').toLowerCase().includes('selva')) ||
+      { distributorId: 'DIST-635002', businessName: 'Selva atomy hub', primaryPincode: '635002' };
+
+    return (
+      <div className="territory-page-wrap">
+        <div className="content-heading-row with-filter" style={{ marginBottom: '16px' }}>
+          <button
+            type="button"
+            className="btn-back-list"
+            onClick={() => setShowNetworkTree(false)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+              padding: '8px 14px',
+              borderRadius: '9px',
+              border: '1px solid #cbd5e1',
+              background: '#ffffff',
+              color: '#08267e',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <ArrowLeft size={15} />
+            <span>Back to Distributors &amp; Territories</span>
+          </button>
+        </div>
+
+        <DistributorReferPage
+          distributor={selvaHub}
+          superAdminBossMode={true}
+          isStandby={false}
+          onToast={showToast}
+        />
+      </div>
+    );
+  }
+
   // VIEW 2: Default "Distributors & Territories" List View
   return (
     <div className="territory-page-wrap">
       {/* 1. Content Header */}
-      <div className="content-heading-row with-filter" style={{ marginBottom: '18px' }}>
+      <div className="content-heading-row with-filter" style={{ marginBottom: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <div>
           <h2 className="content-title">Distributors &amp; Regional Territories</h2>
           <p className="content-subtitle">
             Active regional distribution hubs, assigned delivery pincodes, sales performance, and commission oversight.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowNetworkTree(true)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '10px 18px',
+            borderRadius: '10px',
+            border: 'none',
+            background: '#08267e',
+            color: '#ffffff',
+            fontSize: '13.5px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: '0 4px 12px rgba(8, 38, 126, 0.22)',
+          }}
+        >
+          <GitBranch size={16} />
+          <span>View Tree</span>
+        </button>
       </div>
 
       {/* 2. Top 3 KPI Cards as requested: Total Distributors, Total Covered Area, Commission */}

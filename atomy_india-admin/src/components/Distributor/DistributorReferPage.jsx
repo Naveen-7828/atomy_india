@@ -26,6 +26,7 @@ import {
 import {
   fetchReferralTree,
   referOnboardDistributor,
+  fetchDistributorList,
 } from '../../services/distributorService';
 import '../Admin/FinanceSettlementPage.css';
 import './DistributorReferPage.css';
@@ -67,6 +68,7 @@ export default function DistributorReferPage({
   distributor,
   isStandby = false,
   isLeaveLocked = false,
+  superAdminBossMode = false,
   onToast,
 }) {
   const [treeData, setTreeData] = useState(null);
@@ -240,10 +242,44 @@ export default function DistributorReferPage({
     setLoading(true);
     try {
       const res = await fetchReferralTree(distId);
-      const enriched = res?.root ? { ...res, root: attachDemoBranches(res.root) } : res;
-      setTreeData(enriched);
-      if (enriched?.root?.distributorId) {
-        setFocusedId((prev) => prev || enriched.root.distributorId);
+      if (superAdminBossMode && res?.root) {
+        const selvaTree = { ...attachDemoBranches(res.root), treePosition: 'LEFT' };
+        let centralRightTree = null;
+        try {
+          const allDists = await fetchDistributorList();
+          const rightHub = Array.isArray(allDists)
+            ? allDists.find((d) => String(d.referredByDistributorId || '').toUpperCase() === 'ATOMY-CENTRAL-HUB' && String(d.treePosition || '').toUpperCase() === 'RIGHT' && !['SUSPENDED', 'INACTIVE'].includes(String(d.status || '').toUpperCase()))
+            : null;
+          if (rightHub?.distributorId) {
+            const rightRes = await fetchReferralTree(rightHub.distributorId).catch(() => null);
+            if (rightRes?.root) {
+              centralRightTree = { ...rightRes.root, treePosition: 'RIGHT' };
+            }
+          }
+        } catch {}
+
+        const bossRoot = {
+          distributorId: 'ATOMY-CENTRAL-HUB',
+          businessName: 'Atomy India Central Hub',
+          contactPerson: 'Super Admin • Master Boss',
+          primaryPincode: 'INDIA',
+          city: 'Central HQ',
+          treePosition: 'ROOT',
+          totalSales: (selvaTree.totalSales || 0) + (centralRightTree?.totalSales || 0),
+          totalStockPurchased: (selvaTree.totalStockPurchased || 0) + (centralRightTree?.totalStockPurchased || 0),
+          downlineCount: 1 + (selvaTree.downlineCount || 0) + (centralRightTree ? 1 + (centralRightTree.downlineCount || 0) : 0),
+          left: selvaTree,
+          right: centralRightTree,
+        };
+        const wrapped = { ...res, root: bossRoot, referredBy: null };
+        setTreeData(wrapped);
+        setFocusedId((prev) => prev || bossRoot.distributorId);
+      } else {
+        const enriched = res?.root ? { ...res, root: attachDemoBranches(res.root) } : res;
+        setTreeData(enriched);
+        if (enriched?.root?.distributorId) {
+          setFocusedId((prev) => prev || enriched.root.distributorId);
+        }
       }
     } catch (err) {
       onToast && onToast(err.message || 'Failed to load referral tree', 'error');
@@ -310,26 +346,33 @@ export default function DistributorReferPage({
 
   const autoMapPan = useMemo(() => {
     if (!focusedPath || focusedPath.length <= 1) return { x: 0, y: 0 };
-    let x = 0;
+    let rawX = 0;
     for (let i = 0; i < focusedPath.length - 1; i++) {
       const parent = focusedPath[i];
       const child = focusedPath[i + 1];
       const isLeft = parent?.left?.distributorId === child?.distributorId;
-      x += isLeft ? 195 : -195;
+      rawX += isLeft ? 195 : -195;
     }
     const current = focusedPath[focusedPath.length - 1];
     const atEnd = !(
       (current?.left && (current.left.left || current.left.right)) ||
       (current?.right && (current.right.left || current.right.right))
     );
-    const y = -215 - (focusedPath.length - 2) * 345 - (atEnd ? 55 : 0);
-    return { x, y };
-  }, [focusedPath]);
+    const rawY = -265 - (focusedPath.length - 2) * 355 - (atEnd ? 95 : 0);
+    const totalTreeHeight = 200 + (focusedPath.length - 1) * 355 + 260;
+    const viewportVisibleHeight = 470;
+    const scaledBottomClamp = Math.min(0, viewportVisibleHeight - totalTreeHeight * mobileZoom);
+    const scaledY = Math.max(scaledBottomClamp, rawY * mobileZoom);
+    return { x: rawX * mobileZoom, y: scaledY };
+  }, [focusedPath, mobileZoom]);
 
   const focusNodeKeepingScroll = (targetId) => {
     if (!targetId || targetId === focusedId) return;
     setMapDragOffset({ x: 0, y: 0 });
     setFocusedId(targetId);
+    if (root && targetId === root.distributorId && explorerRef.current) {
+      explorerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const isAtTop = focusedPath.length <= 1;
@@ -967,7 +1010,7 @@ export default function DistributorReferPage({
             onTouchEnd={handleTreeTouchEnd}
           >
             <div className="dr-explorer-bar">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap', flex: 1, minWidth: 0 }}>
                 {focusedPath.length > 1 && (
                   <button
                     type="button"

@@ -808,7 +808,7 @@ export async function googleAuthCustomerApi(googleData) {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000);
+      const timeoutId = setTimeout(() => controller.abort(), 65000);
 
       const res = await fetch(url, {
         method: 'POST',
@@ -822,15 +822,15 @@ export async function googleAuthCustomerApi(googleData) {
       if (res.ok) {
         return { success: true, data };
       }
-      if (res.status === 400 || res.status === 401 || res.status === 403) {
-        return {
-          success: false,
-          error: data.message || data.error || 'Google sign-in failed.',
-          data,
-        };
-      }
+      return {
+        success: false,
+        error: data.message || data.error || `Server error (${res.status}) during Google sign-in.`,
+        data,
+      };
     } catch (err) {
-      lastError = err.message || lastError;
+      lastError = err?.name === 'AbortError'
+        ? 'Server is waking up (timeout). Please tap Continue with Google again.'
+        : (err.message || lastError);
     }
   }
   return { success: false, error: lastError };
