@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AdminDashboard from './components/Admin/AdminDashboard';
 import AdminLoginPage from './components/Admin/AdminLoginPage';
 import DistributorDashboard from './components/Distributor/DistributorDashboard';
+import ReferralJoinPage from './components/Distributor/ReferralJoinPage';
 import './App.css';
 
 export default function App() {
@@ -50,6 +51,11 @@ export default function App() {
     try {
       localStorage.removeItem('atomy_admin_session');
       sessionStorage.removeItem('atomy_admin_session');
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith('atomy_dist_notice_dismissed_')) {
+          localStorage.removeItem(k);
+        }
+      });
     } catch (e) {
       console.error('Failed to clear admin session', e);
     }
@@ -61,6 +67,32 @@ export default function App() {
     const storeUrl = import.meta.env.VITE_STORE_URL || 'https://atomy-india-eta.vercel.app';
     window.location.href = storeUrl;
   };
+
+  const referralJoinParams = (() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('referJoin') === '1' && sp.get('sponsorId')) {
+        return {
+          sponsorId: sp.get('sponsorId'),
+          sponsorName: sp.get('sponsorName') || sp.get('sponsorId'),
+          position: (sp.get('position') || 'LEFT').toUpperCase(),
+        };
+      }
+    } catch {}
+    return null;
+  })();
+
+  if (referralJoinParams) {
+    return (
+      <div className="admin-app-root">
+        <ReferralJoinPage
+          sponsorId={referralJoinParams.sponsorId}
+          sponsorName={referralJoinParams.sponsorName}
+          position={referralJoinParams.position}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="admin-app-root">

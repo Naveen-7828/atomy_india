@@ -1,9 +1,35 @@
-import { Platform } from 'react-native';
+import { Platform, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const CLOUD_API_BASE = 'https://atomy-india-368j.onrender.com/api';
 
+const getLocalApiBase = () => {
+  if (Platform.OS === 'web') {
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ) {
+      return 'http://localhost:8085/api';
+    }
+    return null;
+  }
+  try {
+    const scriptURL = NativeModules?.SourceCode?.scriptURL;
+    if (scriptURL) {
+      const host = scriptURL.split('://')[1]?.split('/')[0]?.split(':')[0];
+      if (host && host !== 'localhost' && host !== '127.0.0.1') {
+        return `http://${host}:8085/api`;
+      }
+    }
+  } catch {}
+  return 'http://192.168.100.203:8085/api';
+};
+
 export const getApiBase = () => {
+  const local = getLocalApiBase();
+  if (Platform.OS === 'web' && local) {
+    return local;
+  }
   return CLOUD_API_BASE;
 };
 
@@ -12,7 +38,11 @@ const SETTINGS_CACHE_PREFIX = 'atomy_hub_settings_';
 
 export async function saveDistributorSession(session) {
   try {
-    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    const raw = JSON.stringify(session);
+    await AsyncStorage.setItem(SESSION_KEY, raw);
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(SESSION_KEY, raw);
+    }
   } catch (e) {
     console.warn('saveDistributorSession error:', e);
   }
@@ -20,7 +50,10 @@ export async function saveDistributorSession(session) {
 
 export async function loadDistributorSession() {
   try {
-    const raw = await AsyncStorage.getItem(SESSION_KEY);
+    let raw = await AsyncStorage.getItem(SESSION_KEY);
+    if (!raw && Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+      raw = window.localStorage.getItem(SESSION_KEY);
+    }
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -30,11 +63,15 @@ export async function loadDistributorSession() {
 export async function clearDistributorSession() {
   try {
     await AsyncStorage.removeItem(SESSION_KEY);
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(SESSION_KEY);
+    }
   } catch {}
 }
 
 async function apiFetch(path, options = {}) {
   const base = getApiBase();
+  const localBase = getLocalApiBase();
   const res = await fetch(`${base}${path}`, {
     ...options,
     headers: {
@@ -42,6 +79,20 @@ async function apiFetch(path, options = {}) {
       ...(options.headers || {}),
     },
   });
+  if (res.status === 404 && localBase && base !== localBase) {
+    const localRes = await fetch(`${localBase}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+    });
+    const localData = await localRes.json().catch(() => ({}));
+    if (!localRes.ok) {
+      throw new Error(localData.error || localData.message || `Request failed (${localRes.status})`);
+    }
+    return localData;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || data.message || `Request failed (${res.status})`);
@@ -391,4 +442,21 @@ export async function purchaseWarehouseStock(distributorId, items, paymentMethod
       paymentReference,
     }),
   });
+}
+
+// Binary Referral Network Tree & Onboarding
+export async function fetchReferralTree(distributorId) {
+  return apiFetch(`/distributor/${encodeURIComponent(distributorId)}/referral-tree`);
+}
+
+export async function referOnboardDistributor(distributorId, payload) {
+  return apiFetch(`/distributor/${encodeURIComponent(distributorId)}/refer-onboard`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// Distributor Notice & Announcements
+export async function fetchDistributorNotices() {
+  return apiFetch('/notices/published?audience=DISTRIBUTOR');
 }

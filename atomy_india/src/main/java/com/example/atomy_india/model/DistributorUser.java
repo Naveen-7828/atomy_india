@@ -92,6 +92,24 @@ public class DistributorUser {
     @Field("delivery_duration")
     private String deliveryDuration = "1 – 2 Days";
 
+    @Field("referred_by_distributor_id")
+    private String referredByDistributorId;
+
+    @Field("referred_by_name")
+    private String referredByName;
+
+    @Field("tree_position")
+    private String treePosition; // "LEFT" | "RIGHT"
+
+    @Field("left_child_distributor_id")
+    private String leftChildDistributorId;
+
+    @Field("right_child_distributor_id")
+    private String rightChildDistributorId;
+
+    @Field("initial_stock_completed")
+    private Boolean initialStockCompleted;
+
     @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -212,6 +230,24 @@ public class DistributorUser {
 
     public String getDeliveryDuration() { return deliveryDuration != null ? deliveryDuration : "1 – 2 Days"; }
     public void setDeliveryDuration(String deliveryDuration) { this.deliveryDuration = deliveryDuration; }
+
+    public String getReferredByDistributorId() { return referredByDistributorId; }
+    public void setReferredByDistributorId(String referredByDistributorId) { this.referredByDistributorId = referredByDistributorId; }
+
+    public String getReferredByName() { return referredByName; }
+    public void setReferredByName(String referredByName) { this.referredByName = referredByName; }
+
+    public String getTreePosition() { return treePosition; }
+    public void setTreePosition(String treePosition) { this.treePosition = treePosition; }
+
+    public String getLeftChildDistributorId() { return leftChildDistributorId; }
+    public void setLeftChildDistributorId(String leftChildDistributorId) { this.leftChildDistributorId = leftChildDistributorId; }
+
+    public String getRightChildDistributorId() { return rightChildDistributorId; }
+    public void setRightChildDistributorId(String rightChildDistributorId) { this.rightChildDistributorId = rightChildDistributorId; }
+
+    public Boolean getInitialStockCompleted() { return initialStockCompleted != null ? initialStockCompleted : true; }
+    public void setInitialStockCompleted(Boolean initialStockCompleted) { this.initialStockCompleted = initialStockCompleted; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

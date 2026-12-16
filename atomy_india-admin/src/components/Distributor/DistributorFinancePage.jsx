@@ -46,8 +46,9 @@ export default function DistributorFinancePage({
   substituteName = 'Temporary Substitute',
   onResumeDuty
 }) {
-  // Sub-tabs: 'overview' | 'queue' | 'rules'
+  // Sub-tabs: 'overview' | 'payouts'
   const [activeFinanceSubTab, setActiveFinanceSubTab] = useState('overview');
+  const [payoutCycle, setPayoutCycle] = useState('WEEKLY'); // 'WEEKLY' | 'MONTHLY'
 
   // Filter & Search states
   const [timeRange, setTimeRange] = useState('ALL'); // 'ALL' | 'TODAY' | 'WEEK' | 'MONTH'
@@ -110,6 +111,10 @@ export default function DistributorFinancePage({
 
     let totalReplacementsCount = 0;
     let estimatedReplacementValue = 0;
+    let centralPayoutReceived = 0;
+    let settledPayoutCount = 0;
+    let pendingCentralPayout = 0;
+    let pendingPayoutCount = 0;
 
     const methodTotals = {
       ONLINE_UPI: 0,
@@ -128,6 +133,21 @@ export default function DistributorFinancePage({
 
       if (!isCancelledOrRefunded) {
         overallGrossSales += amt;
+        const deliveryFee = Number(order.shippingFee) || 0;
+        const productAmt = Math.max(0, amt - deliveryFee);
+        const dpAmt = Math.round(productAmt * 0.8 * 100) / 100;
+        const profitAmt = Math.max(0, productAmt - dpAmt);
+        const orderComm = Math.round(((amt * commRate) / 100) * 100) / 100;
+        const orderPayout = dpAmt + profitAmt + orderComm + deliveryFee;
+
+        const isSettled = st === 'DELIVERED' || st === 'COLLECTED' || String(order.payoutStatus || '').toUpperCase() === 'SETTLED';
+        if (isSettled) {
+          centralPayoutReceived += orderPayout;
+          settledPayoutCount += 1;
+        } else {
+          pendingCentralPayout += orderPayout;
+          pendingPayoutCount += 1;
+        }
         if (isToday) {
           todayGrossSales += amt;
           todayOrdersCount += 1;
@@ -174,11 +194,81 @@ export default function DistributorFinancePage({
       estimatedReplacementValue,
       netRealizedRevenue,
       partnerCommissionEarned,
+      centralPayoutReceived,
+      settledPayoutCount,
+      pendingCentralPayout,
+      pendingPayoutCount,
       averageOrderValue,
       refundRate,
       methodTotals
     };
   }, [territoryOrders, startOfToday, commRate]);
+
+  const payoutPeriods = useMemo(() => {
+    const groups = new Map();
+    territoryOrders.forEach((order) => {
+      const st = String(order.orderStatus || '').toUpperCase();
+      const retSt = String(order.returnStatus || '').toUpperCase();
+      const isRefunded = st === 'REFUNDED' || retSt === 'REFUNDED' || st === 'CANCELLED' || order.paymentStatus === 'REFUNDED';
+      if (isRefunded) return;
+
+      const ts = getOrderTimestamp(order);
+      const d = new Date(ts);
+      let key = '';
+      let label = '';
+      let sortTs = 0;
+
+      if (payoutCycle === 'MONTHLY') {
+        key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        label = d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        sortTs = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+      } else {
+        const day = d.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const weekStart = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMonday);
+        const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+        key = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
+        const fmt = (dt) => dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+        label = `${fmt(weekStart)} – ${fmt(weekEnd)} ${weekEnd.getFullYear()}`;
+        sortTs = weekStart.getTime();
+      }
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          label,
+          sortTs,
+          ordersCount: 0,
+          settledCount: 0,
+          dpTotal: 0,
+          profitTotal: 0,
+          commissionTotal: 0,
+          deliveryFeeTotal: 0,
+          totalPayout: 0,
+        });
+      }
+
+      const g = groups.get(key);
+      const deliveryFee = Number(order.shippingFee) || 0;
+      const grossAmt = Number(order.totalAmount) || 0;
+      const productAmt = Math.max(0, grossAmt - deliveryFee);
+      const dpAmt = Math.round(productAmt * 0.8 * 100) / 100;
+      const profitAmt = Math.max(0, productAmt - dpAmt);
+      const commAmt = Math.round(((grossAmt * commRate) / 100) * 100) / 100;
+      const orderPayout = dpAmt + profitAmt + commAmt + deliveryFee;
+
+      const isSettled = st === 'DELIVERED' || st === 'COLLECTED' || String(order.payoutStatus || '').toUpperCase() === 'SETTLED';
+      g.ordersCount += 1;
+      if (isSettled) g.settledCount += 1;
+      g.dpTotal += dpAmt;
+      g.profitTotal += profitAmt;
+      g.commissionTotal += commAmt;
+      g.deliveryFeeTotal += deliveryFee;
+      g.totalPayout += orderPayout;
+    });
+
+    return Array.from(groups.values()).sort((a, b) => b.sortTs - a.sortTs);
+  }, [territoryOrders, payoutCycle, commRate]);
 
   // Filtered orders list for financial transaction ledger
   const filteredLedgerOrders = useMemo(() => {
@@ -391,26 +481,26 @@ export default function DistributorFinancePage({
           </div>
         </div>
 
-        {/* KPI 4: Refunded Amount */}
-        <div className="finance-kpi-card kpi-card-rose">
-          <div className="card-top-beam beam-rose" />
-          <div className="card-watermark"><RotateCcw size={78} /></div>
+        {/* KPI 4: Central Payout Received */}
+        <div className="finance-kpi-card kpi-card-emerald">
+          <div className="card-top-beam beam-emerald" />
+          <div className="card-watermark"><IndianRupee size={78} /></div>
           <div className="finance-kpi-header">
             <div>
-              <span className="finance-kpi-title">REFUNDED &amp; VOIDED</span>
-              <span className="kpi-micro-tag tag-rose">{financeStats.refundRate}% RATE</span>
+              <span className="finance-kpi-title">CENTRAL PAYOUT RECEIVED</span>
+              <span className="kpi-micro-tag tag-emerald">SETTLED</span>
             </div>
-            <div className="finance-kpi-icon-circle rose-circle">
-              <RotateCcw size={19} />
+            <div className="finance-kpi-icon-circle emerald-circle">
+              <CheckCircle2 size={19} />
             </div>
           </div>
-          <div className="finance-kpi-value text-rose">
+          <div className="finance-kpi-value text-emerald">
             <span className="finance-currency-symbol">₹</span>
-            {financeStats.totalRefundedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {financeStats.centralPayoutReceived.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-rose">{financeStats.totalRefundedCount} reversed</span>
-            <span className="sub-text">Refunded / cancelled (Zero fee)</span>
+            <span className="sub-stat-pill pill-emerald">{financeStats.settledPayoutCount} settled</span>
+            <span className="sub-text">Payout received from Central</span>
           </div>
         </div>
 
@@ -437,26 +527,26 @@ export default function DistributorFinancePage({
           </div>
         </div>
 
-        {/* KPI 6: Zero-Cost Replacements */}
+        {/* KPI 6: Pending Central Payout */}
         <div className="finance-kpi-card kpi-card-indigo">
           <div className="card-top-beam beam-indigo" />
-          <div className="card-watermark"><Truck size={78} /></div>
+          <div className="card-watermark"><Clock size={78} /></div>
           <div className="finance-kpi-header">
             <div>
-              <span className="finance-kpi-title">REPLACEMENTS ISSUED</span>
-              <span className="kpi-micro-tag tag-indigo">₹0 TRANSIT CARE</span>
+              <span className="finance-kpi-title">PENDING CENTRAL PAYOUT</span>
+              <span className="kpi-micro-tag tag-indigo">IN PIPELINE</span>
             </div>
             <div className="finance-kpi-icon-circle indigo-circle">
-              <Truck size={19} />
+              <Clock size={19} />
             </div>
           </div>
           <div className="finance-kpi-value text-indigo">
-            {financeStats.totalReplacementsCount}
-            <span className="kpi-unit-label">replacements</span>
+            <span className="finance-currency-symbol">₹</span>
+            {financeStats.pendingCentralPayout.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-indigo">Blue Dart Express</span>
-            <span className="sub-text">Hub stock replacement units dispatched</span>
+            <span className="sub-stat-pill pill-indigo">{financeStats.pendingPayoutCount} pending</span>
+            <span className="sub-text">Awaiting Central settlement</span>
           </div>
         </div>
       </div>
@@ -475,25 +565,15 @@ export default function DistributorFinancePage({
 
         <button
           type="button"
-          className={`finance-subnav-btn ${activeFinanceSubTab === 'queue' ? 'active' : ''}`}
-          onClick={() => setActiveFinanceSubTab('queue')}
+          className={`finance-subnav-btn ${activeFinanceSubTab === 'payouts' ? 'active' : ''}`}
+          onClick={() => setActiveFinanceSubTab('payouts')}
         >
-          <RotateCcw size={16} />
-          <span className="subtab-text-full">Refund &amp; Replacement Queue</span>
-          <span className="subtab-text-short">Refund Queue</span>
-          {financeStats.totalRefundedCount > 0 && (
-            <span className="subnav-count-badge">{financeStats.totalRefundedCount}</span>
+          <IndianRupee size={16} />
+          <span className="subtab-text-full">Payout Details</span>
+          <span className="subtab-text-short">Payouts</span>
+          {financeStats.pendingPayoutCount > 0 && (
+            <span className="subnav-count-badge">{financeStats.pendingPayoutCount}</span>
           )}
-        </button>
-
-        <button
-          type="button"
-          className={`finance-subnav-btn ${activeFinanceSubTab === 'rules' ? 'active' : ''}`}
-          onClick={() => setActiveFinanceSubTab('rules')}
-        >
-          <ShieldCheck size={16} />
-          <span className="subtab-text-full">Refund, Replacement &amp; Cancellation Rules</span>
-          <span className="subtab-text-short">Policy Rules</span>
         </button>
       </div>
 
@@ -596,8 +676,8 @@ export default function DistributorFinancePage({
                     <th>Customer Details</th>
                     <th style={{ textAlign: 'center' }}>PIN</th>
                     <th>Payment Method</th>
-                    <th style={{ textAlign: 'right' }}>Gross Amount</th>
-                    <th style={{ textAlign: 'center' }}>Commission ({commRate}%)</th>
+                    <th style={{ textAlign: 'right', whiteSpace: 'nowrap', minWidth: '130px' }}>Gross Amount</th>
+                    <th style={{ textAlign: 'center', whiteSpace: 'nowrap', minWidth: '125px' }}>Commission ({commRate}%)</th>
                     <th>Status</th>
                     <th>Settlement State</th>
                     <th style={{ textAlign: 'center' }}>Action</th>
@@ -658,10 +738,10 @@ export default function DistributorFinancePage({
                           </span>
                         </td>
 
-                        <td style={{ textAlign: 'right' }}>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap', minWidth: '130px' }}>
                           <div className="amount-cell">
-                            <span className={`amt-val ${isRefunded ? 'amt-refunded' : 'amt-positive'}`}>
-                              ₹ {amt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            <span className={`amt-val ${isRefunded ? 'amt-refunded' : 'amt-positive'}`} style={{ whiteSpace: 'nowrap' }}>
+                              ₹{amt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                             </span>
                             {isRefunded && (
                               <span className="refund-tag">Reversed / Refunded</span>
@@ -669,7 +749,7 @@ export default function DistributorFinancePage({
                           </div>
                         </td>
 
-                        <td style={{ textAlign: 'center' }}>
+                        <td style={{ textAlign: 'center', whiteSpace: 'nowrap', minWidth: '125px' }}>
                           {isRefunded ? (
                             <span style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600, fontStyle: 'italic' }}>
                               ₹0.00 (Void)
@@ -744,96 +824,117 @@ export default function DistributorFinancePage({
       )}
 
       {/* ================================================================
-          SUB-TAB 2: REFUND & REPLACEMENT QUEUE
+          SUB-TAB 2: CENTRAL PAYOUT DETAILS (WEEKLY / MONTHLY)
           ================================================================ */}
-      {activeFinanceSubTab === 'queue' && (
+      {activeFinanceSubTab === 'payouts' && (
         <div className="finance-subtab-pane">
-          <div className="queue-intro-box">
-            <div className="queue-intro-icon">
-              <RotateCcw size={22} color="#dc2626" />
+          <div className="queue-intro-box" style={{ background: '#f0f7ff', borderColor: '#bfdbfe', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div className="queue-intro-icon" style={{ background: '#dbeafe' }}>
+                <IndianRupee size={22} color="#08267e" />
+              </div>
+              <div>
+                <h4 style={{ margin: '0 0 4px', fontSize: '15px', color: '#0f172a' }}>
+                  {payoutCycle === 'WEEKLY' ? 'Weekly' : 'Monthly'} Central Payout Schedule
+                </h4>
+                <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
+                  Payout = <strong>Distributor Buy Price (DP) + Profit Margin + {commRate}% Commission + Delivery Fee</strong> (settled {payoutCycle === 'WEEKLY' ? 'weekly' : 'monthly'})
+                </p>
+              </div>
             </div>
-            <div>
-              <h4 style={{ margin: '0 0 4px', fontSize: '15px', color: '#1e293b' }}>
-                Operational Refund &amp; Replacement Dispatch Queue
-              </h4>
-              <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
-                Review territory customer return requests, zero-cost damaged goods replacements, and manage regional inventory restock records.
-              </p>
+
+            <div style={{ display: 'inline-flex', background: '#e2e8f0', padding: '4px', borderRadius: '10px', gap: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setPayoutCycle('WEEKLY')}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: payoutCycle === 'WEEKLY' ? '#08267e' : 'transparent',
+                  color: payoutCycle === 'WEEKLY' ? '#ffffff' : '#334155',
+                  fontWeight: 700,
+                  fontSize: '12.5px',
+                  cursor: 'pointer',
+                }}
+              >
+                Weekly Payout
+              </button>
+              <button
+                type="button"
+                onClick={() => setPayoutCycle('MONTHLY')}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: payoutCycle === 'MONTHLY' ? '#08267e' : 'transparent',
+                  color: payoutCycle === 'MONTHLY' ? '#ffffff' : '#334155',
+                  fontWeight: 700,
+                  fontSize: '12.5px',
+                  cursor: 'pointer',
+                }}
+              >
+                Monthly Payout
+              </button>
             </div>
           </div>
 
           <div className="finance-table-wrapper" style={{ marginTop: '16px' }}>
-            {refundReplacementQueue.length === 0 ? (
+            {payoutPeriods.length === 0 ? (
               <div className="finance-empty-box">
-                <CheckCircle2 size={36} color="#16a34a" />
-                <h4>No pending refunds or replacements</h4>
-                <p>All territory orders in PIN {distributor?.primaryPincode} are clean without pending returns or settlement issues.</p>
+                <IndianRupee size={36} color="#08267e" />
+                <h4>No payout cycles yet</h4>
+                <p>Weekly and monthly Central payout summaries will appear here once territory orders are placed.</p>
               </div>
             ) : (
               <table className="finance-table">
                 <thead>
                   <tr>
-                    <th>Order &amp; Date</th>
-                    <th>Customer Name</th>
-                    <th>Reason / Type</th>
-                    <th style={{ textAlign: 'right' }}>Refund Amount</th>
-                    <th>Destination Channel</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th>{payoutCycle === 'WEEKLY' ? 'Week Period' : 'Month Period'}</th>
+                    <th style={{ textAlign: 'center' }}>Orders</th>
+                    <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Distributor Buy Price (DP)</th>
+                    <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Profit + Commission ({commRate}%)</th>
+                    <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Delivery Fee</th>
+                    <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Total {payoutCycle === 'WEEKLY' ? 'Weekly' : 'Monthly'} Payout</th>
+                    <th>Settlement Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {refundReplacementQueue.map(order => {
-                    const amt = Number(order.totalAmount || 0);
-                    const formattedDate = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A';
-                    const orderIdStr = order.orderId || order.id || 'N/A';
+                  {payoutPeriods.map((period) => {
+                    const allSettled = period.settledCount === period.ordersCount && period.ordersCount > 0;
+                    const profitPlusComm = period.profitTotal + period.commissionTotal;
 
                     return (
-                      <tr key={orderIdStr}>
+                      <tr key={period.key}>
                         <td>
-                          <strong>{orderIdStr}</strong>
-                          <div className="order-date-text">{formattedDate}</div>
+                          <strong>{period.label}</strong>
+                          <div className="order-date-text">{period.settledCount}/{period.ordersCount} orders delivered</div>
+                        </td>
+                        <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                          {period.ordersCount}
+                        </td>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          ₹{period.dpTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap', color: '#08267e', fontWeight: 700 }}>
+                          +₹{profitPlusComm.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          ₹{period.deliveryFeeTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800, color: '#16a34a', fontSize: '14px' }}>
+                          ₹{period.totalPayout.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td>
-                          <strong>{order.customerName}</strong>
-                          <div className="customer-sub">{order.customerPhone}</div>
-                        </td>
-                        <td>
-                          <span className="reason-pill">
-                            {order.cancelReason || order.cancellationReason || (order.isReplacement || order.replacementReason ? 'Damaged in Transit (Free Replacement)' : (order.returnReason || 'Customer Cancellation / 30-Day Guarantee'))}
-                          </span>
-                          {order.cancelNotes && (
-                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '3px', fontStyle: 'italic', maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={order.cancelNotes}>
-                              Note: {order.cancelNotes}
-                            </div>
+                          {allSettled ? (
+                            <span className="sla-badge delivered" style={{ display: 'inline-flex', padding: '3px 10px' }}>
+                              <CheckCircle2 size={11} color="#15803d" /> Settled by Central
+                            </span>
+                          ) : (
+                            <span className="sla-badge delayed" style={{ display: 'inline-flex', padding: '3px 10px', background: '#fef3c7', color: '#b45309', borderColor: '#fde68a' }}>
+                              <Clock size={11} color="#b45309" /> Pending Central Payout
+                            </span>
                           )}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <span className="amt-val amt-refunded">
-                            ₹ {amt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="channel-desc">
-                            {order.paymentMethod === 'ONLINE_UPI' && 'UPI Source VPA (Instant / 24h)'}
-                            {order.paymentMethod === 'CREDIT_DEBIT_CARD' && 'Card Account (3-5 Days)'}
-                            {order.paymentMethod === 'NET_BANKING' && 'Registered Bank IFSC (5-7 Days)'}
-                            {(!order.paymentMethod || order.paymentMethod === 'CASH_ON_DELIVERY') && 'Direct Source Payout'}
-                          </div>
-                        </td>
-                        <td>
-                          <span className="status-pill status-pill-red">
-                            <RotateCcw size={12} /> {order.paymentStatus || 'REFUNDED'}
-                          </span>
-                        </td>
-                        <td>
-                          <button
-                            className="inspect-btn"
-                            onClick={() => setInspectedOrder(order)}
-                          >
-                            <Eye size={14} />
-                            <span>View Details</span>
-                          </button>
                         </td>
                       </tr>
                     );
@@ -841,99 +942,6 @@ export default function DistributorFinancePage({
                 </tbody>
               </table>
             )}
-          </div>
-        </div>
-      )}
-
-      {/* ================================================================
-          SUB-TAB 3: POLICY & RULES ENGINE
-          ================================================================ */}
-      {activeFinanceSubTab === 'rules' && (
-        <div className="finance-subtab-pane">
-          <div className="rules-hero-card">
-            <div className="rules-hero-header">
-              <ShieldCheck size={28} color="#08267e" />
-              <div>
-                <h3>Official Atomy India Cancellation, Refund &amp; Replacement Rules Engine</h3>
-                <p>Standard Operating Procedures (SOP) governing customer rights, regional hub authorizations, and financial accounting</p>
-              </div>
-            </div>
-
-            <div className="rules-cards-grid">
-              {/* RULE 1: CANCELLATION RULES */}
-              <div className="rule-card">
-                <div className="rule-badge badge-blue">RULE 01: ORDER CANCELLATION</div>
-                <h4>Instant Free Pre-Dispatch Cancellation</h4>
-                <ul className="rule-list">
-                  <li>
-                    <strong>Pre-Dispatch Window:</strong> Customers may cancel an order directly from their account at <em>zero fee</em> as long as the status is <code>PLACED</code> or <code>PROCESSING</code>.
-                  </li>
-                  <li>
-                    <strong>Post-Dispatch Locked Policy (No Refund):</strong> Once an order is handed to Blue Dart or marked <code>SHIPPED</code>, the customer <strong>cannot cancel the order</strong>. If an order is cancelled or refused post-dispatch, <strong>NO REFUND is issued (0% refund)</strong> as logistics commitments are final.
-                  </li>
-                  <li>
-                    <strong>Instant Automated Reversal:</strong> Pre-dispatch cancellations trigger an automatic 100% refund authorization to the payment gateway without manual intervention.
-                  </li>
-                </ul>
-              </div>
-
-              {/* RULE 2: 30-DAY 100% REFUND GUARANTEE */}
-              <div className="rule-card">
-                <div className="rule-badge badge-emerald">RULE 02: 30-DAY 100% REFUND</div>
-                <h4>Consumer Satisfaction &amp; Money-Back Policy</h4>
-                <ul className="rule-list">
-                  <li>
-                    <strong>30-Calendar-Day Window:</strong> In line with Atomy's Absolute Quality pledge, customers can return unopened or gently tested items within 30 days of confirmed delivery if dissatisfied.
-                  </li>
-                  <li>
-                    <strong>Zero Processing Surcharges:</strong> 100% of the product purchase price is refunded.
-                  </li>
-                  <li>
-                    <strong>Clawback on Point Value (PV):</strong> Any Personal PV and Master Network PV accrued on the refunded items is automatically adjusted from the distributor ledger to prevent network commission fraud.
-                  </li>
-                </ul>
-              </div>
-
-              {/* RULE 3: ZERO-COST PRODUCT REPLACEMENT */}
-              <div className="rule-card">
-                <div className="rule-badge badge-indigo">RULE 03: ZERO-COST REPLACEMENT</div>
-                <h4>Transit Damage &amp; Incorrect Items Only</h4>
-                <ul className="rule-list">
-                  <li>
-                    <strong>Transit Damage &amp; Wrong Item Window:</strong> If products arrive damaged in transit before delivery (broken bottle, courier leak, crushed carton) or the wrong SKU is delivered, customers are entitled to an immediate <strong>1-to-1 brand-new replacement</strong>.
-                  </li>
-                  <li>
-                    <strong>Customer Damage Strictly Void:</strong> If the customer broke, dropped, opened, used, or damaged the item after delivery, replacement is strictly ineligible and will NOT be accepted.
-                  </li>
-                  <li>
-                    <strong>100% Free Reverse Logistics:</strong> Courier pickup (Blue Dart / Delhivery) is dispatched at <em>zero shipping expense</em> to the customer for verified transit defects.
-                  </li>
-                  <li>
-                    <strong>Proof Requirement:</strong> Customers must attach clear unboxing photos or videos when submitting a support ticket under category <code>DAMAGED_PRODUCT</code>.
-                  </li>
-                  <li>
-                    <strong>PV Integrity Preserved:</strong> Because money is not refunded, no PV is deducted on replacements.
-                  </li>
-                </ul>
-              </div>
-
-              {/* RULE 4: BANK & SETTLEMENT CHANNELS */}
-              <div className="rule-card">
-                <div className="rule-badge badge-amber">RULE 04: SETTLEMENT CHANNELS</div>
-                <h4>Payout Timelines &amp; Banking Modes</h4>
-                <ul className="rule-list">
-                  <li>
-                    <strong>UPI (Google Pay / PhonePe / Paytm / BHIM):</strong> Reversal credited directly to the customer's source Virtual Payment Address (VPA) within <strong>24 hours</strong>.
-                  </li>
-                  <li>
-                    <strong>Credit / Debit Cards:</strong> Reversal routed back through the merchant acquiring bank within <strong>3 to 5 business days</strong>.
-                  </li>
-                  <li>
-                    <strong>Direct Bank Account (NEFT / IMPS):</strong> For Cash on Delivery or Net Banking orders, refunds are credited directly to the customer's linked bank account (Account No. + IFSC) verified in their profile within <strong>5 to 7 business days</strong>.
-                  </li>
-                </ul>
-              </div>
-            </div>
           </div>
         </div>
       )}
@@ -1010,35 +1018,35 @@ export default function DistributorFinancePage({
               inspectedOrder.cancellationReason ||
               inspectedOrder.returnReason
             ) && (
-              <div style={{
-                background: '#fff1f2',
-                border: '1.5px solid #fecdd3',
-                borderRadius: '10px',
-                padding: '14px',
-                marginBottom: '16px'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: '#be123c', fontWeight: 700, fontSize: '13px' }}>
-                  <AlertTriangle size={16} />
-                  <span>Customer Cancellation & Return Reason</span>
-                </div>
-                <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #ffe4e6', marginBottom: '8px' }}>
-                  <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '3px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Reason Given by Customer:</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#9f1239', lineHeight: '1.4' }}>
-                    "{inspectedOrder.cancelReason || inspectedOrder.cancellationReason || inspectedOrder.returnReason || 'Ordered by mistake / Change of mind'}"
+                <div style={{
+                  background: '#fff1f2',
+                  border: '1.5px solid #fecdd3',
+                  borderRadius: '10px',
+                  padding: '14px',
+                  marginBottom: '16px'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: '#be123c', fontWeight: 700, fontSize: '13px' }}>
+                    <AlertTriangle size={16} />
+                    <span>Customer Cancellation & Return Reason</span>
                   </div>
-                  {inspectedOrder.cancelNotes && (
-                    <div style={{ marginTop: '8px', fontSize: '12px', color: '#475569', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', borderLeft: '3px solid #f43f5e' }}>
-                      <strong style={{ color: '#0f172a' }}>Customer Note:</strong> {inspectedOrder.cancelNotes}
+                  <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #ffe4e6', marginBottom: '8px' }}>
+                    <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '3px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Reason Given by Customer:</div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#9f1239', lineHeight: '1.4' }}>
+                      "{inspectedOrder.cancelReason || inspectedOrder.cancellationReason || inspectedOrder.returnReason || 'Ordered by mistake / Change of mind'}"
                     </div>
-                  )}
+                    {inspectedOrder.cancelNotes && (
+                      <div style={{ marginTop: '8px', fontSize: '12px', color: '#475569', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', borderLeft: '3px solid #f43f5e' }}>
+                        <strong style={{ color: '#0f172a' }}>Customer Note:</strong> {inspectedOrder.cancelNotes}
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', fontSize: '11.5px', color: '#881337' }}>
+                    <span>• <strong>Cancelled On:</strong> {inspectedOrder.cancelledAt ? new Date(inspectedOrder.cancelledAt).toLocaleString('en-IN') : 'Recent'}</span>
+                    <span>• <strong>Refund Settlement:</strong> 100% Refund Approved</span>
+                    <span>• <strong>Deduction:</strong> ₹0 Territory Penalty</span>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', fontSize: '11.5px', color: '#881337' }}>
-                  <span>• <strong>Cancelled On:</strong> {inspectedOrder.cancelledAt ? new Date(inspectedOrder.cancelledAt).toLocaleString('en-IN') : 'Recent'}</span>
-                  <span>• <strong>Refund Settlement:</strong> 100% Refund Approved</span>
-                  <span>• <strong>Deduction:</strong> ₹0 Territory Penalty</span>
-                </div>
-              </div>
-            )}
+              )}
 
             <div style={{ marginBottom: '16px' }}>
               <h4 style={{ margin: '0 0 8px', fontSize: '13px', fontWeight: 700, color: '#334155', textTransform: 'uppercase' }}>Items in Parcel</h4>

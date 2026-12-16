@@ -7,10 +7,13 @@ import {
   StyleSheet,
   RefreshControl,
   Image,
+  Modal,
+  Dimensions,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, formatInr } from '../../constants/theme';
+import { fetchDistributorNotices } from '../../services/distributorApi';
 
 export default function DistributorHomeScreen({
   distributor,
@@ -31,7 +34,51 @@ export default function DistributorHomeScreen({
 }) {
   const distributorId = distributor?.distributorId || distributor?.id || '';
   const dismissKey = `atomy_dismissed_home_orders_${distributorId || 'default'}`;
+  const noticeDismissKey = `atomy_dist_notice_dismissed_${distributorId || 'default'}`;
   const [dismissedOrderIds, setDismissedOrderIds] = useState([]);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+  const [lateAlertDismissed, setLateAlertDismissed] = useState(false);
+  const [publishedNotices, setPublishedNotices] = useState([]);
+  const [activeNoticeSlide, setActiveNoticeSlide] = useState(0);
+  const latestNotice = publishedNotices[0] || null;
+  const noticeCardWidth = Math.min(Dimensions.get('window').width - 40, 360);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const cached = await AsyncStorage.getItem('atomy_dist_notices_list_cache');
+        if (active && cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed)) setPublishedNotices(parsed);
+        }
+      } catch {}
+      try {
+        const list = await fetchDistributorNotices();
+        if (active && Array.isArray(list) && list.length > 0) {
+          const published = list.filter((n) => String(n.status || 'PUBLISHED').toUpperCase() === 'PUBLISHED');
+          setPublishedNotices(published);
+          try {
+            await AsyncStorage.setItem('atomy_dist_notices_list_cache', JSON.stringify(published));
+          } catch {}
+        }
+      } catch {}
+    })();
+    return () => { active = false; };
+  }, [refreshing]);
+
+  const handleDismissNoticeBanner = () => {
+    setNoticeDismissed(true);
+  };
+
+  const delayedOrdersCount = useMemo(() => {
+    return orders.filter((o) => {
+      const st = String(o.orderStatus || '').toUpperCase();
+      if (st.includes('DELIVER') || st.includes('CANCEL') || st.includes('COLLECT')) return false;
+      const base = new Date(o.createdAt || Date.now());
+      return Date.now() > base.getTime() + 2 * 24 * 60 * 60 * 1000;
+    }).length;
+  }, [orders]);
 
   useEffect(() => {
     let active = true;
@@ -126,11 +173,12 @@ export default function DistributorHomeScreen({
     'Substitute Partner';
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.scrollContent}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
-    >
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
+      >
       {/* 1. Duty & Delegation Status Banner */}
       <View
         style={[
@@ -176,6 +224,109 @@ export default function DistributorHomeScreen({
           </Text>
         </View>
       </View>
+
+      {/* Notice & Monthly Privileges / Foreign Trips Banner */}
+      {!noticeDismissed && (
+        <View
+          style={{
+            backgroundColor: '#EFF6FF',
+            borderWidth: 1,
+            borderColor: '#BFDBFE',
+            borderRadius: 14,
+            padding: 12,
+            marginBottom: 12,
+            gap: 8,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 8,
+                  backgroundColor: '#08267E',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="airplane" size={16} color="#FDE68A" />
+              </View>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: '#08267E', flex: 1 }}>
+                {latestNotice?.title || 'Monthly Privileges & Foreign Trips for Top-Selling & Target-Finishing Distributors'}
+              </Text>
+            </View>
+            <TouchableOpacity onPress={handleDismissNoticeBanner} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Ionicons name="close" size={18} color="#475569" />
+            </TouchableOpacity>
+          </View>
+          <Text style={{ fontSize: 12, color: '#475569', lineHeight: 17 }}>
+            {latestNotice?.message ||
+              'Every month, our highest selling distributors and target-finishing hubs unlock exclusive VIP privileges and sponsored foreign trips.'}
+          </Text>
+          <TouchableOpacity
+            style={{
+              alignSelf: 'flex-start',
+              backgroundColor: '#08267E',
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: 8,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+            }}
+            onPress={() => onNavigate && onNavigate('notices')}
+            activeOpacity={0.85}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>View Notice Board</Text>
+            <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Late Orders Alert Banner */}
+      {delayedOrdersCount > 0 && !lateAlertDismissed && (
+        <View
+          style={{
+            backgroundColor: '#FEF2F2',
+            borderWidth: 1,
+            borderColor: '#FECACA',
+            borderRadius: 14,
+            padding: 12,
+            marginBottom: 12,
+            gap: 8,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#DC2626' }} />
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#991B1B', flex: 1 }}>
+                {delayedOrdersCount} Late {delayedOrdersCount === 1 ? 'Order' : 'Orders'} overdue (past 2-day SLA).
+              </Text>
+            </View>
+            <TouchableOpacity onPress={() => setLateAlertDismissed(true)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Ionicons name="close" size={18} color="#991B1B" />
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity
+            style={{
+              alignSelf: 'flex-start',
+              backgroundColor: '#DC2626',
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: 8,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+            }}
+            onPress={() => onNavigate && onNavigate('orders')}
+            activeOpacity={0.85}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>View Late Orders</Text>
+            <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* 2. 2x2 KPI Summary Grid */}
       <View style={styles.kpiGrid}>
@@ -257,13 +408,13 @@ export default function DistributorHomeScreen({
       <View style={styles.quickActionsRow}>
         <TouchableOpacity
           style={[styles.quickTile, styles.quickTileHighlight]}
-          onPress={() => onNavigate && onNavigate('orders', { filter: 'PICKUP' })}
+          onPress={() => onNavigate && onNavigate('orders', { filter: 'PENDING' })}
           activeOpacity={0.8}
         >
           <View style={styles.quickIconBox}>
-            <Ionicons name="qr-code-outline" size={22} color={COLORS.primary} />
+            <Ionicons name="key-outline" size={22} color={COLORS.primary} />
           </View>
-          <Text style={styles.quickLabel}>Verify{'\n'}Pickup OTP</Text>
+          <Text style={styles.quickLabel}>Verify{'\n'}Delivery PIN</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -416,7 +567,139 @@ export default function DistributorHomeScreen({
           })}
         </ScrollView>
       )}
-    </ScrollView>
+      </ScrollView>
+
+      {/* Centered Big Customer-style Notice Ad Carousel Modal -> Opens Notice Board */}
+      <Modal
+        visible={Boolean(publishedNotices.length > 0 && !noticeDismissed)}
+        transparent
+        animationType="fade"
+        onRequestClose={handleDismissNoticeBanner}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15, 23, 42, 0.58)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 20,
+          }}
+        >
+          <View
+            style={{
+              width: noticeCardWidth,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 18,
+              borderWidth: 1.5,
+              borderColor: '#93C5FD',
+              shadowColor: '#08267E',
+              shadowOpacity: 0.3,
+              shadowRadius: 20,
+              shadowOffset: { width: 0, height: 10 },
+              elevation: 14,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: '#08267E',
+                paddingHorizontal: 16,
+                paddingVertical: 11,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.5 }}>
+                📢 NEW CENTRAL NOTICE {publishedNotices.length > 1 ? `(${Math.min(activeNoticeSlide + 1, publishedNotices.length)}/${publishedNotices.length})` : ''}
+              </Text>
+              <TouchableOpacity
+                onPress={handleDismissNoticeBanner}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: 8,
+                  backgroundColor: 'rgba(255,255,255,0.22)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="close" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={(e) => {
+                const offsetX = e.nativeEvent.contentOffset.x;
+                if (noticeCardWidth > 0) {
+                  setActiveNoticeSlide(Math.round(offsetX / noticeCardWidth));
+                }
+              }}
+            >
+              {publishedNotices.map((notice, idx) => (
+                <TouchableOpacity
+                  key={notice.id || idx}
+                  activeOpacity={0.95}
+                  onPress={() => onNavigate && onNavigate('notices')}
+                  style={{ width: noticeCardWidth }}
+                >
+                  {Boolean(notice.imageUrl) && (
+                    <Image
+                      source={{ uri: notice.imageUrl }}
+                      style={{ width: '100%', height: 185, resizeMode: 'cover' }}
+                    />
+                  )}
+                  <View style={{ padding: 16, gap: 12 }}>
+                    <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A', lineHeight: 22 }} numberOfLines={2}>
+                      {notice.title}
+                    </Text>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => onNavigate && onNavigate('notices')}
+                      style={{
+                        alignSelf: 'flex-start',
+                        backgroundColor: '#08267E',
+                        paddingHorizontal: 16,
+                        paddingVertical: 10,
+                        borderRadius: 10,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
+                        Click to view details
+                      </Text>
+                      <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+                    </TouchableOpacity>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {publishedNotices.length > 1 && (
+              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingBottom: 12 }}>
+                {publishedNotices.map((n, idx) => (
+                  <View
+                    key={n.id || idx}
+                    style={{
+                      width: idx === activeNoticeSlide ? 18 : 7,
+                      height: 7,
+                      borderRadius: 999,
+                      backgroundColor: idx === activeNoticeSlide ? '#08267E' : '#CBD5E1',
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
@@ -640,7 +923,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
-    maxHeight: 280,
+    maxHeight: 360,
     overflow: 'hidden',
   },
   actionOrderRow: {

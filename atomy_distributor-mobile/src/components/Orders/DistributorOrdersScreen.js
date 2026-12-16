@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   Platform,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, formatInr } from '../../constants/theme';
@@ -381,13 +382,21 @@ export default function DistributorOrdersScreen({
 
   const handleSaveTracking = async () => {
     if (!trackingOrder) return;
+    const nextSt = trackingStatus || trackingOrder.orderStatus || 'SHIPPED';
+    if (nextSt === 'DELIVERED' && !isDeliveredOrderStatus(trackingOrder.orderStatus, trackingOrder.pickupStatus)) {
+      const ordToVerify = trackingOrder;
+      setTrackingOrder(null);
+      setOtpInput('');
+      setOtpModalOrder(ordToVerify);
+      onToast && onToast('Please verify the customer\'s 4-digit PIN to mark DELIVERED.', 'info');
+      return;
+    }
     setBusyId(trackingOrder.orderId);
     const partner = trackingCourier.trim() || 'Blue Dart Express';
     const loc = trackingLocation.trim();
     const num = trackingNumber.trim();
     const est = trackingEstDelivery.trim() || 'Within 2 Days (Nearby Hub)';
     try {
-      const nextSt = trackingStatus || trackingOrder.orderStatus || 'SHIPPED';
       await updateDistributorOrderTracking(trackingOrder.orderId, distributorId, {
         courierPartner: partner,
         courierName: partner,
@@ -630,6 +639,40 @@ export default function DistributorOrdersScreen({
                 {[ord.shippingAddress, ord.city, ord.state, ord.pincode ? `PIN: ${ord.pincode}` : ''].filter(Boolean).join(', ') || 'Registered Hub Territory'}
               </Text>
             </View>
+            {!isPickup && (() => {
+              const rawStreet = typeof ord.shippingAddress === 'string'
+                ? ord.shippingAddress.trim()
+                : String(ord.shippingAddress?.address || ord.shippingAddress?.street || '').trim();
+              const areaCity = ord.city || distributor?.city || '';
+              const areaState = ord.state || distributor?.state || '';
+              const areaPin = ord.pincode || distributor?.primaryPincode || '';
+              const destQuery = [rawStreet.length >= 3 ? rawStreet : '', areaCity, areaState, areaPin, 'India'].filter(Boolean).join(', ');
+              const hubOrigin = [distributor?.hubAddress, distributor?.city || areaCity, distributor?.state || areaState, distributor?.primaryPincode || areaPin, 'India'].filter(Boolean).join(', ');
+              if (!destQuery) return null;
+              const dirUrl = `https://www.google.com/maps/dir/?api=1&${hubOrigin ? `origin=${encodeURIComponent(hubOrigin)}&` : ''}destination=${encodeURIComponent(destQuery)}&travelmode=driving`;
+              return (
+                <TouchableOpacity
+                  style={{
+                    marginTop: 10,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    backgroundColor: '#0284C7',
+                    paddingVertical: 9,
+                    paddingHorizontal: 14,
+                    borderRadius: 9,
+                  }}
+                  onPress={() => Linking.openURL(dirUrl).catch(() => onToast && onToast('Unable to open Google Maps', 'error'))}
+                  activeOpacity={0.85}
+                >
+                  <Ionicons name="navigate" size={15} color="#FFFFFF" />
+                  <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
+                    Get Directions (Google Maps)
+                  </Text>
+                </TouchableOpacity>
+              );
+            })()}
           </View>
 
           {/* Order Items */}
@@ -943,11 +986,7 @@ export default function DistributorOrdersScreen({
                       <Text style={[styles.thCell, { width: 120, textAlign: 'right' }]}>ACTIONS</Text>
                     </View>
 
-                    <ScrollView
-                      style={styles.tableBodyScroll}
-                      nestedScrollEnabled
-                      showsVerticalScrollIndicator
-                    >
+                    <View style={styles.tableBodyScroll}>
                     {filteredOrders.map((ord) => {
                       const isPickup = String(ord.fulfillmentType || '').toUpperCase() === 'STORE_PICKUP';
                       const stUpper = String(ord.orderStatus || 'PLACED').toUpperCase();
@@ -1092,7 +1131,7 @@ export default function DistributorOrdersScreen({
                         </TouchableOpacity>
                       );
                     })}
-                    </ScrollView>
+                    </View>
                   </View>
                 </ScrollView>
               </View>
@@ -1117,23 +1156,8 @@ export default function DistributorOrdersScreen({
               </TouchableOpacity>
             </View>
             <Text style={styles.modalSub}>
-              Order #{otpModalOrder?.orderId} • Ask customer for their 4-digit PIN
+              Order #{otpModalOrder?.orderId} • Ask the customer for their 4-digit personal PIN to verify &amp; mark delivered
             </Text>
-
-            <TouchableOpacity
-              style={styles.sendOtpBtn}
-              disabled={otpSending}
-              onPress={() => handleSendOtp(otpModalOrder)}
-            >
-              {otpSending ? (
-                <ActivityIndicator size="small" color={COLORS.primary} />
-              ) : (
-                <>
-                  <Ionicons name="mail-outline" size={16} color={COLORS.primary} />
-                  <Text style={styles.sendOtpBtnText}>Send Fixed 4-Digit PIN to Customer Email</Text>
-                </>
-              )}
-            </TouchableOpacity>
 
             <TextInput
               style={styles.otpInput}
@@ -1171,6 +1195,71 @@ export default function DistributorOrdersScreen({
 
             {liveTrackOrder && (
               <ScrollView showsVerticalScrollIndicator={false}>
+                {!isDeliveredOrderStatus(liveTrackOrder.orderStatus, liveTrackOrder.pickupStatus) &&
+                  !String(liveTrackOrder.orderStatus || '').toUpperCase().includes('CANCEL') && (
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+                    {String(liveTrackOrder.fulfillmentType || '').toUpperCase() !== 'STORE_PICKUP' && (() => {
+                      const rawStreet = typeof liveTrackOrder.shippingAddress === 'string'
+                        ? liveTrackOrder.shippingAddress.trim()
+                        : String(liveTrackOrder.shippingAddress?.address || liveTrackOrder.shippingAddress?.street || '').trim();
+                      const areaCity = liveTrackOrder.city || distributor?.city || '';
+                      const areaState = liveTrackOrder.state || distributor?.state || '';
+                      const areaPin = liveTrackOrder.pincode || distributor?.primaryPincode || '';
+                      const destQuery = [rawStreet.length >= 3 ? rawStreet : '', areaCity, areaState, areaPin, 'India'].filter(Boolean).join(', ');
+                      const hubOrigin = [distributor?.hubAddress, distributor?.city || areaCity, distributor?.state || areaState, distributor?.primaryPincode || areaPin, 'India'].filter(Boolean).join(', ');
+                      if (!destQuery) return null;
+                      const dirUrl = `https://www.google.com/maps/dir/?api=1&${hubOrigin ? `origin=${encodeURIComponent(hubOrigin)}&` : ''}destination=${encodeURIComponent(destQuery)}&travelmode=driving`;
+                      return (
+                        <TouchableOpacity
+                          style={{
+                            flex: 1,
+                            minWidth: 140,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 6,
+                            backgroundColor: '#0284C7',
+                            paddingVertical: 9,
+                            paddingHorizontal: 12,
+                            borderRadius: 9,
+                          }}
+                          onPress={() => Linking.openURL(dirUrl).catch(() => onToast && onToast('Unable to open Google Maps', 'error'))}
+                          activeOpacity={0.85}
+                        >
+                          <Ionicons name="navigate" size={15} color="#FFFFFF" />
+                          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Get Directions</Text>
+                        </TouchableOpacity>
+                      );
+                    })()}
+                    {!isReadOnly && (
+                      <TouchableOpacity
+                        style={{
+                          flex: 1,
+                          minWidth: 150,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          backgroundColor: '#16A34A',
+                          paddingVertical: 9,
+                          paddingHorizontal: 12,
+                          borderRadius: 9,
+                        }}
+                        onPress={() => {
+                          const target = liveTrackOrder;
+                          setLiveTrackOrder(null);
+                          setOtpInput('');
+                          setOtpModalOrder(target);
+                        }}
+                        activeOpacity={0.85}
+                      >
+                        <Ionicons name="key-outline" size={15} color="#FFFFFF" />
+                        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Verify PIN &amp; Deliver</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+
                 <VerticalDeliveryStepper order={liveTrackOrder} />
 
                 <View style={[styles.trackInfoBox, { marginTop: 12 }]}>
@@ -1255,6 +1344,41 @@ export default function DistributorOrdersScreen({
                 </TouchableOpacity>
               </View>
               <Text style={styles.modalSub}>Order #{trackingOrder?.orderId}</Text>
+
+              {trackingOrder && String(trackingOrder.fulfillmentType || '').toUpperCase() !== 'STORE_PICKUP' && (() => {
+                const rawStreet = typeof trackingOrder.shippingAddress === 'string'
+                  ? trackingOrder.shippingAddress.trim()
+                  : String(trackingOrder.shippingAddress?.address || trackingOrder.shippingAddress?.street || '').trim();
+                const areaCity = trackingOrder.city || distributor?.city || '';
+                const areaState = trackingOrder.state || distributor?.state || '';
+                const areaPin = trackingOrder.pincode || distributor?.primaryPincode || '';
+                const destQuery = [rawStreet.length >= 3 ? rawStreet : '', areaCity, areaState, areaPin, 'India'].filter(Boolean).join(', ');
+                const hubOrigin = [distributor?.hubAddress, distributor?.city || areaCity, distributor?.state || areaState, distributor?.primaryPincode || areaPin, 'India'].filter(Boolean).join(', ');
+                if (!destQuery) return null;
+                const dirUrl = `https://www.google.com/maps/dir/?api=1&${hubOrigin ? `origin=${encodeURIComponent(hubOrigin)}&` : ''}destination=${encodeURIComponent(destQuery)}&travelmode=driving`;
+                return (
+                  <TouchableOpacity
+                    style={{
+                      marginBottom: 12,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      backgroundColor: '#0284C7',
+                      paddingVertical: 9,
+                      paddingHorizontal: 14,
+                      borderRadius: 9,
+                    }}
+                    onPress={() => Linking.openURL(dirUrl).catch(() => onToast && onToast('Unable to open Google Maps', 'error'))}
+                    activeOpacity={0.85}
+                  >
+                    <Ionicons name="navigate" size={15} color="#FFFFFF" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
+                      Get Directions to Customer (Google Maps)
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })()}
 
               <Text style={styles.fieldLabel}>Courier Partner</Text>
               <View style={styles.courierPillsRow}>
@@ -1347,8 +1471,15 @@ export default function DistributorOrdersScreen({
                         key={st.value}
                         style={[styles.dropdownItem, active && styles.dropdownItemSelected]}
                         onPress={() => {
-                          setTrackingStatus(st.value);
                           setTrackingStatusMenuOpen(false);
+                          if (st.value === 'DELIVERED' && !isDeliveredOrderStatus(trackingOrder?.orderStatus, trackingOrder?.pickupStatus)) {
+                            const ordToVerify = trackingOrder;
+                            setTrackingOrder(null);
+                            setOtpInput('');
+                            setOtpModalOrder(ordToVerify);
+                            return;
+                          }
+                          setTrackingStatus(st.value);
                         }}
                       >
                         <Text
@@ -1408,8 +1539,6 @@ const styles = StyleSheet.create({
   kpiVal: { fontSize: 20, fontWeight: '900', color: COLORS.textDark },
   kpiSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
   tableCard: {
-    flex: 1,
-    minHeight: 280,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
@@ -1417,8 +1546,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   tableBodyScroll: {
-    flex: 1,
-    maxHeight: 520,
+    width: '100%',
   },
   payPill: {
     paddingHorizontal: 8,

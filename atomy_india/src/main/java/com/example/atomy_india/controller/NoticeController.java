@@ -2,6 +2,7 @@ package com.example.atomy_india.controller;
 
 import com.example.atomy_india.model.Notice;
 import com.example.atomy_india.repository.NoticeRepository;
+import com.example.atomy_india.websocket.LiveSyncWebSocketHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,9 @@ public class NoticeController {
 
     @Autowired
     private NoticeRepository noticeRepository;
+
+    @Autowired
+    private LiveSyncWebSocketHandler liveSyncWebSocketHandler;
 
     private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
 
@@ -49,6 +53,20 @@ public class NoticeController {
         }
     }
 
+    private static boolean matchesAudience(Notice notice, String requestedAudience) {
+        if (requestedAudience == null || requestedAudience.trim().isEmpty()) {
+            return true;
+        }
+        String req = requestedAudience.trim().toUpperCase();
+        if ("ALL".equals(req)) {
+            return true;
+        }
+        String aud = notice.getAudience() != null && !notice.getAudience().trim().isEmpty()
+                ? notice.getAudience().trim().toUpperCase()
+                : "CUSTOMER";
+        return "ALL".equals(aud) || req.equals(aud);
+    }
+
     private void broadcastNoticeUpdate() {
         List<SseEmitter> dead = new ArrayList<>();
         for (SseEmitter emitter : emitters) {
@@ -59,10 +77,13 @@ public class NoticeController {
             }
         }
         emitters.removeAll(dead);
+        liveSyncWebSocketHandler.broadcast("NOTICE_UPDATED");
     }
 
     @GetMapping
-    public ResponseEntity<List<Notice>> getAllNotices(@RequestParam(value = "publishedOnly", required = false, defaultValue = "false") boolean publishedOnly) {
+    public ResponseEntity<List<Notice>> getAllNotices(
+            @RequestParam(value = "publishedOnly", required = false, defaultValue = "false") boolean publishedOnly,
+            @RequestParam(value = "audience", required = false) String audience) {
         List<Notice> list = noticeRepository.findAll();
         if (publishedOnly) {
             list = list.stream()
@@ -70,14 +91,21 @@ public class NoticeController {
                     .filter(NoticeController::isNotExpired)
                     .collect(Collectors.toList());
         }
+        if (audience != null && !audience.trim().isEmpty()) {
+            list = list.stream()
+                    .filter(n -> matchesAudience(n, audience))
+                    .collect(Collectors.toList());
+        }
         list.sort(noticeComparator());
         return ResponseEntity.ok(list);
     }
 
     @GetMapping("/published")
-    public ResponseEntity<List<Notice>> getPublishedNotices() {
+    public ResponseEntity<List<Notice>> getPublishedNotices(
+            @RequestParam(value = "audience", required = false, defaultValue = "CUSTOMER") String audience) {
         List<Notice> list = noticeRepository.findByStatusIgnoreCase("PUBLISHED").stream()
                 .filter(NoticeController::isNotExpired)
+                .filter(n -> matchesAudience(n, audience))
                 .sorted(noticeComparator())
                 .collect(Collectors.toList());
         return ResponseEntity.ok(list);
@@ -110,6 +138,11 @@ public class NoticeController {
         if (payload.getStatus() == null || payload.getStatus().trim().isEmpty()) {
             payload.setStatus("PUBLISHED");
         }
+        if (payload.getAudience() == null || payload.getAudience().trim().isEmpty()) {
+            payload.setAudience("CUSTOMER");
+        } else {
+            payload.setAudience(payload.getAudience().trim().toUpperCase());
+        }
         payload.setTitle(payload.getTitle() != null ? payload.getTitle().trim() : "");
         payload.setMessage(payload.getMessage() != null ? payload.getMessage().trim() : "");
         payload.setCreatedAt(now);
@@ -133,7 +166,13 @@ public class NoticeController {
         existing.setPinned(payload.isPinned());
         existing.setShowInTicker(payload.isShowInTicker());
         if (payload.getStatus() != null) existing.setStatus(payload.getStatus());
+        if (payload.getAudience() != null && !payload.getAudience().trim().isEmpty()) {
+            existing.setAudience(payload.getAudience().trim().toUpperCase());
+        }
         existing.setExpiryDate(payload.getExpiryDate() != null ? payload.getExpiryDate() : "");
+        if (payload.getImageUrl() != null) {
+            existing.setImageUrl(payload.getImageUrl());
+        }
         existing.setUpdatedAt(Instant.now().toString());
 
         Notice saved = noticeRepository.save(existing);

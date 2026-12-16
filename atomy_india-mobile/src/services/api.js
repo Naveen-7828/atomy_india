@@ -471,7 +471,7 @@ export async function createOrderApi(orderPayload) {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       const res = await fetch(url, {
         method: 'POST',
@@ -513,7 +513,7 @@ export async function fetchOrderHistoryApi(email, phone) {
   for (const url of candidateUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
       const res = await fetch(url, { signal: controller.signal });
       clearTimeout(timeoutId);
       if (res.ok) {
@@ -653,7 +653,7 @@ export async function registerCustomerApi(customerData) {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       const res = await fetch(url, {
         method: 'POST',
@@ -697,7 +697,7 @@ export async function loginCustomerApi(credentials) {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       const res = await fetch(url, {
         method: 'POST',
@@ -808,7 +808,7 @@ export async function googleAuthCustomerApi(googleData) {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       const res = await fetch(url, {
         method: 'POST',
@@ -1048,7 +1048,7 @@ export async function fetchCouponsApi() {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
       const res = await fetch(url, { signal: controller.signal });
       clearTimeout(timeoutId);
       if (res.ok) {
@@ -1224,7 +1224,7 @@ export async function submitSupportTicketApi(ticketData) {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       const res = await fetch(url, {
         method: 'POST',
@@ -1259,7 +1259,7 @@ export async function getSupportTicketApi(ticketId) {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
       const res = await fetch(url, { signal: controller.signal });
       clearTimeout(timeoutId);
 
@@ -1307,7 +1307,7 @@ export async function addCustomerTicketReplyApi(ticketId, message) {
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       const res = await fetch(url, {
         method: 'POST',
@@ -1335,7 +1335,7 @@ export async function addCustomerTicketReplyApi(ticketId, message) {
  * Fetch published customer notices from the backend (with AsyncStorage cache fallback)
  */
 export async function fetchPublishedNoticesApi() {
-  const targetUrls = getCandidateBases().map((base) => `${base}/notices/published`);
+  const targetUrls = getCandidateBases().map((base) => `${base}/notices/published?audience=CUSTOMER`);
   for (const url of targetUrls) {
     try {
       const controller = new AbortController();

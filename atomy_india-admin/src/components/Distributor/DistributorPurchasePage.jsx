@@ -148,8 +148,28 @@ export default function DistributorPurchasePage({
     });
   };
 
+  const totalSpent = useMemo(
+    () => (purchases || []).reduce((s, p) => s + Number(p.totalAmount || 0), 0),
+    [purchases]
+  );
+
+  const needsInitial25k =
+    distributor?.distributorRole !== 'SUB_DISTRIBUTOR' &&
+    distributor?.initialStockCompleted === false &&
+    totalSpent < 25000;
+  const remainingForMin25k = needsInitial25k
+    ? Math.max(0, 25000 - totalSpent - cartSummary.totalCost)
+    : 0;
+
   const handleProceedToPayment = () => {
     if (isReadOnly || cartItems.length === 0) return;
+    if (remainingForMin25k > 0) {
+      setToast({
+        type: 'error',
+        text: `Mandatory ₹25,000 initial stock investment required. Add ₹${formatInr(remainingForMin25k)} more.`,
+      });
+      return;
+    }
     setToast(null);
     setCompletedOrder(null);
     setSubTab('payment');
@@ -199,11 +219,6 @@ export default function DistributorPurchasePage({
     }
   };
 
-  const totalSpent = useMemo(
-    () => (purchases || []).reduce((s, p) => s + Number(p.totalAmount || 0), 0),
-    [purchases]
-  );
-
   return (
     <div className="dp-purchase-page">
       {subTab !== 'payment' && (
@@ -232,6 +247,41 @@ export default function DistributorPurchasePage({
               <History size={15} />
               <span>Purchase History ({purchases.length})</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {needsInitial25k && subTab === 'catalog' && (
+        <div
+          style={{
+            background: '#fffbeb',
+            border: '1.5px solid #fde68a',
+            borderRadius: '12px',
+            padding: '12px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <strong style={{ color: '#92400e', fontSize: '13.5px' }}>
+              Mandatory Initial Hub Investment: ₹25,000.00 Minimum Stock Deposit
+            </strong>
+            <span style={{ fontSize: '12.5px', fontWeight: 700, color: remainingForMin25k > 0 ? '#b45309' : '#047857' }}>
+              {remainingForMin25k > 0
+                ? `Add ₹${formatInr(remainingForMin25k)} more to activate hub`
+                : '₹25,000+ minimum reached! Ready to pay'}
+            </span>
+          </div>
+          <div style={{ height: '7px', background: '#fef3c7', borderRadius: '999px', overflow: 'hidden' }}>
+            <div
+              style={{
+                height: '100%',
+                width: `${Math.min(100, ((totalSpent + cartSummary.totalCost) / 25000) * 100)}%`,
+                background: remainingForMin25k > 0 ? '#d97706' : '#059669',
+                transition: 'width 0.2s ease',
+              }}
+            />
           </div>
         </div>
       )}
@@ -465,12 +515,17 @@ export default function DistributorPurchasePage({
                   <button
                     type="button"
                     className="dp-checkout-btn"
-                    disabled={isReadOnly}
+                    disabled={isReadOnly || remainingForMin25k > 0}
+                    style={remainingForMin25k > 0 ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
                     onClick={handleProceedToPayment}
                   >
                     <CreditCard size={16} />
-                    <span>Proceed to Pay ₹{formatInr(cartSummary.totalCost)}</span>
-                    <ArrowRight size={16} />
+                    <span>
+                      {remainingForMin25k > 0
+                        ? `Add ₹${formatInr(remainingForMin25k)} more (Min ₹25,000)`
+                        : `Proceed to Pay ₹${formatInr(cartSummary.totalCost)}`}
+                    </span>
+                    {remainingForMin25k <= 0 && <ArrowRight size={16} />}
                   </button>
                 </>
               )}

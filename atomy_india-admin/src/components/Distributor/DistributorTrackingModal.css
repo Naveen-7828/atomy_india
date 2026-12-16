@@ -261,4 +261,24 @@
     justify-content: center !important;
     padding: 10px 14px !important;
   }
+
+  .modal-backdrop-overlay.tracking-modal-overlay {
+    padding: 8px !important;
+    align-items: flex-end !important;
+  }
+
+  .modal-backdrop-overlay.tracking-modal-overlay .atomy-modal-box.wide {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92vh !important;
+    border-radius: 16px 16px 0 0 !important;
+  }
+
+  .modal-backdrop-overlay.tracking-modal-overlay .atomy-modal-header {
+    padding: 14px 16px !important;
+  }
+
+  .modal-backdrop-overlay.tracking-modal-overlay .atomy-modal-body {
+    padding: 14px 16px !important;
+  }
 }

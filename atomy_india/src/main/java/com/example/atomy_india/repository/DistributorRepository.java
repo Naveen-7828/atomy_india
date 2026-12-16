@@ -24,6 +24,8 @@ public interface DistributorRepository extends MongoRepository<DistributorUser, 
 
     List<DistributorUser> findByParentHubId(String parentHubId);
 
+    List<DistributorUser> findByReferredByDistributorId(String referredByDistributorId);
+
     long countByStatus(String status);
 }
 

@@ -45,6 +45,7 @@ import {
   ALL_CATALOG_PRODUCTS
 } from './data/mockData';
 import { onCatalogUpdate, syncCatalogFromBackend, setCustomerDeliveryPincode } from './services/catalogSyncService';
+import { subscribeLiveSync } from './services/liveSyncService';
 import { detectCustomerLiveLocation } from './services/locationService';
 import MembershipModal from './components/Membership/MembershipModal';
 import MembershipPage from './components/Membership/MembershipPage';
@@ -298,7 +299,27 @@ export default function App() {
       });
     });
 
-    return () => unsubscribe();
+    const unsubscribeLiveSync = subscribeLiveSync((event) => {
+      if (!event?.type) return;
+      if (event.type === 'PRODUCT_UPDATED' || event.type === 'INVENTORY_UPDATED') {
+        syncCatalogFromBackend().then(() => {
+          setCatalogVersion(v => v + 1);
+        });
+      } else if (
+        event.type === 'NOTICE_UPDATED' ||
+        event.type === 'PROMOTION_UPDATED' ||
+        event.type === 'ORDER_UPDATED' ||
+        event.type === 'COUPON_UPDATED' ||
+        event.type === 'MEMBERSHIP_UPDATED'
+      ) {
+        setCatalogVersion(v => v + 1);
+      }
+    });
+
+    return () => {
+      unsubscribe();
+      unsubscribeLiveSync();
+    };
   }, []);
 
   // Track session navigation history stack for in-app "Back" navigation

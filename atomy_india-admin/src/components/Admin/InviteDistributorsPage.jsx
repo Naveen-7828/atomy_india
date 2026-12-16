@@ -32,7 +32,9 @@ import {
   resendDistributorInvite,
   deleteDistributor,
   clearAllDistributors,
-  updateHubLeaveStatus
+  updateHubLeaveStatus,
+  fetchReferralApplications,
+  verifyReferralApplication
 } from '../../services/distributorService';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
 import './FinanceSettlementPage.css';
@@ -40,6 +42,9 @@ import './InviteDistributorsPage.css';
 
 export default function InviteDistributorsPage({ showToast }) {
   const [distributors, setDistributors] = useState([]);
+  const [referralApplications, setReferralApplications] = useState([]);
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
+  const [verifyingAppId, setVerifyingAppId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [stateFilter, setStateFilter] = useState('ALL');
@@ -113,11 +118,16 @@ export default function InviteDistributorsPage({ showToast }) {
         const normalized = data.map(d => ({
           ...d,
           id: d.distributorId || d.id,
-          assignedPincodes: d.assignedPincodes || [d.primaryPincode],
+          assignedPincodes: d.assignedPincode || d.assignedPincodes || [d.primaryPincode],
           status: d.status || 'ACTIVE'
         }));
         setDistributors(normalized);
-      } else {
+      }
+      const apps = await fetchReferralApplications('ALL').catch(() => []);
+      if (Array.isArray(apps)) {
+        setReferralApplications(apps);
+      }
+      if (!Array.isArray(data) || data.length === 0) {
         setDistributors([
           {
             distributorId: 'DIST-635002',
@@ -638,6 +648,25 @@ export default function InviteDistributorsPage({ showToast }) {
               <span>Clear All Distributors</span>
             </button>
           )}
+
+          <button
+            type="button"
+            className="btn-open-invite-modal"
+            style={{ background: '#7c3aed', borderColor: '#7c3aed', color: '#ffffff', display: 'inline-flex', alignItems: 'center', gap: '7px' }}
+            onClick={async () => {
+              const apps = await fetchReferralApplications('ALL').catch(() => []);
+              if (Array.isArray(apps)) setReferralApplications(apps);
+              setIsVerifyModalOpen(true);
+            }}
+          >
+            <ShieldCheck size={15} />
+            <span>Verify</span>
+            {referralApplications.filter((a) => a.status === 'PENDING').length > 0 && (
+              <span style={{ background: '#ef4444', color: '#ffffff', borderRadius: '999px', padding: '1px 7px', fontSize: '11px', fontWeight: 800 }}>
+                {referralApplications.filter((a) => a.status === 'PENDING').length}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -1124,7 +1153,7 @@ export default function InviteDistributorsPage({ showToast }) {
                           type="button"
                           disabled={isSendingThis}
                           className="btn-action-icon send"
-                          title="Send Invitation Link & Credentials via Email (Brevo)"
+                          title="Send Invitation Link & Credentials via Email"
                           onClick={() => handleResendInvite(dist)}
                         >
                           {isSendingThis ? (
@@ -1484,7 +1513,7 @@ export default function InviteDistributorsPage({ showToast }) {
                               onChange={(e) => setInviteForm({ ...inviteForm, sendEmailInvite: e.target.checked })}
                               style={{ width: '16px', height: '16px', accentColor: '#08267E' }}
                             />
-                            <span>Automatically send onboarding invitation email & portal credentials via Brevo</span>
+                            <span>Automatically send onboarding invitation email &amp; portal credentials</span>
                           </label>
                         </div>
                       </div>
@@ -1666,7 +1695,7 @@ export default function InviteDistributorsPage({ showToast }) {
                         onChange={(e) => setInviteForm({ ...inviteForm, sendEmailInvite: e.target.checked })}
                         style={{ width: '16px', height: '16px', accentColor: '#08267E' }}
                       />
-                      <span>Automatically send onboarding invitation email & login portal link via Brevo</span>
+                      <span>Automatically send onboarding invitation email &amp; login portal link</span>
                     </label>
                   </div>
                 </div>
@@ -1710,6 +1739,115 @@ export default function InviteDistributorsPage({ showToast }) {
       )}
 
       {/* MODAL 2 removed: 1 Sub-Admin strictly manages 1 PIN code */}
+
+      {/* VERIFY REFERRAL APPLICATIONS MODAL */}
+      {isVerifyModalOpen && (
+        <div className="invite-modal-backdrop" onClick={() => setIsVerifyModalOpen(false)}>
+          <div className="invite-modal-card" style={{ maxWidth: '760px', width: '95%' }} onClick={(e) => e.stopPropagation()}>
+            <div className="invite-modal-header">
+              <div>
+                <h3>Central Distributor Verification Queue</h3>
+                <p>Verify referred distributor applications and send dashboard link &amp; credentials</p>
+              </div>
+              <button type="button" className="modal-close-btn" onClick={() => setIsVerifyModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ padding: '16px 20px', maxHeight: '70vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {referralApplications.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '32px 16px', color: '#64748b' }}>
+                  <ShieldCheck size={36} color="#94a3b8" style={{ marginBottom: '8px' }} />
+                  <p style={{ margin: 0, fontWeight: 600 }}>No referral applications submitted yet.</p>
+                </div>
+              ) : (
+                referralApplications.map((app) => {
+                  const isPending = app.status === 'PENDING';
+                  const isApproved = app.status === 'APPROVED';
+                  return (
+                    <div
+                      key={app.applicationId || app.id}
+                      style={{
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '14px 16px',
+                        background: isPending ? '#fffbeb' : '#f8fafc',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '14px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: '240px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: '15px', color: '#0f172a' }}>{app.businessName}</strong>
+                          <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: isPending ? '#fef3c7' : isApproved ? '#dcfce7' : '#fee2e2', color: isPending ? '#b45309' : isApproved ? '#15803d' : '#dc2626' }}>
+                            {app.status}
+                          </span>
+                          <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#dbeafe', color: '#1e40af' }}>
+                            PIN {app.primaryPincode}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '13px', color: '#334155' }}>
+                          {app.contactPerson} • {app.email} • {app.phone}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#64748b', marginTop: '3px' }}>
+                          Referred by <strong>{app.sponsorName || app.sponsorDistributorId}</strong> ({app.treePosition} Branch)
+                          {app.city ? ` • ${app.city}, ${app.state}` : ''}
+                        </div>
+                      </div>
+
+                      {isPending && (
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button
+                            type="button"
+                            disabled={verifyingAppId === app.applicationId}
+                            onClick={async () => {
+                              setVerifyingAppId(app.applicationId);
+                              try {
+                                const res = await verifyReferralApplication(app.applicationId, { action: 'APPROVE' });
+                                showToast && showToast(res.message || 'Approved & credentials sent!', 'success');
+                                await loadDistributors();
+                              } catch (err) {
+                                showToast && showToast(err.message || 'Approval failed', 'error');
+                              } finally {
+                                setVerifyingAppId(null);
+                              }
+                            }}
+                            style={{ padding: '8px 14px', borderRadius: '8px', border: 'none', background: '#16a34a', color: '#ffffff', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}
+                          >
+                            {verifyingAppId === app.applicationId ? 'Approving...' : 'Verify & Send Access'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={verifyingAppId === app.applicationId}
+                            onClick={async () => {
+                              setVerifyingAppId(app.applicationId);
+                              try {
+                                await verifyReferralApplication(app.applicationId, { action: 'REJECT' });
+                                showToast && showToast('Application rejected', 'info');
+                                await loadDistributors();
+                              } catch (err) {
+                                showToast && showToast(err.message || 'Rejection failed', 'error');
+                              } finally {
+                                setVerifyingAppId(null);
+                              }
+                            }}
+                            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #fecaca', background: '#ffffff', color: '#dc2626', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

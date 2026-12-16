@@ -13,7 +13,10 @@ import {
   Clock,
   User,
   Phone,
-  Check
+  Check,
+  MapPin,
+  ExternalLink,
+  Map as MapIcon
 } from 'lucide-react';
 import DeliveryStatusStepper from '../Orders/DeliveryStatusStepper';
 import CustomDropdown from '../common/CustomDropdown';
@@ -35,7 +38,7 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
           if (parsed.defaultCourierPartner) return parsed.defaultCourierPartner;
         }
       }
-    } catch {}
+    } catch { }
     return 'Blue Dart Express';
   };
 
@@ -183,12 +186,53 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [showAreaMap, setShowAreaMap] = useState(false);
+
+  const deliveryAddressQuery = (() => {
+    const addr = order?.shippingAddress;
+    let rawStreet = '';
+    if (addr && typeof addr === 'object') {
+      rawStreet = String(addr.address || addr.fullAddress || addr.street || addr.addressLine1 || addr.line1 || '').trim();
+    } else if (typeof addr === 'string' && addr.trim()) {
+      rawStreet = addr.trim();
+    } else if (order?.address && typeof order.address === 'object') {
+      rawStreet = String(order.address.address || order.address.fullAddress || order.address.street || '').trim();
+    }
+    const areaCity = (addr && typeof addr === 'object' ? addr.city : '') || order?.city || distributor?.city || '';
+    const areaState = (addr && typeof addr === 'object' ? addr.state : '') || order?.state || distributor?.state || '';
+    const areaPin = (addr && typeof addr === 'object' ? addr.pincode : '') || order?.pincode || distributor?.primaryPincode || '';
+
+    return [
+      rawStreet.length >= 3 ? rawStreet : '',
+      areaCity,
+      areaState,
+      areaPin,
+      'India'
+    ].filter(Boolean).join(', ');
+  })();
+
+  const hubOriginQuery = [
+    distributor?.hubAddress,
+    distributor?.city || order?.city,
+    distributor?.state || order?.state,
+    distributor?.primaryPincode || order?.pincode,
+    'India'
+  ].filter(Boolean).join(', ');
+
+  const googleMapsDirectionsUrl = deliveryAddressQuery
+    ? `https://www.google.com/maps/dir/?api=1&${hubOriginQuery ? `origin=${encodeURIComponent(hubOriginQuery)}&` : ''}destination=${encodeURIComponent(deliveryAddressQuery)}&travelmode=driving`
+    : '';
+  const googleMapsEmbedUrl = deliveryAddressQuery
+    ? (hubOriginQuery
+      ? `https://maps.google.com/maps?saddr=${encodeURIComponent(hubOriginQuery)}&daddr=${encodeURIComponent(deliveryAddressQuery)}&output=embed`
+      : `https://maps.google.com/maps?q=${encodeURIComponent(deliveryAddressQuery)}&t=&z=15&ie=UTF8&iwloc=&output=embed`)
+    : '';
 
   const customCourier = distributor?.defaultCourierPartner && distributor.defaultCourierPartner !== 'Blue Dart Express'
     ? distributor.defaultCourierPartner
     : null;
 
-  const courierOptions = customCourier 
+  const courierOptions = customCourier
     ? ['Blue Dart Express', customCourier, 'Other Courier (Manual Entry)']
     : ['Blue Dart Express', 'Other Courier (Manual Entry)'];
 
@@ -470,7 +514,7 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '14px' }}>Parcel Handover Confirmed &amp; Delivered</div>
                         <div style={{ fontSize: '12px', color: '#334155', marginTop: '2px' }}>
-                          Customer identity successfully verified via 6-digit Brevo OTP. Status is Stage 4: DELIVERED.
+                          Customer identity successfully verified via 6-digit Email OTP. Status is Stage 4: DELIVERED.
                         </div>
                       </div>
                     </div>
@@ -690,6 +734,210 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
             </>
           ) : (
             <>
+              {deliveryAddressQuery && (
+                <div style={{
+                  marginTop: '16px',
+                  marginBottom: '16px',
+                  background: '#f8fafc',
+                  border: '1.5px solid #bfdbfe',
+                  borderRadius: '10px',
+                  padding: '14px 16px'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', flex: '1 1 260px' }}>
+                      <MapPin size={18} color="#08267e" style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <div>
+                        <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#08267e', textTransform: 'uppercase' }}>
+                          Customer Delivery Location
+                        </div>
+                        <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>
+                          {deliveryAddressQuery}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => setShowAreaMap((v) => !v)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '8px',
+                          border: '1.5px solid #08267e',
+                          background: showAreaMap ? '#08267e' : '#ffffff',
+                          color: showAreaMap ? '#ffffff' : '#08267e',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <MapIcon size={14} />
+                        <span>{showAreaMap ? 'Hide Route Map' : 'Show Directions Map'}</span>
+                      </button>
+                      <a
+                        href={googleMapsDirectionsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '8px',
+                          background: '#0284c7',
+                          color: '#ffffff',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          textDecoration: 'none'
+                        }}
+                      >
+                        <ExternalLink size={14} />
+                        <span>Get Directions (Google Maps)</span>
+                      </a>
+                    </div>
+                  </div>
+                  {showAreaMap && googleMapsEmbedUrl && (
+                    <div style={{ marginTop: '12px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
+                      <iframe
+                        title="Customer Delivery Area Map"
+                        src={googleMapsEmbedUrl}
+                        width="100%"
+                        height="220"
+                        style={{ border: 0, display: 'block' }}
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Home Delivery 4-Digit Customer PIN Verification Box */}
+              <div style={{
+                marginTop: '14px',
+                marginBottom: '18px',
+                border: '1.5px solid #bfdbfe',
+                borderRadius: '10px',
+                background: '#ffffff',
+                overflow: 'hidden',
+                boxShadow: '0 4px 14px rgba(8, 38, 126, 0.06)'
+              }}>
+                <div style={{
+                  padding: '12px 18px',
+                  background: 'linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%)',
+                  borderBottom: '1px solid #bfdbfe',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <ShieldCheck size={18} color="#08267e" />
+                    <strong style={{ fontSize: '13.5px', color: '#08267e' }}>
+                      Doorstep Delivery OTP / PIN Verification
+                    </strong>
+                  </div>
+                  <span style={{
+                    fontSize: '11px',
+                    background: isOtpVerified ? '#dcfce7' : '#fef3c7',
+                    color: isOtpVerified ? '#166534' : '#92400e',
+                    padding: '3px 8px',
+                    borderRadius: '4px',
+                    fontWeight: 700
+                  }}>
+                    {isOtpVerified ? 'PIN Verified' : 'Required Before DELIVERED'}
+                  </span>
+                </div>
+
+                <div style={{ padding: '14px 18px' }}>
+                  {isOtpVerified ? (
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '10px 14px',
+                      background: '#f0fdf4',
+                      border: '1.5px solid #86efac',
+                      borderRadius: '8px',
+                      color: '#15803d'
+                    }}>
+                      <CheckCircle2 size={22} color="#16a34a" />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '13.5px' }}>Customer Delivery PIN Verified</div>
+                        <div style={{ fontSize: '12px', color: '#334155', marginTop: '2px' }}>
+                          Order is verified and marked DELIVERED.
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div style={{ fontSize: '12.5px', color: '#475569', marginBottom: '12px' }}>
+                        Ask the customer for their <strong>4-digit personal PIN</strong> at the doorstep and verify below to confirm the right customer and mark this order as <strong>DELIVERED</strong>.
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <input
+                          type="text"
+                          value={otpValue}
+                          onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                          placeholder="4-digit PIN"
+                          maxLength={4}
+                          style={{
+                            width: '160px',
+                            padding: '9px 12px',
+                            fontSize: '15px',
+                            letterSpacing: '3px',
+                            fontWeight: 800,
+                            textAlign: 'center',
+                            fontFamily: 'monospace',
+                            border: '2px solid #08267e',
+                            borderRadius: '8px',
+                            outline: 'none',
+                            background: '#ffffff',
+                            color: '#0f172a'
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleVerifyOtp}
+                          disabled={isVerifyingOtp || otpValue.trim().length !== 4}
+                          style={{
+                            background: otpValue.trim().length === 4 ? '#16a34a' : '#94a3b8',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '9px 18px',
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            cursor: (isVerifyingOtp || otpValue.trim().length !== 4) ? 'not-allowed' : 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                          }}
+                        >
+                          <CheckCircle2 size={15} />
+                          <span>{isVerifyingOtp ? 'Verifying...' : 'Verify PIN & Mark Delivered'}</span>
+                        </button>
+                      </div>
+                      {otpErrorMessage && (
+                        <div style={{ marginTop: '10px', padding: '8px 12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', color: '#b91c1c', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <AlertCircle size={15} />
+                          <span>{otpErrorMessage}</span>
+                        </div>
+                      )}
+                      {otpSuccessMessage && (
+                        <div style={{ marginTop: '10px', padding: '8px 12px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', color: '#15803d', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <CheckCircle2 size={15} />
+                          <span>{otpSuccessMessage}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div className="modal-form-group" style={{ marginBottom: '18px', marginTop: '14px' }}>
                 <label style={{ fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                   <span>Fulfillment &amp; Delivery Stage</span>
@@ -699,13 +947,19 @@ export default function DistributorTrackingModal({ order, distributor, onClose, 
                 </label>
                 <CustomDropdown
                   value={currentStatus}
-                  onChange={(nextVal) => setCurrentStatus(nextVal)}
+                  onChange={(nextVal) => {
+                    if (nextVal === 'DELIVERED' && !isOtpVerified) {
+                      setOtpErrorMessage('Doorstep delivery requires verifying the customer\'s 4-digit PIN first.');
+                      return;
+                    }
+                    setCurrentStatus(nextVal);
+                  }}
                   options={[
                     { value: 'PLACED', label: 'Stage 1: PLACED (Payment Confirmed)' },
                     { value: 'PROCESSING', label: 'Stage 2: PROCESSING (Warehouse Packing)' },
                     { value: 'SHIPPED', label: 'Stage 3: SHIPPED (In Transit - Blue Dart Line-haul)' },
                     { value: 'OUT_FOR_DELIVERY', label: 'Stage 4: OUT FOR DELIVERY (Executive on Bike)' },
-                    { value: 'DELIVERED', label: 'Stage 5: DELIVERED (Package Received)' }
+                    { value: 'DELIVERED', label: `Stage 5: DELIVERED ${isOtpVerified ? '(PIN Verified)' : '(Requires 4-Digit PIN)'}`, disabled: !isOtpVerified }
                   ]}
                   triggerStyle={{
                     border: '1.5px solid #08267e',

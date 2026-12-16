@@ -107,6 +107,7 @@ import {
   DEFAULT_AD_CONFIG
 } from '../../services/adPromotionService';
 import { INITIAL_ADMIN_PRODUCTS } from '../../data/defaultAdminProducts';
+import { subscribeLiveSync } from '../../services/liveSyncService';
 import './AdminDashboard.css';
 
 // Exactly 1 Clean Data Item for Catalog / Inventory
@@ -1710,8 +1711,69 @@ export default function AdminDashboard({ onBackToStore, onLogout, adminProfilePr
       } catch (e) { }
     }, intervalTime);
 
+    const runLiveRefresh = async () => {
+      try {
+        const backendOrders = await fetchAdminOrders();
+        if (Array.isArray(backendOrders)) {
+          const mappedOrders = backendOrders.map(bo => ({
+            orderId: bo.orderId,
+            createdAt: bo.createdAt || (bo.orderId && /^ORD-(\d{4})(\d{2})(\d{2})/i.test(bo.orderId) ? bo.orderId.replace(/^ORD-(\d{4})(\d{2})(\d{2}).*$/, '$1-$2-$3T12:00:00.000') : new Date().toISOString()),
+            customerName: bo.customerName || "Customer",
+            customerEmail: bo.customerEmail || "customer@atomy.com",
+            customerPhone: bo.customerPhone || "+91 98000 00000",
+            shippingAddress: bo.shippingAddress || "Direct Delivery",
+            city: bo.city || "",
+            state: bo.state || "",
+            pincode: bo.pincode || "",
+            orderStatus: bo.orderStatus || "PLACED",
+            paymentMethod: bo.paymentMethod || "ONLINE_UPI",
+            paymentStatus: (() => {
+              const isCod = (bo.paymentMethod || '').toLowerCase().includes('cash') || (bo.paymentMethod || '').toLowerCase().includes('cod');
+              const os = String(bo.orderStatus || '').toUpperCase();
+              if (os === 'CANCELLED') return 'REFUNDED';
+              if (isCod && os !== 'DELIVERED') return 'PENDING';
+              return bo.paymentStatus || (isCod ? 'PENDING' : 'PAID');
+            })(),
+            totalAmount: Number(bo.totalAmount) || 0,
+            shippingFee: Number(bo.shippingFee) || 0,
+            delayEmailSent: bo.delayEmailSent || false,
+            delayEmailSentAt: bo.delayEmailSentAt || null,
+            items: Array.isArray(bo.items) ? bo.items.map(it => ({
+              productId: it.productId,
+              name: it.productName || it.name,
+              price: Number(it.price) || 0,
+              quantity: Number(it.quantity) || 1
+            })) : [],
+            tracking: bo.tracking || null
+          })).filter(o => !o.orderId?.startsWith('ORD-20261005'));
+          setOrders(prev => {
+            const prevIds = new Set(prev.map(o => o.orderId));
+            mappedOrders.forEach(mo => {
+              if (!prevIds.has(mo.orderId) && prev.length > 0) {
+                triggerOrderNotification(mo, false);
+              }
+            });
+            return mappedOrders;
+          });
+        }
+      } catch {}
+    };
+
+    const unsubscribeLiveSync = subscribeLiveSync((event) => {
+      if (event?.type === 'ORDER_UPDATED') {
+        runLiveRefresh();
+      } else if (event?.type === 'PRODUCT_UPDATED' || event?.type === 'INVENTORY_UPDATED') {
+        fetchAdminProducts().then((freshProds) => {
+          if (Array.isArray(freshProds) && freshProds.length > 0) {
+            setProducts(freshProds);
+          }
+        }).catch(() => {});
+      }
+    });
+
     return () => {
       clearInterval(interval);
+      unsubscribeLiveSync();
       window.removeEventListener('storage', handleStorageUpdate);
       try { syncChannel && syncChannel.close(); } catch { }
       try { orderChannel && orderChannel.close(); } catch { }

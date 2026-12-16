@@ -197,18 +197,18 @@ export default function CurvedBottomNav({
             </View>
           </TouchableOpacity>
 
-          {/* Tab 5: Hub */}
+          {/* Tab 5: Refer & Network */}
           <TouchableOpacity
             style={styles.tabItem}
-            onPress={() => onTabPress && onTabPress('settings')}
+            onPress={() => onTabPress && onTabPress('refer')}
             activeOpacity={0.75}
-            accessibilityLabel="Hub Settings"
+            accessibilityLabel="Refer & Network"
           >
             <View style={styles.iconBox}>
               <Ionicons
-                name="storefront"
+                name="git-branch"
                 size={25}
-                color={activeTab === 'settings' ? COLORS.primary : '#334155'}
+                color={activeTab === 'refer' ? COLORS.primary : '#334155'}
               />
             </View>
           </TouchableOpacity>

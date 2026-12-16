@@ -93,6 +93,7 @@ import {
 } from './src/services/api';
 import { notifyStatsUpdated } from './src/services/productStatsService';
 import { syncCatalogFromBackend, onCatalogUpdate, setCustomerDeliveryPincode } from './src/services/catalogSyncService';
+import { subscribeLiveSync } from './src/services/liveSyncService';
 import storageService, {
   initStorage,
   saveUserSession,
@@ -528,8 +529,23 @@ export default function App() {
     const catalogTimer = setInterval(() => {
       syncCatalogFromBackend();
     }, 30000);
+    const unsubscribeLiveSync = subscribeLiveSync((event) => {
+      if (!event?.type) return;
+      if (event.type === 'PRODUCT_UPDATED' || event.type === 'INVENTORY_UPDATED') {
+        syncCatalogFromBackend();
+      } else if (
+        event.type === 'NOTICE_UPDATED' ||
+        event.type === 'PROMOTION_UPDATED' ||
+        event.type === 'ORDER_UPDATED' ||
+        event.type === 'COUPON_UPDATED' ||
+        event.type === 'MEMBERSHIP_UPDATED'
+      ) {
+        setCatalogVersion((v) => v + 1);
+      }
+    });
     return () => {
       if (typeof unsubscribe === 'function') unsubscribe();
+      unsubscribeLiveSync();
       clearInterval(catalogTimer);
     };
   }, []);
@@ -715,7 +731,15 @@ export default function App() {
     }
     loadLiveBackendData();
     const intervalTimer = setInterval(loadLiveBackendData, 10000);
-    return () => clearInterval(intervalTimer);
+    const unsubscribeLive = subscribeLiveSync((event) => {
+      if (event?.type === 'ORDER_UPDATED' || event?.type === 'MEMBERSHIP_UPDATED') {
+        loadLiveBackendData();
+      }
+    });
+    return () => {
+      clearInterval(intervalTimer);
+      unsubscribeLive();
+    };
   }, [currentUser?.email]);
 
   // Modern Interactive Toast Notification System (Matching Web View)

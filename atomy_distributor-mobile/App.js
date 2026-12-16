@@ -33,6 +33,7 @@ import {
   initNotificationPermissions,
   triggerNewOrderNotification,
 } from './src/services/soundAlerts';
+import { subscribeLiveSync } from './src/services/liveSyncService';
 
 import DistributorLoginScreen from './src/components/Auth/DistributorLoginScreen';
 import DistributorHeader from './src/components/Layout/DistributorHeader';
@@ -49,6 +50,8 @@ import DistributorFinanceScreen from './src/components/Finance/DistributorFinanc
 import DistributorSupportScreen from './src/components/Support/DistributorSupportScreen';
 import DistributorHubSettingsScreen from './src/components/Hub/DistributorHubSettingsScreen';
 import DistributorNotificationsScreen from './src/components/Notifications/DistributorNotificationsScreen';
+import DistributorReferScreen from './src/components/Refer/DistributorReferScreen';
+import DistributorNoticesScreen from './src/components/Notices/DistributorNoticesScreen';
 
 const SCREEN_TITLES = {
   home: 'Hub Overview',
@@ -58,6 +61,8 @@ const SCREEN_TITLES = {
   customers: 'Customer Details',
   memberships: 'Membership Accounts',
   finance: 'Finance & Settlements',
+  refer: 'Refer & Network',
+  notices: 'Notice & Announcements',
   support: 'Customer Support',
   notifications: 'Notifications',
   settings: 'Hub Settings',
@@ -218,7 +223,23 @@ export default function App() {
     initNotificationPermissions();
     syncAllData(false);
     const interval = setInterval(() => syncAllData(true), 8000);
-    return () => clearInterval(interval);
+    const unsubscribeLiveSync = subscribeLiveSync((event) => {
+      if (
+        event?.type === 'ORDER_UPDATED' ||
+        event?.type === 'INVENTORY_UPDATED' ||
+        event?.type === 'PRODUCT_UPDATED' ||
+        event?.type === 'DISTRIBUTOR_UPDATED' ||
+        event?.type === 'NOTICE_UPDATED' ||
+        event?.type === 'TICKET_UPDATED' ||
+        event?.type === 'MEMBERSHIP_UPDATED'
+      ) {
+        syncAllData(true);
+      }
+    });
+    return () => {
+      clearInterval(interval);
+      unsubscribeLiveSync();
+    };
   }, [session, syncAllData]);
 
   // Synchronous Android BackHandler
@@ -226,6 +247,7 @@ export default function App() {
   const navHistoryRef = useRef(navHistory);
   const menuOpenRef = useRef(menuOpen);
   const subBackHandlerRef = useRef(null);
+  const lastBackPressRef = useRef(0);
   activeScreenRef.current = activeScreen;
   navHistoryRef.current = navHistory;
   menuOpenRef.current = menuOpen;
@@ -291,7 +313,13 @@ export default function App() {
       setActiveScreen('home');
       return true;
     }
-    return false;
+    const now = Date.now();
+    if (now - lastBackPressRef.current < 2000) {
+      return false;
+    }
+    lastBackPressRef.current = now;
+    showToast('Press back again to exit', 'info');
+    return true;
   };
 
   const handleBackRef = useRef(handleBack);
@@ -323,6 +351,11 @@ export default function App() {
   const handleLogout = async () => {
     setLogoutConfirmOpen(false);
     await clearDistributorSession();
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      const noticeKeys = keys.filter((k) => k.startsWith('atomy_dist_notice_dismissed_'));
+      if (noticeKeys.length > 0) await AsyncStorage.multiRemove(noticeKeys);
+    } catch {}
     setSession(null);
     setProfile(null);
     setOrders([]);
@@ -370,6 +403,13 @@ export default function App() {
   const pendingOrdersCount = orders.filter((o) => {
     const st = String(o.orderStatus || '').toUpperCase();
     return !st.includes('DELIVER') && !st.includes('CANCEL') && !st.includes('COLLECT');
+  }).length;
+
+  const delayedOrdersCount = orders.filter((o) => {
+    const st = String(o.orderStatus || '').toUpperCase();
+    if (st.includes('DELIVER') || st.includes('CANCEL') || st.includes('COLLECT')) return false;
+    const base = new Date(o.createdAt || Date.now());
+    return Date.now() > base.getTime() + 2 * 24 * 60 * 60 * 1000;
   }).length;
 
   const lowStockCount = inventory.filter(
@@ -563,6 +603,20 @@ export default function App() {
             />
           )}
 
+          {activeScreen === 'refer' && (
+            <DistributorReferScreen
+              distributor={distributor}
+              isStandby={isStandby}
+              isOnLeave={isOnLeave}
+              onToast={showToast}
+              registerBackHandler={registerSubBackHandler}
+            />
+          )}
+
+          {activeScreen === 'notices' && (
+            <DistributorNoticesScreen />
+          )}
+
           {activeScreen === 'support' && (
             <DistributorSupportScreen
               distributor={distributor}
@@ -626,6 +680,7 @@ export default function App() {
           isStandby={isStandby}
           badges={{
             pendingOrders: pendingOrdersCount,
+            delayedOrders: delayedOrdersCount,
             lowStock: lowStockCount,
             openTickets: openTicketsCount,
             unreadNotifs: unreadNotifsCount,

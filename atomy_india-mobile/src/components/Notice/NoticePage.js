@@ -14,6 +14,7 @@ import AtomyFooter from '../Navigation/AtomyFooter';
 
 const CATEGORIES = [
   { id: 'ALL', label: 'All' },
+  { id: 'PRIVILEGE', label: 'Privileges & Trips', bg: '#FFFBEB', color: '#B45309', border: '#FDE68A', icon: 'airplane-outline' },
   { id: 'PRODUCT', label: 'Product', bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE', icon: 'cube-outline' },
   { id: 'OFFER', label: 'Offer', bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0', icon: 'pricetag-outline' },
   { id: 'EVENT', label: 'Event', bg: '#FAF5FF', color: '#7E22CE', border: '#E9D5FF', icon: 'calendar-outline' },
@@ -22,7 +23,7 @@ const CATEGORIES = [
 ];
 
 function getCatMeta(catId) {
-  return CATEGORIES.find((c) => c.id === catId) || CATEGORIES[5];
+  return CATEGORIES.find((c) => c.id === catId) || CATEGORIES[CATEGORIES.length - 1];
 }
 
 function formatNoticeDate(iso) {

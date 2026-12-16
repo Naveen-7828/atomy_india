@@ -2,6 +2,7 @@ package com.example.atomy_india.controller;
 
 import com.example.atomy_india.model.PromotionSetting;
 import com.example.atomy_india.repository.PromotionSettingRepository;
+import com.example.atomy_india.websocket.LiveSyncWebSocketHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,9 @@ public class PromotionController {
 
     @Autowired
     private PromotionSettingRepository promotionSettingRepository;
+
+    @Autowired
+    private LiveSyncWebSocketHandler liveSyncWebSocketHandler;
 
     @GetMapping
     public ResponseEntity<Map<String, String>> getAllPromotions() {
@@ -46,6 +50,7 @@ public class PromotionController {
         setting.setJsonContent(rawJson);
         setting.setUpdatedAt(LocalDateTime.now());
         PromotionSetting saved = promotionSettingRepository.save(setting);
+        liveSyncWebSocketHandler.broadcast("PROMOTION_UPDATED", Map.of("id", id));
         return ResponseEntity.ok(saved);
     }
 
@@ -54,6 +59,7 @@ public class PromotionController {
         boolean existed = promotionSettingRepository.existsById(id);
         if (existed) {
             promotionSettingRepository.deleteById(id);
+            liveSyncWebSocketHandler.broadcast("PROMOTION_UPDATED", Map.of("id", id));
         }
         Map<String, Object> resp = new HashMap<>();
         resp.put("success", existed);

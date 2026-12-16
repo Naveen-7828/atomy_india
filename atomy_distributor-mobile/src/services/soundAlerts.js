@@ -17,9 +17,13 @@ if (Platform.OS !== 'web') {
 }
 
 let sharedAudioCtx = null;
+let audioUnlocked = false;
 
 function getAudioContext() {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  if (!audioUnlocked && typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    return null;
+  }
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return null;
   if (!sharedAudioCtx) {
@@ -34,19 +38,25 @@ function getAudioContext() {
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
   const unlockAudio = () => {
     try {
+      audioUnlocked = true;
       if (!sharedAudioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (AudioContextClass) sharedAudioCtx = new AudioContextClass();
       }
       if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
-        sharedAudioCtx.resume().catch(() => {});
+        sharedAudioCtx.resume().then(() => {
+          ['click', 'keydown', 'touchend'].forEach((ev) => {
+            window.removeEventListener(ev, unlockAudio, true);
+          });
+        }).catch(() => {});
+      } else if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+        ['click', 'keydown', 'touchend'].forEach((ev) => {
+          window.removeEventListener(ev, unlockAudio, true);
+        });
       }
-      ['click', 'keydown', 'pointerdown', 'touchstart'].forEach((ev) => {
-        window.removeEventListener(ev, unlockAudio, true);
-      });
     } catch {}
   };
-  ['click', 'keydown', 'pointerdown', 'touchstart'].forEach((ev) => {
+  ['click', 'keydown', 'touchend'].forEach((ev) => {
     window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
   });
 }

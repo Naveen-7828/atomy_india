@@ -3,6 +3,7 @@ package com.example.atomy_india.controller.admin;
 import com.example.atomy_india.dto.StockAdjustmentRequest;
 import com.example.atomy_india.model.Inventory;
 import com.example.atomy_india.service.AdminService;
+import com.example.atomy_india.websocket.LiveSyncWebSocketHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +17,9 @@ public class AdminInventoryController {
 
     @Autowired
     private AdminService adminService;
+
+    @Autowired
+    private LiveSyncWebSocketHandler liveSyncWebSocketHandler;
 
     @GetMapping
     public ResponseEntity<List<Inventory>> getAllInventory() {
@@ -31,6 +35,9 @@ public class AdminInventoryController {
     public ResponseEntity<Inventory> adjustStock(
             @PathVariable String productId,
             @RequestBody StockAdjustmentRequest req) {
-        return ResponseEntity.ok(adminService.adjustStock(productId, req));
+        Inventory updated = adminService.adjustStock(productId, req);
+        liveSyncWebSocketHandler.broadcast("INVENTORY_UPDATED");
+        liveSyncWebSocketHandler.broadcast("PRODUCT_UPDATED");
+        return ResponseEntity.ok(updated);
     }
 }

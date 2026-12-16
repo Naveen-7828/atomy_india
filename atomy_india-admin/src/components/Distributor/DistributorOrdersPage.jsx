@@ -24,7 +24,9 @@ import {
   Download,
   RotateCcw,
   RefreshCw,
-  Building2
+  Building2,
+  Map as MapIcon,
+  SlidersHorizontal
 } from 'lucide-react';
 import DeliveryStatusStepper from '../Orders/DeliveryStatusStepper';
 import CustomDropdown from '../common/CustomDropdown';
@@ -88,6 +90,10 @@ export default function DistributorOrdersPage({
 }) {
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [timeFilterMode, setTimeFilterMode] = useState('ALL'); // 'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'CUSTOM'
+  const [customFromDateTime, setCustomFromDateTime] = useState('');
+  const [customToDateTime, setCustomToDateTime] = useState('');
+  const [showTimeFilterPanel, setShowTimeFilterPanel] = useState(false);
   const [localSentApologyIds, setLocalSentApologyIds] = useState(new Set());
 
   const isOrderApologyDispatched = (order) => {
@@ -95,6 +101,7 @@ export default function DistributorOrdersPage({
     const key = String(order.orderId || order.id || '');
     return Boolean(order.delayEmailSent || (key && localSentApologyIds.has(key)));
   };
+  const [showOrderAreaMap, setShowOrderAreaMap] = useState(false);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState(() => {
     if (initialSelectedOrderId) {
       return orders.find(o => String(o.orderId || o.id) === String(initialSelectedOrderId)) || null;
@@ -524,6 +531,32 @@ export default function DistributorOrdersPage({
       return false;
     }
 
+    if (timeFilterMode !== 'ALL') {
+      const rawDate = o.createdAt || o.orderDate || o.date;
+      let orderTs = rawDate ? new Date(rawDate).getTime() : NaN;
+      if (Number.isNaN(orderTs) && o.orderId && /^ORD-(\d{4})(\d{2})(\d{2})/i.test(o.orderId)) {
+        const m = o.orderId.match(/^ORD-(\d{4})(\d{2})(\d{2})/i);
+        if (m) orderTs = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0).getTime();
+      }
+      if (!Number.isNaN(orderTs)) {
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        if (timeFilterMode === 'TODAY' && orderTs < startOfToday) return false;
+        if (timeFilterMode === 'WEEK' && orderTs < now.getTime() - 7 * 24 * 60 * 60 * 1000) return false;
+        if (timeFilterMode === 'MONTH' && orderTs < now.getTime() - 30 * 24 * 60 * 60 * 1000) return false;
+        if (timeFilterMode === 'CUSTOM') {
+          if (customFromDateTime) {
+            const fromTs = new Date(customFromDateTime).getTime();
+            if (!Number.isNaN(fromTs) && orderTs < fromTs) return false;
+          }
+          if (customToDateTime) {
+            const toTs = new Date(customToDateTime).getTime();
+            if (!Number.isNaN(toTs) && orderTs > toTs) return false;
+          }
+        }
+      }
+    }
+
     if (orderSearchQuery.trim()) {
       const q = orderSearchQuery.toLowerCase().trim();
       const matchId = String(o.orderId || o.id || '').toLowerCase().includes(q);
@@ -536,6 +569,11 @@ export default function DistributorOrdersPage({
 
     return true;
   });
+
+  const filteredSaleTotal = filteredOrders.reduce((sum, o) => {
+    const st = String(o.orderStatus || '').toUpperCase();
+    return st === 'CANCELLED' ? sum : sum + (Number(o.totalAmount) || 0);
+  }, 0);
 
   const handleStatusChange = async (orderId, newStatus) => {
     if (isLeaveLocked) {
@@ -721,10 +759,134 @@ export default function DistributorOrdersPage({
             </button>
           )}
         </div>
-        <div className="orders-summary-pill">
-          <span>Showing <strong>{filteredOrders.length}</strong> of <strong>{territoryOrders.length}</strong> Orders</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => setShowTimeFilterPanel((v) => !v)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+              padding: '9px 14px',
+              borderRadius: '10px',
+              border: timeFilterMode !== 'ALL' ? '1.5px solid #08267e' : '1px solid #cbd5e1',
+              background: timeFilterMode !== 'ALL' ? '#eff6ff' : '#ffffff',
+              color: '#08267e',
+              fontWeight: 700,
+              fontSize: '13px',
+              cursor: 'pointer',
+            }}
+          >
+            <SlidersHorizontal size={15} />
+            <span>
+              {timeFilterMode === 'WEEK'
+                ? 'Filter: 1 Week Sale'
+                : timeFilterMode === 'MONTH'
+                ? 'Filter: 1 Month Sale'
+                : timeFilterMode === 'TODAY'
+                ? 'Filter: Today'
+                : timeFilterMode === 'CUSTOM'
+                ? 'Filter: Custom Time'
+                : 'Filter'}
+            </span>
+          </button>
+          <div className="orders-summary-pill">
+            <span>
+              Showing <strong>{filteredOrders.length}</strong> of <strong>{territoryOrders.length}</strong> Orders
+              {' • '}Sale: <strong>₹{filteredSaleTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+            </span>
+          </div>
         </div>
       </div>
+
+      {showTimeFilterPanel && (
+        <div
+          style={{
+            background: '#ffffff',
+            border: '1px solid #cbd5e1',
+            borderRadius: '12px',
+            padding: '14px 16px',
+            marginBottom: '14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            boxShadow: '0 6px 18px rgba(15, 23, 42, 0.06)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {[
+                { id: 'ALL', label: 'All Time' },
+                { id: 'TODAY', label: 'Today Sale' },
+                { id: 'WEEK', label: '1 Week Sale' },
+                { id: 'MONTH', label: '1 Month Sale' },
+                { id: 'CUSTOM', label: 'Custom Time Range' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTimeFilterMode(opt.id)}
+                  style={{
+                    padding: '7px 13px',
+                    borderRadius: '8px',
+                    border: timeFilterMode === opt.id ? '1.5px solid #08267e' : '1px solid #cbd5e1',
+                    background: timeFilterMode === opt.id ? '#08267e' : '#f8fafc',
+                    color: timeFilterMode === opt.id ? '#ffffff' : '#334155',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTimeFilterMode('ALL');
+                setCustomFromDateTime('');
+                setCustomToDateTime('');
+              }}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '8px',
+                border: '1px solid #e2e8f0',
+                background: '#ffffff',
+                color: '#64748b',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Reset Filter
+            </button>
+          </div>
+
+          {timeFilterMode === 'CUSTOM' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', paddingTop: '4px' }}>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', fontWeight: 700, color: '#334155' }}>
+                From (Date &amp; Time)
+                <input
+                  type="datetime-local"
+                  value={customFromDateTime}
+                  onChange={(e) => setCustomFromDateTime(e.target.value)}
+                  style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                />
+              </label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', fontWeight: 700, color: '#334155' }}>
+                To (Date &amp; Time)
+                <input
+                  type="datetime-local"
+                  value={customToDateTime}
+                  onChange={(e) => setCustomToDateTime(e.target.value)}
+                  style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                />
+              </label>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 4. Delayed Orders Control & Batch Apology Notification Bar (Identical to Super Admin) */}
       {orderStatusFilter === 'DELAYED' && (
@@ -1316,6 +1478,7 @@ export default function DistributorOrdersPage({
               {(() => {
                 const dest = resolveOrderDestination(selectedOrderDetail);
                 const sla = getOrderDeliverySLA(selectedOrderDetail);
+                const isDelivered = sla.isDelivered;
                 const totalAmt = Number(selectedOrderDetail.totalAmount || 0);
                 const hubCommission = Number(selectedOrderDetail.distributorCommission || (totalAmt * 0.075));
 
@@ -1344,6 +1507,91 @@ export default function DistributorOrdersPage({
                           ? `${selectedOrderDetail.city || distributor?.city || 'Krishnagiri'}, ${selectedOrderDetail.state || distributor?.state || 'Tamil Nadu'} - ${selectedOrderDetail.pincode || distributor?.primaryPincode || '635002'}`
                           : `${dest.city}, ${dest.state} - ${dest.pincode}`}
                       </div>
+                      {!Boolean(selectedOrderDetail.fulfillmentType === 'STORE_PICKUP' || selectedOrderDetail.isPickup) && (() => {
+                        const cleanStreet = String(dest.street || '').trim();
+                        const areaCity = dest.city || distributor?.city || '';
+                        const areaState = dest.state || distributor?.state || '';
+                        const areaPin = dest.pincode || distributor?.primaryPincode || '';
+                        const destParts = [
+                          cleanStreet.length >= 3 ? cleanStreet : '',
+                          areaCity,
+                          areaState,
+                          areaPin,
+                          'India'
+                        ].filter(Boolean);
+                        const mapQuery = destParts.join(', ');
+                        const hubOrigin = [
+                          distributor?.hubAddress,
+                          distributor?.city || areaCity,
+                          distributor?.state || areaState,
+                          distributor?.primaryPincode || areaPin,
+                          'India'
+                        ].filter(Boolean).join(', ');
+                        if (!mapQuery) return null;
+                        const directionsUrl = `https://www.google.com/maps/dir/?api=1&${hubOrigin ? `origin=${encodeURIComponent(hubOrigin)}&` : ''}destination=${encodeURIComponent(mapQuery)}&travelmode=driving`;
+                        const embedDirectionsUrl = hubOrigin
+                          ? `https://maps.google.com/maps?saddr=${encodeURIComponent(hubOrigin)}&daddr=${encodeURIComponent(mapQuery)}&output=embed`
+                          : `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+                        return (
+                          <div style={{ marginTop: '10px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => setShowOrderAreaMap((v) => !v)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '5px 10px',
+                                  borderRadius: '7px',
+                                  border: '1px solid #08267e',
+                                  background: showOrderAreaMap ? '#08267e' : '#ffffff',
+                                  color: showOrderAreaMap ? '#ffffff' : '#08267e',
+                                  fontSize: '11.5px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <MapIcon size={13} />
+                                <span>{showOrderAreaMap ? 'Hide Route Map' : 'Show Directions Map'}</span>
+                              </button>
+                              <a
+                                href={directionsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '5px 10px',
+                                  borderRadius: '7px',
+                                  background: '#0284c7',
+                                  color: '#ffffff',
+                                  fontSize: '11.5px',
+                                  fontWeight: 700,
+                                  textDecoration: 'none'
+                                }}
+                              >
+                                <ExternalLink size={13} />
+                                <span>Get Directions (Google Maps)</span>
+                              </a>
+                            </div>
+                            {showOrderAreaMap && (
+                              <div style={{ marginTop: '10px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
+                                <iframe
+                                  title="Customer Delivery Route Map"
+                                  src={embedDirectionsUrl}
+                                  width="100%"
+                                  height="210"
+                                  style={{ border: 0, display: 'block' }}
+                                  loading="lazy"
+                                  referrerPolicy="no-referrer-when-downgrade"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     <div className="meta-info-card">
@@ -1519,6 +1767,10 @@ export default function DistributorOrdersPage({
                   <CustomDropdown
                     value={String(selectedOrderDetail.orderStatus || selectedOrderDetail.status || 'PLACED').toUpperCase()}
                     onChange={(newSt) => {
+                      if (newSt === 'DELIVERED' && !selectedOrderDetail.pickupVerifiedAt && selectedOrderDetail.pickupStatus !== 'COLLECTED') {
+                        if (onOpenTrackingModal) onOpenTrackingModal({ ...selectedOrderDetail });
+                        return;
+                      }
                       handleStatusChange(selectedOrderDetail.orderId || selectedOrderDetail.id, newSt);
                       setSelectedOrderDetail(prev => ({
                         ...prev,
@@ -1536,7 +1788,7 @@ export default function DistributorOrdersPage({
                       { value: 'PROCESSING', label: 'PROCESSING (Warehouse Packed)' },
                       { value: 'SHIPPED', label: 'SHIPPED (In Transit)' },
                       { value: 'OUT_FOR_DELIVERY', label: 'OUT FOR DELIVERY (Local Hub)' },
-                      { value: 'DELIVERED', label: 'DELIVERED (Customer Received)' },
+                      { value: 'DELIVERED', label: 'DELIVERED (Requires Customer PIN)' },
                       { value: 'CANCELLED', label: 'CANCELLED (Cancelled & Refunded)' }
                     ]}
                     className="status-update-dropdown"
@@ -1551,38 +1803,38 @@ export default function DistributorOrdersPage({
                   (String(selectedOrderDetail.orderStatus || '').toUpperCase() === 'DELIVERED' ||
                     String(selectedOrderDetail.pickupStatus || '').toUpperCase() === 'COLLECTED')
                 ) && (
-                  <button
-                    type="button"
-                    className="order-footer-btn"
-                    style={{
-                      background: '#16a34a',
-                      color: '#ffffff',
-                      border: 'none',
-                      opacity: isLeaveLocked ? 0.55 : 1,
-                      cursor: isLeaveLocked ? 'not-allowed' : 'pointer'
-                    }}
-                    onClick={async () => {
-                      if (isLeaveLocked) {
-                        if (showToast) showToast(`Action Locked: You are on leave. Physical fulfillment is delegated to ${substituteName}.`);
-                        return;
-                      }
-                      try {
-                        const ordId = selectedOrderDetail.orderId || selectedOrderDetail.id;
-                        const distId = distributor?.distributorId || distributor?.id || selectedOrderDetail.assignedDistributorId;
-                        await updateDistributorPaymentStatus(ordId, distId, 'PAID');
-                        setSelectedOrderDetail(prev => ({ ...prev, paymentStatus: 'PAID' }));
-                        if (showToast) showToast(`Cash collected & marked PAID for #${ordId}!`);
-                        if (onRefreshOrders) onRefreshOrders();
-                      } catch (err) {
-                        if (showToast) showToast(err.message || 'Could not mark COD as PAID');
-                      }
-                    }}
-                    title="Confirm cash received from customer after delivery / pickup handover"
-                  >
-                    <IndianRupee size={15} />
-                    <span>Mark Cash Paid (COD)</span>
-                  </button>
-                )}
+                    <button
+                      type="button"
+                      className="order-footer-btn"
+                      style={{
+                        background: '#16a34a',
+                        color: '#ffffff',
+                        border: 'none',
+                        opacity: isLeaveLocked ? 0.55 : 1,
+                        cursor: isLeaveLocked ? 'not-allowed' : 'pointer'
+                      }}
+                      onClick={async () => {
+                        if (isLeaveLocked) {
+                          if (showToast) showToast(`Action Locked: You are on leave. Physical fulfillment is delegated to ${substituteName}.`);
+                          return;
+                        }
+                        try {
+                          const ordId = selectedOrderDetail.orderId || selectedOrderDetail.id;
+                          const distId = distributor?.distributorId || distributor?.id || selectedOrderDetail.assignedDistributorId;
+                          await updateDistributorPaymentStatus(ordId, distId, 'PAID');
+                          setSelectedOrderDetail(prev => ({ ...prev, paymentStatus: 'PAID' }));
+                          if (showToast) showToast(`Cash collected & marked PAID for #${ordId}!`);
+                          if (onRefreshOrders) onRefreshOrders();
+                        } catch (err) {
+                          if (showToast) showToast(err.message || 'Could not mark COD as PAID');
+                        }
+                      }}
+                      title="Confirm cash received from customer after delivery / pickup handover"
+                    >
+                      <IndianRupee size={15} />
+                      <span>Mark Cash Paid (COD)</span>
+                    </button>
+                  )}
                 <button
                   type="button"
                   className="order-footer-btn courier-btn"
@@ -1696,8 +1948,9 @@ export default function DistributorOrdersPage({
                       <div style={{ fontSize: '11px', textTransform: 'uppercase', fontWeight: 700, color: '#64748b' }}>Payment Mode</div>
                       {(() => {
                         const isCodDet = String(selectedOrderDetail.paymentMethod || '').toUpperCase() === 'CASH_ON_DELIVERY';
+                        const isDeliveredDet = String(selectedOrderDetail.orderStatus || '').toUpperCase() === 'DELIVERED';
                         const isCancelledDet = String(selectedOrderDetail.orderStatus || '').toUpperCase() === 'CANCELLED';
-                        const detPayStatus = (isCodDet && !isDelivered && !isCancelledDet)
+                        const detPayStatus = (isCodDet && !isDeliveredDet && !isCancelledDet)
                           ? 'PENDING'
                           : String(selectedOrderDetail.paymentStatus || (isCodDet ? 'PENDING' : 'PAID')).toUpperCase();
                         return (

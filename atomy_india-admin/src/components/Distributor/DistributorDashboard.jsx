@@ -24,12 +24,15 @@ import {
   Sparkles,
   Lock,
   User,
-  ShoppingBag
+  ShoppingBag,
+  GitBranch,
+  Megaphone
 } from 'lucide-react';
 import Header from '../Header/Header';
 import DistributorOverviewTab from './DistributorOverviewTab';
 import DistributorInventoryPage from './DistributorInventoryPage';
 import DistributorPurchasePage from './DistributorPurchasePage';
+import DistributorReferPage from './DistributorReferPage';
 import DistributorOrdersPage from './DistributorOrdersPage';
 import DistributorCustomersPage from './DistributorCustomersPage';
 import DistributorSupportPage from './DistributorSupportPage';
@@ -37,9 +40,10 @@ import DistributorMembershipsPage from './DistributorMembershipsPage';
 import DistributorFinancePage from './DistributorFinancePage';
 import DistributorSettingsPage from './DistributorSettingsPage';
 import DistributorNotificationsPage from './DistributorNotificationsPage';
+import DistributorNoticesPage from './DistributorNoticesPage';
 import DistributorTrackingModal from './DistributorTrackingModal';
 import ProductEditorPage from '../Admin/ProductEditorPage';
-import { updateAdminProduct } from '../../services/api';
+import { updateAdminProduct, fetchDistributorNotices, getNoticesStreamUrl } from '../../services/api';
 import {
   fetchDistributorStats,
   fetchDistributorOrders,
@@ -53,6 +57,8 @@ import {
   updateHubLeaveStatus
 } from '../../services/distributorService';
 import { playOrderAlertSound, playSupportAlertSound, sendDesktopNotification } from '../../services/soundAlerts';
+import { subscribeLiveSync } from '../../services/liveSyncService';
+import { INITIAL_ADMIN_PRODUCTS } from '../../data/defaultAdminProducts';
 import '../Admin/AdminDashboard.css';
 
 export default function DistributorDashboard({ distributorUser, onLogout, onBackToStore }) {
@@ -142,7 +148,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
             if (localStorage.getItem('atomy_admin_session')) localStorage.setItem('atomy_admin_session', JSON.stringify(sessionObj));
           }
         }
-      } catch (e) {}
+      } catch (e) { }
       showToast('🟢 Welcome back! You have resumed active duty. Full operational controls restored.');
     } catch (err) {
       showToast('Failed to resume duty: ' + err.message);
@@ -150,6 +156,57 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
   };
 
   const isSubstituteStandbyRef = useRef(isSubstituteStandby);
+  const [showWelcomeGuide, setShowWelcomeGuide] = useState(false);
+  const [floatingNotices, setFloatingNotices] = useState(() => {
+    try {
+      const raw = localStorage.getItem('atomy_dist_notices_list_cache');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [dismissedTopNoticeId, setDismissedTopNoticeId] = useState('');
+  const [activeNoticeSlide, setActiveNoticeSlide] = useState(0);
+  const noticeCarouselRef = useRef(null);
+
+  const syncFloatingNotice = () => {
+    fetchDistributorNotices()
+      .then((list) => {
+        if (Array.isArray(list) && list.length > 0) {
+          const published = list.filter((n) => String(n.status || 'PUBLISHED').toUpperCase() === 'PUBLISHED');
+          setFloatingNotices(published);
+          try {
+            localStorage.setItem('atomy_dist_notices_list_cache', JSON.stringify(published));
+          } catch {}
+        } else {
+          setFloatingNotices([]);
+          try { localStorage.removeItem('atomy_dist_notices_list_cache'); } catch {}
+        }
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    syncFloatingNotice();
+    let eventSource;
+    try {
+      eventSource = new EventSource(getNoticesStreamUrl());
+      eventSource.addEventListener('notices-updated', syncFloatingNotice);
+    } catch {}
+    return () => {
+      if (eventSource) eventSource.close();
+    };
+  }, []);
+
+  const dismissWelcomeGuide = () => {
+    try {
+      const id = distributorUser?.distributorId || distributorUser?.id || '';
+      if (id) localStorage.setItem(`atomy_dist_welcome_guide_seen_${id}`, '1');
+    } catch {}
+    setShowWelcomeGuide(false);
+  };
+
   useEffect(() => {
     isSubstituteStandbyRef.current = isSubstituteStandby;
   }, [isSubstituteStandby]);
@@ -189,6 +246,19 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       return { orderSoundEnabled: true, supportSoundEnabled: true, volume: 0.85 };
     }
   });
+  useEffect(() => {
+    if (isLoading) return;
+    try {
+      const id = distId || distributorUser?.distributorId || distributorUser?.id || '';
+      if (!id) return;
+      const alreadySeen = localStorage.getItem(`atomy_dist_welcome_guide_seen_${id}`);
+      const isInitialStockDone = Boolean(currentDist?.initialStockCompleted);
+      const hasExistingOrders = Array.isArray(orders) && orders.length > 0;
+      if (!alreadySeen && !isInitialStockDone && !hasExistingOrders) {
+        setShowWelcomeGuide(true);
+      }
+    } catch {}
+  }, [isLoading, distId, currentDist?.initialStockCompleted, orders]);
 
   useEffect(() => {
     try {
@@ -201,7 +271,6 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
   // =========================================================================
   const isPopNavigatingRef = useRef(false);
   const prevTabRef = useRef('overview');
-
   useEffect(() => {
     if (isPopNavigatingRef.current) {
       isPopNavigatingRef.current = false;
@@ -225,7 +294,6 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
 
     prevTabRef.current = activeTab;
   }, [activeTab]);
-
   useEffect(() => {
     if (isPopNavigatingRef.current) return;
     if (isEditingProductView) {
@@ -234,7 +302,6 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       } catch { }
     }
   }, [isEditingProductView, activeTab]);
-
   useEffect(() => {
     if (isPopNavigatingRef.current) return;
     if (inspectingOrderId) {
@@ -243,7 +310,6 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       } catch { }
     }
   }, [Boolean(inspectingOrderId), activeTab]);
-
   useEffect(() => {
     if (isPopNavigatingRef.current) return;
     if (selectedOrderForTracking) {
@@ -252,7 +318,6 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       } catch { }
     }
   }, [Boolean(selectedOrderForTracking), activeTab]);
-
   useEffect(() => {
     if (isPopNavigatingRef.current) return;
     if (isMobileNavOpen) {
@@ -261,7 +326,6 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       } catch { }
     }
   }, [isMobileNavOpen, activeTab]);
-
   useEffect(() => {
     try {
       window.history.replaceState({ tab: activeTab, subView: null }, '', window.location.href);
@@ -604,6 +668,8 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
           return pin === primPin;
         }));
       }
+      syncFloatingNotice();
+
       if (ticketsRes.status === 'fulfilled' && Array.isArray(ticketsRes.value)) {
         const freshTickets = ticketsRes.value;
         setTickets(freshTickets);
@@ -630,7 +696,6 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       if (!isBackground) setIsLoading(false);
     }
   };
-
   useEffect(() => {
     loadDashboardData();
 
@@ -745,12 +810,27 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       loadDashboardData(true);
     }, 5000);
 
+    // 3. Live WebSocket sync across Admin, Customer, and Distributor apps
+    const unsubscribeLiveSync = subscribeLiveSync((event) => {
+      if (
+        event?.type === 'ORDER_UPDATED' ||
+        event?.type === 'INVENTORY_UPDATED' ||
+        event?.type === 'PRODUCT_UPDATED' ||
+        event?.type === 'DISTRIBUTOR_UPDATED' ||
+        event?.type === 'NOTICE_UPDATED' ||
+        event?.type === 'TICKET_UPDATED'
+      ) {
+        loadDashboardData(true);
+      }
+    });
+
     return () => {
       if (orderChannel) orderChannel.close();
       if (ticketChannel) ticketChannel.close();
       if (syncChannel) syncChannel.close();
       window.removeEventListener('atomy:order-cancelled', handleWindowCancel);
       clearInterval(pollInterval);
+      unsubscribeLiveSync();
     };
   }, [distId, JSON.stringify(assignedPins)]);
 
@@ -1423,16 +1503,27 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
       message: `Primary Distributor ${primaryManager?.contactPerson || currentDist?.primaryManagerName || 'Franchise Owner'} is on leave. Full operational authority of Regional Hub PIN ${currentDist?.primaryPincode} is transferred to you.`
     } : null
   };
+  useEffect(() => {
+    if (
+      currentDist?.distributorRole !== 'SUB_DISTRIBUTOR' &&
+      currentDist?.initialStockCompleted === false &&
+      activeTab === 'overview'
+    ) {
+      setActiveTab('purchase');
+    }
+  }, [currentDist?.initialStockCompleted, currentDist?.distributorRole]);
 
   const NAV_ITEMS = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard, isLocked: isSubstituteStandby },
     { id: 'inventory', label: isEditingProductView ? 'Catalog Editor (Active)' : 'Inventory & Stock', icon: Boxes, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
     { id: 'purchase', label: 'Purchase Stock', icon: ShoppingBag, isLocked: isSubstituteStandby || isPrimaryMyselfOnLeave },
-    { id: 'orders', label: 'Customer Orders', icon: Package, badge: (!isSubstituteStandby && delayedOrders.length > 0) ? `${delayedOrders.length} Late` : null, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
+    { id: 'orders', label: 'Orders', icon: Package, hasAlertDot: (!isSubstituteStandby && delayedOrders.length > 0), isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
     { id: 'customers', label: 'Customer Details', icon: Users, isLocked: isSubstituteStandby },
     { id: 'support', label: 'Customer Support', icon: Headphones, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
     { id: 'membership', label: 'Membership Accounts', icon: Crown, isLocked: isSubstituteStandby },
     { id: 'finance', label: 'Finance & Settlements', icon: IndianRupee, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
+    { id: 'refer', label: 'Refer & Network', icon: GitBranch, isLocked: isSubstituteStandby || isPrimaryMyselfOnLeave },
+    { id: 'notices', label: 'Notice & Announcements', icon: Megaphone, isLocked: false },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: (activeTab !== 'notifications' && unreadNotifsCount > 0) ? String(unreadNotifsCount) : null, isLocked: false },
     { id: 'settings', label: isSubDistributor ? 'Profile Settings' : 'Hub Settings', icon: isSubDistributor ? User : Settings, isLocked: false }
   ];
@@ -1644,6 +1735,20 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
                       )}
                       {isLocked && <Lock size={12} style={{ color: '#d97706', marginLeft: 'auto', flexShrink: 0 }} />}
                     </span>
+                    {item.hasAlertDot && !isLocked && (
+                      <span
+                        title="Late orders require attention"
+                        style={{
+                          width: '9px',
+                          height: '9px',
+                          borderRadius: '50%',
+                          background: '#dc2626',
+                          flexShrink: 0,
+                          display: 'inline-block',
+                          boxShadow: '0 0 0 2px rgba(220, 38, 38, 0.2)',
+                        }}
+                      />
+                    )}
                     {item.badge && !isLocked && (
                       <span className="mobile-drawer-badge">{item.badge}</span>
                     )}
@@ -1704,6 +1809,21 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
                       </span>
                     )}
                     {isLocked && <Lock size={12} style={{ color: '#d97706', marginLeft: 'auto', flexShrink: 0 }} />}
+                    {item.hasAlertDot && !isLocked && (
+                      <span
+                        title="Late orders require attention"
+                        style={{
+                          width: '9px',
+                          height: '9px',
+                          borderRadius: '50%',
+                          background: '#dc2626',
+                          flexShrink: 0,
+                          display: 'inline-block',
+                          marginLeft: 'auto',
+                          boxShadow: '0 0 0 2px rgba(220, 38, 38, 0.2)',
+                        }}
+                      />
+                    )}
                     {item.badge && !isLocked && <span className="sidebar-nav-badge">{item.badge}</span>}
                   </span>
                 </button>
@@ -1806,7 +1926,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
                     {[
                       'Overview & Metrics',
                       'Inventory & Stock Management',
-                      'Customer Orders & Logistics Dispatches',
+                      'Orders & Logistics Dispatches',
                       'Customer Directory & Contact Details',
                       'Customer Support Escalations',
                       'Membership Accounts & Tier Approvals',
@@ -1927,6 +2047,17 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
                 </div>
               )}
 
+              {activeTab === 'refer' && (
+                <div className="admin-tab-content">
+                  <DistributorReferPage
+                    distributor={currentDist}
+                    isStandby={isSubstituteStandby}
+                    isLeaveLocked={isPrimaryMyselfOnLeave}
+                    onToast={(msg, type) => showToast && showToast(msg, type)}
+                  />
+                </div>
+              )}
+
               {activeTab === 'orders' && (
                 <DistributorOrdersPage
                   orders={orders}
@@ -1996,6 +2127,12 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
                   substituteName={substituteName}
                   onResumeDuty={handleDirectResumeDuty}
                 />
+              )}
+
+              {activeTab === 'notices' && (
+                <div className="admin-tab-content">
+                  <DistributorNoticesPage />
+                </div>
               )}
 
               {activeTab === 'notifications' && (
@@ -2085,6 +2222,370 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
         <div style={{ position: 'fixed', bottom: '24px', right: '24px', background: '#0f172a', color: '#ffffff', padding: '12px 20px', borderRadius: '10px', fontSize: '13.5px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '10px', boxShadow: '0 10px 25px rgba(0,0,0,0.2)', zIndex: 10000 }}>
           <CheckCircle2 size={16} color="#10b981" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* 6. New Distributor Welcome Process, Profit Example & Privileges Popup */}
+      {showWelcomeGuide && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 100000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '20px',
+              maxWidth: '680px',
+              width: '100%',
+              maxHeight: '88vh',
+              overflowY: 'auto',
+              boxShadow: '0 24px 60px rgba(8, 38, 126, 0.28)',
+              border: '1px solid #cbd5e1',
+            }}
+          >
+            <div style={{ background: 'linear-gradient(135deg, #08267e 0%, #1d4ed8 100%)', color: '#ffffff', padding: '22px 24px', borderTopLeftRadius: '20px', borderTopRightRadius: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '11.5px', fontWeight: 800, letterSpacing: '0.6px', color: '#bfdbfe', textTransform: 'uppercase' }}>
+                  Welcome to Atomy India Partner Network
+                </div>
+                <h3 style={{ margin: '4px 0 4px', fontSize: '20px', fontWeight: 800 }}>
+                  How Your Regional Hub Works &amp; Your Profit Benefits
+                </h3>
+                <p style={{ margin: 0, fontSize: '13px', color: '#dbeafe' }}>
+                  Congratulations {distributorUser?.contactPerson || distributorUser?.businessName}! Review your process, margin example, and privileges below.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={dismissWelcomeGuide}
+                style={{ background: 'rgba(255,255,255,0.18)', border: 'none', color: '#ffffff', width: '32px', height: '32px', borderRadius: '8px', cursor: 'pointer', fontWeight: 800, fontSize: '16px' }}
+              >
+                ×
+              </button>
+            </div>
+
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Section 1: Our Process */}
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '14px 16px' }}>
+                <h4 style={{ margin: '0 0 8px', fontSize: '14.5px', color: '#0f172a' }}>1. Simple 4-Step Hub Process</h4>
+                <ol style={{ margin: 0, paddingLeft: '18px', fontSize: '13px', color: '#334155', lineHeight: 1.65 }}>
+                  <li><strong>Activate Stock (₹25,000 Basic Investment):</strong> Select ₹25,000+ of Atomy products from Central Warehouse to stock your regional hub.</li>
+                  <li><strong>Receive Regional Orders:</strong> Customer orders in your assigned PIN code route directly to your Orders dashboard.</li>
+                  <li><strong>Deliver with 4-Digit PIN:</strong> Hand over the order and verify the customer&apos;s 4-digit delivery PIN to complete fulfillment.</li>
+                  <li><strong>Receive Central Payouts:</strong> Track settled &amp; pending payouts directly in your Finance &amp; Payout Details page.</li>
+                </ol>
+              </div>
+
+              {/* Section 2: 20 Products Across All Categories with Image, Category, DP, MRP & Highlighted Profit */}
+              <div style={{ background: 'linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%)', border: '1.5px solid #6ee7b7', borderRadius: '14px', padding: '16px' }}>
+                <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '4px' }}>
+                  2. Sample Margin Breakdown — 20 Products Across All Categories
+                </div>
+                <p style={{ margin: '0 0 12px', fontSize: '12.5px', color: '#334155' }}>
+                  Compare <strong>Distributor Buy Price (DP)</strong> vs <strong>Customer Buy Price (MRP)</strong> and your instant profit margin + {distributorUser?.commissionRate || 7.5}% partner commission:
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '260px', overflowY: 'auto', paddingRight: '4px' }}>
+                  {(() => {
+                    const byCat = {};
+                    INITIAL_ADMIN_PRODUCTS.forEach((p) => {
+                      const cat = p.categoryName || 'Atomy Essentials';
+                      if (!byCat[cat]) byCat[cat] = [];
+                      byCat[cat].push(p);
+                    });
+                    const catLists = Object.values(byCat);
+                    const picked = [];
+                    let idx = 0;
+                    while (picked.length < 20 && catLists.some((l) => idx < l.length)) {
+                      for (const list of catLists) {
+                        if (idx < list.length && picked.length < 20) picked.push(list[idx]);
+                      }
+                      idx += 1;
+                    }
+                    return picked.map((p) => {
+                      const mrp = Number(p.price || p.originalPrice || 0);
+                      const dp = Number(p.dpPrice || Math.round(mrp * 0.8));
+                      const profit = Math.max(0, mrp - dp);
+                      return (
+                        <div
+                          key={p.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            background: '#ffffff',
+                            border: '1px solid #cbd5e1',
+                            borderRadius: '10px',
+                            padding: '8px 10px',
+                          }}
+                        >
+                          <img
+                            src={p.image}
+                            alt={p.name}
+                            style={{ width: '46px', height: '46px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #e2e8f0', flexShrink: 0 }}
+                          />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: 'inline-block', fontSize: '10px', fontWeight: 800, color: '#08267e', background: '#dbeafe', padding: '1px 7px', borderRadius: '999px', marginBottom: '2px' }}>
+                              {p.categoryName || 'Category'}
+                            </span>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {p.name}
+                            </div>
+                            <div style={{ fontSize: '11.5px', color: '#475569' }}>
+                              DP: <strong>₹{dp.toLocaleString('en-IN')}</strong> • Customer Price: <strong>₹{mrp.toLocaleString('en-IN')}</strong>
+                            </div>
+                          </div>
+                          <div style={{ background: '#059669', color: '#ffffff', borderRadius: '8px', padding: '6px 10px', textAlign: 'right', flexShrink: 0 }}>
+                            <div style={{ fontSize: '9.5px', color: '#d1fae5', fontWeight: 700 }}>PROFIT</div>
+                            <div style={{ fontSize: '13px', fontWeight: 900 }}>+₹{profit.toLocaleString('en-IN')}</div>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
+
+              {/* Section 3: Privileges & Offers */}
+              <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '14px', padding: '14px 16px' }}>
+                <h4 style={{ margin: '0 0 8px', fontSize: '14.5px', color: '#1e3a8a' }}>3. Partner Offers, Commission Upgrades &amp; Privileges</h4>
+                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px', color: '#1e293b', lineHeight: 1.65 }}>
+                  <li><strong>Increasing Commission Percentage:</strong> Start at 7.5% and unlock higher commission tiers (8% – 10%+) as your monthly sales &amp; targets grow.</li>
+                  <li><strong>Foreign Trips &amp; Leadership Rewards:</strong> Top-selling and target-achieving distributors qualify for sponsored international trips &amp; recognition.</li>
+                  <li><strong>Binary Network Growth:</strong> Share your Left &amp; Right invite links from the Refer page to build your own 2-branch distributor network.</li>
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={dismissWelcomeGuide}
+                style={{
+                  width: '100%',
+                  padding: '13px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: '#08267e',
+                  color: '#ffffff',
+                  fontSize: '14.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                Got It — Enter My Distributor Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 7. Centered Big Announcement Carousel Popup on Overview Page (Customer-style Ad Card -> Opens Notice Board) */}
+      {activeTab === 'overview' && floatingNotices.length > 0 && dismissedTopNoticeId !== floatingNotices[0]?.id && (
+        <div
+          className="ad-modal-backdrop"
+          onClick={() => setDismissedTopNoticeId(floatingNotices[0]?.id || 'dismissed')}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.68)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 999999,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '540px',
+              maxWidth: '94vw',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              background: '#ffffff',
+              borderRadius: '20px',
+              border: '1.5px solid #93c5fd',
+              boxShadow: '0 24px 60px rgba(8, 38, 126, 0.34)',
+              position: 'relative',
+            }}
+          >
+            <div style={{ background: 'linear-gradient(135deg, #08267e 0%, #1d4ed8 100%)', color: '#ffffff', padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+                📢 New Central Notice {floatingNotices.length > 1 ? `(${Math.min(activeNoticeSlide + 1, floatingNotices.length)}/${floatingNotices.length})` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDismissedTopNoticeId(floatingNotices[0]?.id || 'dismissed')}
+                style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#ffffff', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', fontWeight: 800, fontSize: '16px', lineHeight: 1 }}
+                title="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <div style={{ position: 'relative' }}>
+              <div
+                ref={noticeCarouselRef}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  if (el.clientWidth > 0) {
+                    setActiveNoticeSlide(Math.round(el.scrollLeft / el.clientWidth));
+                  }
+                }}
+                style={{
+                  display: 'flex',
+                  overflowX: 'auto',
+                  scrollSnapType: 'x mandatory',
+                  scrollBehavior: 'smooth',
+                  WebkitOverflowScrolling: 'touch',
+                  scrollbarWidth: 'none',
+                }}
+              >
+                {floatingNotices.map((notice) => (
+                  <div
+                    key={notice.id || notice.title}
+                    onClick={() => setActiveTab('notices')}
+                    style={{
+                      minWidth: '100%',
+                      scrollSnapAlign: 'start',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {notice.imageUrl && (
+                      <img
+                        src={notice.imageUrl}
+                        alt={notice.title}
+                        style={{ width: '100%', height: 'clamp(170px, 32vh, 260px)', objectFit: 'cover', display: 'block' }}
+                      />
+                    )}
+                    <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <div style={{ fontSize: '19px', fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}>
+                        {notice.title}
+                      </div>
+                      <div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveTab('notices');
+                          }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '11px 20px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: '#08267e',
+                            color: '#ffffff',
+                            fontSize: '13.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            boxShadow: '0 4px 12px rgba(8, 38, 126, 0.25)',
+                          }}
+                        >
+                          <span>Click to view details</span>
+                          <span>→</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {floatingNotices.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous notice"
+                    onClick={() => {
+                      const el = noticeCarouselRef.current;
+                      if (el) el.scrollBy({ left: -el.clientWidth, behavior: 'smooth' });
+                    }}
+                    style={{
+                      position: 'absolute',
+                      left: '10px',
+                      top: '38%',
+                      transform: 'translateY(-50%)',
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      background: 'rgba(15, 23, 42, 0.55)',
+                      color: '#ffffff',
+                      fontSize: '18px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next notice"
+                    onClick={() => {
+                      const el = noticeCarouselRef.current;
+                      if (el) el.scrollBy({ left: el.clientWidth, behavior: 'smooth' });
+                    }}
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      top: '38%',
+                      transform: 'translateY(-50%)',
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      background: 'rgba(15, 23, 42, 0.55)',
+                      color: '#ffffff',
+                      fontSize: '18px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    ›
+                  </button>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', paddingBottom: '14px' }}>
+                    {floatingNotices.map((n, idx) => (
+                      <button
+                        key={n.id || idx}
+                        type="button"
+                        aria-label={`Notice ${idx + 1}`}
+                        onClick={() => {
+                          const el = noticeCarouselRef.current;
+                          if (el) el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+                        }}
+                        style={{
+                          width: idx === activeNoticeSlide ? '18px' : '7px',
+                          height: '7px',
+                          borderRadius: '999px',
+                          border: 'none',
+                          padding: 0,
+                          background: idx === activeNoticeSlide ? '#08267e' : '#cbd5e1',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                        }}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

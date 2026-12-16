@@ -41,6 +41,12 @@ public class DistributorController {
     @Autowired(required = false)
     private HubPurchaseOrderRepository hubPurchaseOrderRepository;
 
+    @Autowired(required = false)
+    private DistributorHierarchyRepository distributorHierarchyRepository;
+
+    @Autowired(required = false)
+    private ReferralApplicationRepository referralApplicationRepository;
+
     public DistributorController(DistributorRepository distributorRepository,
                                  CustomerOrderRepository customerOrderRepository,
                                  OrderTrackingRepository trackingRepository,
@@ -1549,10 +1555,25 @@ public class DistributorController {
             hpo = hubPurchaseOrderRepository.save(hpo);
         }
 
+        if (Boolean.FALSE.equals(dist.getInitialStockCompleted())) {
+            double cumulative = grandTotal.doubleValue();
+            if (hubPurchaseOrderRepository != null) {
+                cumulative = hubPurchaseOrderRepository.findByDistributorIdOrderByPurchasedAtDesc(effectiveHubId)
+                        .stream()
+                        .mapToDouble(o -> o.getTotalAmount() != null ? o.getTotalAmount().doubleValue() : 0.0)
+                        .sum();
+            }
+            if (cumulative >= 25000.0) {
+                dist.setInitialStockCompleted(true);
+                distributorRepository.save(dist);
+            }
+        }
+
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Warehouse stock purchased! Products have been added to your Hub Inventory.",
-                "purchaseOrder", hpo
+                "purchaseOrder", hpo,
+                "initialStockCompleted", dist.getInitialStockCompleted()
         ));
     }
 
@@ -1581,6 +1602,618 @@ public class DistributorController {
                 "success", true,
                 "distributorId", dist.getDistributorId(),
                 "commissionRate", dist.getCommissionRate()
+        ));
+    }
+
+    // ========================================================
+    // BINARY REFERRAL TREE & DISTRIBUTOR SELF-ONBOARDING
+    // ========================================================
+
+    @GetMapping("/{distributorId}/referral-tree")
+    public ResponseEntity<?> getReferralTree(@PathVariable String distributorId) {
+        Optional<DistributorUser> rootOpt = findDistributor(distributorId);
+        if (rootOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Distributor not found"));
+        }
+        DistributorUser rootUser = rootOpt.get();
+        String rootId = rootUser.getEffectiveHubId();
+        if (!rootId.equals(rootUser.getDistributorId())) {
+            rootUser = distributorRepository.findByDistributorId(rootId).orElse(rootUser);
+        }
+
+        List<DistributorUser> allDistributors = distributorRepository.findAll();
+        Map<String, DistributorUser> primaryById = new HashMap<>();
+        Map<String, List<DistributorUser>> childrenBySponsor = new HashMap<>();
+
+        for (DistributorUser d : allDistributors) {
+            if ("SUB_DISTRIBUTOR".equalsIgnoreCase(d.getDistributorRole())) continue;
+            primaryById.put(d.getDistributorId(), d);
+        }
+
+        // Overlay persisted links from distributor_hierarchy table
+        if (distributorHierarchyRepository != null) {
+            for (DistributorHierarchy h : distributorHierarchyRepository.findAll()) {
+                DistributorUser target = primaryById.get(h.getDistributorId());
+                if (target != null) {
+                    if (h.getSponsorDistributorId() != null && !h.getSponsorDistributorId().isBlank()) {
+                        target.setReferredByDistributorId(h.getSponsorDistributorId());
+                    }
+                    if (h.getSponsorName() != null && !h.getSponsorName().isBlank()) {
+                        target.setReferredByName(h.getSponsorName());
+                    }
+                    if (h.getTreePosition() != null && !h.getTreePosition().isBlank()) {
+                        target.setTreePosition(h.getTreePosition());
+                    }
+                    if (h.getLeftChildDistributorId() != null && !h.getLeftChildDistributorId().isBlank()) {
+                        target.setLeftChildDistributorId(h.getLeftChildDistributorId());
+                    }
+                    if (h.getRightChildDistributorId() != null && !h.getRightChildDistributorId().isBlank()) {
+                        target.setRightChildDistributorId(h.getRightChildDistributorId());
+                    }
+                }
+            }
+        }
+
+        // Auto-link Selva Hub (DIST-635002) -> Krishnapuram (LEFT) & Gopal (RIGHT) if unlinked
+        DistributorUser selvaNode = primaryById.get("DIST-635002");
+        if (selvaNode != null && (selvaNode.getLeftChildDistributorId() == null || selvaNode.getRightChildDistributorId() == null)) {
+            String selvaBossName = selvaNode.getContactPerson() != null ? selvaNode.getContactPerson() : "Selva Kumar";
+            DistributorUser krishNode = primaryById.values().stream()
+                    .filter(h -> "DIST-635202".equalsIgnoreCase(h.getDistributorId()) || "635202".equals(h.getPrimaryPincode()))
+                    .findFirst().orElse(null);
+            DistributorUser gopalNode = primaryById.values().stream()
+                    .filter(h -> "DIST-635651".equalsIgnoreCase(h.getDistributorId()) || "635651".equals(h.getPrimaryPincode()))
+                    .findFirst().orElse(null);
+            boolean linked = false;
+            if (krishNode != null && selvaNode.getLeftChildDistributorId() == null) {
+                selvaNode.setLeftChildDistributorId(krishNode.getDistributorId());
+                krishNode.setReferredByDistributorId(selvaNode.getDistributorId());
+                krishNode.setReferredByName(selvaBossName);
+                krishNode.setTreePosition("LEFT");
+                distributorRepository.save(krishNode);
+                linked = true;
+            }
+            if (gopalNode != null && selvaNode.getRightChildDistributorId() == null) {
+                selvaNode.setRightChildDistributorId(gopalNode.getDistributorId());
+                gopalNode.setReferredByDistributorId(selvaNode.getDistributorId());
+                gopalNode.setReferredByName(selvaBossName);
+                gopalNode.setTreePosition("RIGHT");
+                distributorRepository.save(gopalNode);
+                linked = true;
+            }
+            if (linked) {
+                distributorRepository.save(selvaNode);
+                if (distributorHierarchyRepository != null) {
+                    DistributorHierarchy sHier = distributorHierarchyRepository.findByDistributorId(selvaNode.getDistributorId())
+                            .orElse(new DistributorHierarchy(selvaNode.getDistributorId()));
+                    sHier.setTreePosition("ROOT");
+                    sHier.setLeftChildDistributorId(selvaNode.getLeftChildDistributorId());
+                    sHier.setRightChildDistributorId(selvaNode.getRightChildDistributorId());
+                    sHier.setUpdatedAt(LocalDateTime.now());
+                    distributorHierarchyRepository.save(sHier);
+                    if (krishNode != null) {
+                        DistributorHierarchy kHier = distributorHierarchyRepository.findByDistributorId(krishNode.getDistributorId())
+                                .orElse(new DistributorHierarchy(krishNode.getDistributorId()));
+                        kHier.setSponsorDistributorId(selvaNode.getDistributorId());
+                        kHier.setSponsorName(selvaBossName);
+                        kHier.setTreePosition("LEFT");
+                        kHier.setUpdatedAt(LocalDateTime.now());
+                        distributorHierarchyRepository.save(kHier);
+                    }
+                    if (gopalNode != null) {
+                        DistributorHierarchy gHier = distributorHierarchyRepository.findByDistributorId(gopalNode.getDistributorId())
+                                .orElse(new DistributorHierarchy(gopalNode.getDistributorId()));
+                        gHier.setSponsorDistributorId(selvaNode.getDistributorId());
+                        gHier.setSponsorName(selvaBossName);
+                        gHier.setTreePosition("RIGHT");
+                        gHier.setUpdatedAt(LocalDateTime.now());
+                        distributorHierarchyRepository.save(gHier);
+                    }
+                }
+            }
+        }
+
+        for (DistributorUser d : primaryById.values()) {
+            if (d.getReferredByDistributorId() != null && !d.getReferredByDistributorId().trim().isEmpty()) {
+                childrenBySponsor
+                        .computeIfAbsent(d.getReferredByDistributorId().trim(), k -> new ArrayList<>())
+                        .add(d);
+            }
+        }
+
+        List<CustomerOrder> allOrders = customerOrderRepository.findAll();
+        List<HubPurchaseOrder> allPurchases = hubPurchaseOrderRepository.findAll();
+        List<DistributorInventory> allInventories = inventoryRepository.findAll();
+
+        Map<String, List<CustomerOrder>> ordersByHub = new HashMap<>();
+        for (CustomerOrder ord : allOrders) {
+            if (ord.getOrderStatus() == CustomerOrder.OrderStatus.CANCELLED ||
+                    ord.getPaymentStatus() == CustomerOrder.PaymentStatus.REFUNDED) {
+                continue;
+            }
+            String hid = ord.getAssignedDistributorId();
+            if ((hid == null || hid.isBlank()) && ord.getPincode() != null) {
+                String pin = ord.getPincode().trim();
+                for (DistributorUser hub : primaryById.values()) {
+                    if (pin.equals(hub.getPrimaryPincode()) ||
+                            (hub.getAssignedPincodes() != null && hub.getAssignedPincodes().contains(pin))) {
+                        hid = hub.getDistributorId();
+                        break;
+                    }
+                }
+            }
+            if (hid != null && !hid.isBlank()) {
+                ordersByHub.computeIfAbsent(hid, k -> new ArrayList<>()).add(ord);
+            }
+        }
+
+        Map<String, List<HubPurchaseOrder>> purchasesByHub = new HashMap<>();
+        for (HubPurchaseOrder po : allPurchases) {
+            if (po.getDistributorId() != null && !po.getDistributorId().isBlank()) {
+                purchasesByHub.computeIfAbsent(po.getDistributorId(), k -> new ArrayList<>()).add(po);
+            }
+        }
+
+        Map<String, Double> dpByProdId = new HashMap<>();
+        for (Product prod : productRepository.findAll()) {
+            if (prod.getId() != null) {
+                double dp = 0;
+                if (prod.getDpPrice() != null && prod.getDpPrice().doubleValue() > 0) {
+                    dp = prod.getDpPrice().doubleValue();
+                } else if (prod.getPrice() != null) {
+                    dp = Math.round(prod.getPrice().doubleValue() * 0.8 * 100.0) / 100.0;
+                }
+                dpByProdId.put(prod.getId(), dp);
+            }
+        }
+
+        Map<String, Integer> stockUnitsByHub = new HashMap<>();
+        Map<String, Double> stockDpValueByHub = new HashMap<>();
+        for (DistributorInventory inv : allInventories) {
+            if (inv.getDistributorId() != null && inv.getStockQuantity() > 0) {
+                stockUnitsByHub.merge(inv.getDistributorId(), inv.getStockQuantity(), Integer::sum);
+                double unitDp = dpByProdId.getOrDefault(inv.getProductId(), 0.0);
+                stockDpValueByHub.merge(inv.getDistributorId(), inv.getStockQuantity() * unitDp, Double::sum);
+            }
+        }
+
+        Set<String> visited = new HashSet<>();
+        Map<String, Object> treeRoot = buildTreeNode(
+                rootUser,
+                true,
+                primaryById,
+                childrenBySponsor,
+                ordersByHub,
+                purchasesByHub,
+                stockUnitsByHub,
+                stockDpValueByHub,
+                visited
+        );
+
+        // Upline privacy: only return sponsor name (no upline contact, sales, or stock details)
+        String uplineName = rootUser.getReferredByName();
+        if ((uplineName == null || uplineName.isBlank()) && rootUser.getReferredByDistributorId() != null) {
+            DistributorUser up = primaryById.get(rootUser.getReferredByDistributorId());
+            if (up != null) uplineName = up.getContactPerson() != null ? up.getContactPerson() : up.getBusinessName();
+        }
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("root", treeRoot);
+        resp.put("referredByName", uplineName != null ? uplineName : "");
+        resp.put("treePosition", rootUser.getTreePosition() != null ? rootUser.getTreePosition() : "");
+        return ResponseEntity.ok(resp);
+    }
+
+    private Map<String, Object> buildTreeNode(
+            DistributorUser node,
+            boolean isRootSelf,
+            Map<String, DistributorUser> primaryById,
+            Map<String, List<DistributorUser>> childrenBySponsor,
+            Map<String, List<CustomerOrder>> ordersByHub,
+            Map<String, List<HubPurchaseOrder>> purchasesByHub,
+            Map<String, Integer> stockUnitsByHub,
+            Map<String, Double> stockDpValueByHub,
+            Set<String> visited) {
+        if (node == null || visited.contains(node.getDistributorId())) return null;
+        visited.add(node.getDistributorId());
+
+        String id = node.getDistributorId();
+        List<CustomerOrder> hubOrders = ordersByHub.getOrDefault(id, Collections.emptyList());
+        double totalSales = 0;
+        for (CustomerOrder o : hubOrders) {
+            if (o.getTotalAmount() != null) totalSales += o.getTotalAmount().doubleValue();
+        }
+
+        List<HubPurchaseOrder> hubPurchases = purchasesByHub.getOrDefault(id, Collections.emptyList());
+        double totalStockPurchased = 0;
+        for (HubPurchaseOrder po : hubPurchases) {
+            if (po.getTotalAmount() != null) totalStockPurchased += po.getTotalAmount().doubleValue();
+        }
+        int currentStockUnits = stockUnitsByHub.getOrDefault(id, 0);
+        if (totalStockPurchased <= 0) {
+            totalStockPurchased = stockDpValueByHub.getOrDefault(id, 0.0);
+        }
+
+        DistributorUser leftUser = null;
+        DistributorUser rightUser = null;
+
+        if (node.getLeftChildDistributorId() != null) {
+            leftUser = primaryById.get(node.getLeftChildDistributorId());
+        }
+        if (node.getRightChildDistributorId() != null) {
+            rightUser = primaryById.get(node.getRightChildDistributorId());
+        }
+        for (DistributorUser child : childrenBySponsor.getOrDefault(id, Collections.emptyList())) {
+            String pos = child.getTreePosition() != null ? child.getTreePosition().toUpperCase() : "";
+            if ("LEFT".equals(pos) && leftUser == null) {
+                leftUser = child;
+            } else if ("RIGHT".equals(pos) && rightUser == null) {
+                rightUser = child;
+            } else if (leftUser == null) {
+                leftUser = child;
+            } else if (rightUser == null && !child.getDistributorId().equals(leftUser.getDistributorId())) {
+                rightUser = child;
+            }
+        }
+
+        Map<String, Object> leftNode = buildTreeNode(
+                leftUser, false, primaryById, childrenBySponsor, ordersByHub, purchasesByHub, stockUnitsByHub, stockDpValueByHub, visited);
+        Map<String, Object> rightNode = buildTreeNode(
+                rightUser, false, primaryById, childrenBySponsor, ordersByHub, purchasesByHub, stockUnitsByHub, stockDpValueByHub, visited);
+
+        int downlineCount = 0;
+        double downlineSales = 0;
+        double downlineStock = 0;
+        if (leftNode != null) {
+            downlineCount += 1 + ((Number) leftNode.get("downlineCount")).intValue();
+            downlineSales += ((Number) leftNode.get("totalSales")).doubleValue() + ((Number) leftNode.get("downlineSales")).doubleValue();
+            downlineStock += ((Number) leftNode.get("totalStockPurchased")).doubleValue() + ((Number) leftNode.get("downlineStock")).doubleValue();
+        }
+        if (rightNode != null) {
+            downlineCount += 1 + ((Number) rightNode.get("downlineCount")).intValue();
+            downlineSales += ((Number) rightNode.get("totalSales")).doubleValue() + ((Number) rightNode.get("downlineSales")).doubleValue();
+            downlineStock += ((Number) rightNode.get("totalStockPurchased")).doubleValue() + ((Number) rightNode.get("downlineStock")).doubleValue();
+        }
+
+        List<Map<String, Object>> recentOrders = hubOrders.stream()
+                .sorted((a, b) -> {
+                    LocalDateTime t1 = a.getCreatedAt() != null ? a.getCreatedAt() : LocalDateTime.MIN;
+                    LocalDateTime t2 = b.getCreatedAt() != null ? b.getCreatedAt() : LocalDateTime.MIN;
+                    return t2.compareTo(t1);
+                })
+                .limit(50)
+                .map(o -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("orderId", o.getOrderId());
+                    m.put("customerName", o.getCustomerName());
+                    m.put("totalAmount", o.getTotalAmount());
+                    m.put("orderStatus", o.getOrderStatus() != null ? o.getOrderStatus().name() : "PLACED");
+                    m.put("createdAt", o.getCreatedAt());
+                    return m;
+                })
+                .collect(Collectors.toList());
+
+        List<Map<String, Object>> recentPurchases = hubPurchases.stream()
+                .sorted((a, b) -> {
+                    LocalDateTime t1 = a.getPurchasedAt() != null ? a.getPurchasedAt() : LocalDateTime.MIN;
+                    LocalDateTime t2 = b.getPurchasedAt() != null ? b.getPurchasedAt() : LocalDateTime.MIN;
+                    return t2.compareTo(t1);
+                })
+                .limit(50)
+                .map(po -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("purchaseOrderId", po.getPurchaseOrderId());
+                    m.put("totalAmount", po.getTotalAmount());
+                    m.put("paymentMethod", po.getPaymentMethod());
+                    m.put("purchasedAt", po.getPurchasedAt());
+                    m.put("itemCount", po.getItems() != null ? po.getItems().size() : 0);
+                    return m;
+                })
+                .collect(Collectors.toList());
+
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("distributorId", id);
+        map.put("businessName", node.getBusinessName());
+        map.put("contactPerson", node.getContactPerson());
+        map.put("email", node.getEmail());
+        map.put("phone", node.getPhone());
+        map.put("primaryPincode", node.getPrimaryPincode());
+        map.put("city", node.getCity());
+        map.put("state", node.getState());
+        map.put("hubAddress", node.getHubAddress());
+        map.put("status", node.getStatus());
+        map.put("treePosition", node.getTreePosition());
+        map.put("referredByName", node.getReferredByName());
+        map.put("isRootSelf", isRootSelf);
+        map.put("totalSales", totalSales);
+        map.put("ordersCount", hubOrders.size());
+        map.put("totalStockPurchased", totalStockPurchased);
+        map.put("stockOrdersCount", hubPurchases.size());
+        map.put("currentStockUnits", currentStockUnits);
+        map.put("downlineCount", downlineCount);
+        map.put("downlineSales", downlineSales);
+        map.put("downlineStock", downlineStock);
+        map.put("recentOrders", recentOrders);
+        map.put("recentPurchases", recentPurchases);
+        map.put("left", leftNode);
+        map.put("right", rightNode);
+        return map;
+    }
+
+    @PostMapping("/{distributorId}/refer-onboard")
+    public ResponseEntity<?> referAndOnboardDistributor(
+            @PathVariable String distributorId,
+            @RequestBody Map<String, Object> req) {
+        Optional<DistributorUser> actorOpt = findDistributor(distributorId);
+        if (actorOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Referring distributor not found"));
+        }
+        DistributorUser actor = actorOpt.get();
+        if ("SUB_DISTRIBUTOR".equalsIgnoreCase(actor.getDistributorRole())) {
+            return ResponseEntity.status(403).body(Map.of("error", "Sub-distributors cannot onboard new hubs"));
+        }
+
+        String targetSponsorId = req.get("targetSponsorId") != null && !String.valueOf(req.get("targetSponsorId")).trim().isEmpty()
+                ? String.valueOf(req.get("targetSponsorId")).trim()
+                : actor.getDistributorId();
+
+        Optional<DistributorUser> sponsorOpt = findDistributor(targetSponsorId);
+        if (sponsorOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Target sponsor hub not found"));
+        }
+        DistributorUser sponsor = sponsorOpt.get();
+
+        // Verify targetSponsor is actor or in actor's downline
+        if (!sponsor.getDistributorId().equals(actor.getDistributorId())) {
+            boolean inDownline = false;
+            String curRef = sponsor.getReferredByDistributorId();
+            int hops = 0;
+            while (curRef != null && !curRef.isBlank() && hops++ < 50) {
+                if (curRef.equals(actor.getDistributorId())) {
+                    inDownline = true;
+                    break;
+                }
+                curRef = distributorRepository.findByDistributorId(curRef)
+                        .map(DistributorUser::getReferredByDistributorId)
+                        .orElse(null);
+            }
+            if (!inDownline) {
+                return ResponseEntity.status(403).body(Map.of("error", "You can only onboard under your own binary tree"));
+            }
+        }
+
+        String position = req.get("position") != null ? String.valueOf(req.get("position")).trim().toUpperCase() : "";
+        if (!"LEFT".equals(position) && !"RIGHT".equals(position)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Tree position must be LEFT or RIGHT"));
+        }
+        if ("LEFT".equals(position) && sponsor.getLeftChildDistributorId() != null && !sponsor.getLeftChildDistributorId().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Left branch is already occupied for this hub"));
+        }
+        if ("RIGHT".equals(position) && sponsor.getRightChildDistributorId() != null && !sponsor.getRightChildDistributorId().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Right branch is already occupied for this hub"));
+        }
+
+        String businessName = req.get("businessName") != null ? String.valueOf(req.get("businessName")).trim() : "";
+        String contactPerson = req.get("contactPerson") != null ? String.valueOf(req.get("contactPerson")).trim() : "";
+        String email = req.get("email") != null ? String.valueOf(req.get("email")).trim().toLowerCase() : "";
+        String phone = req.get("phone") != null ? String.valueOf(req.get("phone")).trim() : "";
+        String pincode = req.get("primaryPincode") != null ? String.valueOf(req.get("primaryPincode")).trim() : "";
+        String city = req.get("city") != null ? String.valueOf(req.get("city")).trim() : "";
+        String state = req.get("state") != null ? String.valueOf(req.get("state")).trim() : "";
+        String hubAddress = req.get("hubAddress") != null ? String.valueOf(req.get("hubAddress")).trim() : "";
+        String password = req.get("password") != null && !String.valueOf(req.get("password")).trim().isEmpty()
+                ? String.valueOf(req.get("password")).trim()
+                : "Admin@123";
+
+        if (businessName.isEmpty() || contactPerson.isEmpty() || email.isEmpty() || !pincode.matches("^\\d{6}$")) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Hub Name, Contact Person, Email, and a 6-digit PIN code are required"));
+        }
+        if (distributorRepository.findByEmailIgnoreCase(email).isPresent()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "A distributor with this email already exists: " + email));
+        }
+        String newDistId = "DIST-" + pincode;
+        if (distributorRepository.findByDistributorId(newDistId).isPresent()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "PIN code " + pincode + " is already assigned to another Primary Hub"));
+        }
+
+        DistributorUser child = new DistributorUser(newDistId, businessName, contactPerson, email, phone, pincode, city, state);
+        child.setDistributorRole("PRIMARY_MANAGER");
+        child.setHubAddress(hubAddress);
+        child.setPasswordHash(password);
+        child.setPrimaryPincode(pincode);
+        child.setAssignedPincodes(new ArrayList<>(Collections.singletonList(pincode)));
+        child.setStatus("ACTIVE");
+        child.setCommissionRate(7.5);
+        child.setTerritoryFee(BigDecimal.valueOf(25000));
+        child.setInitialStockCompleted(false);
+        child.setReferredByDistributorId(sponsor.getDistributorId());
+        child.setReferredByName(sponsor.getContactPerson() != null ? sponsor.getContactPerson() : sponsor.getBusinessName());
+        child.setTreePosition(position);
+
+        DistributorUser saved = distributorRepository.save(child);
+
+        if ("LEFT".equals(position)) {
+            sponsor.setLeftChildDistributorId(saved.getDistributorId());
+        } else {
+            sponsor.setRightChildDistributorId(saved.getDistributorId());
+        }
+        distributorRepository.save(sponsor);
+
+        // Save to dedicated distributor_hierarchy table
+        if (distributorHierarchyRepository != null) {
+            DistributorHierarchy childHier = distributorHierarchyRepository
+                    .findByDistributorId(saved.getDistributorId())
+                    .orElse(new DistributorHierarchy(saved.getDistributorId()));
+            childHier.setSponsorDistributorId(sponsor.getDistributorId());
+            childHier.setSponsorName(saved.getReferredByName());
+            childHier.setTreePosition(position);
+            childHier.setUpdatedAt(LocalDateTime.now());
+            distributorHierarchyRepository.save(childHier);
+
+            DistributorHierarchy sponsorHier = distributorHierarchyRepository
+                    .findByDistributorId(sponsor.getDistributorId())
+                    .orElse(new DistributorHierarchy(sponsor.getDistributorId()));
+            if ("LEFT".equals(position)) {
+                sponsorHier.setLeftChildDistributorId(saved.getDistributorId());
+            } else {
+                sponsorHier.setRightChildDistributorId(saved.getDistributorId());
+            }
+            sponsorHier.setUpdatedAt(LocalDateTime.now());
+            distributorHierarchyRepository.save(sponsorHier);
+        }
+
+        // Update IndiaPincode master if present
+        indiaPincodeRepository.findByPincode(pincode).ifPresent(pinDoc -> {
+            pinDoc.setStatus("ASSIGNED");
+            pinDoc.setAssignedDistributorId(saved.getDistributorId());
+            pinDoc.setAssignedDistributorName(saved.getBusinessName());
+            pinDoc.setAssignedDistributorEmail(saved.getEmail());
+            pinDoc.setAssignedDistributorPhone(saved.getPhone());
+            pinDoc.setAssignedAt(LocalDateTime.now());
+            pinDoc.setUpdatedAt(LocalDateTime.now());
+            indiaPincodeRepository.save(pinDoc);
+        });
+
+        try {
+            if (brevoEmailService != null) {
+                brevoEmailService.sendDistributorInvitationEmail(saved, password);
+            }
+        } catch (Exception mailEx) {
+            System.err.println("Notice: Failed to dispatch referral invitation email: " + mailEx.getMessage());
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Referred distributor onboarded on " + position + " branch!",
+                "distributor", saved
+        ));
+    }
+
+    @PostMapping("/referral-applications")
+    public ResponseEntity<?> submitReferralApplication(@RequestBody Map<String, Object> req) {
+        if (referralApplicationRepository == null) {
+            return ResponseEntity.status(500).body(Map.of("error", "Referral application repository unavailable"));
+        }
+        String sponsorId = req.get("sponsorDistributorId") != null ? String.valueOf(req.get("sponsorDistributorId")).trim() : "";
+        String position = req.get("treePosition") != null ? String.valueOf(req.get("treePosition")).trim().toUpperCase() : "";
+        String businessName = req.get("businessName") != null ? String.valueOf(req.get("businessName")).trim() : "";
+        String contactPerson = req.get("contactPerson") != null ? String.valueOf(req.get("contactPerson")).trim() : "";
+        String email = req.get("email") != null ? String.valueOf(req.get("email")).trim().toLowerCase() : "";
+        String phone = req.get("phone") != null ? String.valueOf(req.get("phone")).trim() : "";
+        String pincode = req.get("primaryPincode") != null ? String.valueOf(req.get("primaryPincode")).trim() : "";
+        String city = req.get("city") != null ? String.valueOf(req.get("city")).trim() : "";
+        String state = req.get("state") != null ? String.valueOf(req.get("state")).trim() : "";
+        String hubAddress = req.get("hubAddress") != null ? String.valueOf(req.get("hubAddress")).trim() : "";
+        String password = req.get("password") != null && !String.valueOf(req.get("password")).trim().isEmpty()
+                ? String.valueOf(req.get("password")).trim()
+                : "Admin@123";
+
+        if (sponsorId.isEmpty() || (!"LEFT".equals(position) && !"RIGHT".equals(position))) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid referral link: sponsor and LEFT/RIGHT position are required"));
+        }
+        if (businessName.isEmpty() || contactPerson.isEmpty() || email.isEmpty() || !pincode.matches("^\\d{6}$")) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Hub Name, Contact Name, Email, and a 6-digit PIN code are required"));
+        }
+        Optional<DistributorUser> sponsorOpt = findDistributor(sponsorId);
+        if (sponsorOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Sponsor hub not found"));
+        }
+        DistributorUser sponsor = sponsorOpt.get();
+        if (distributorRepository.findByEmailIgnoreCase(email).isPresent()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "A distributor with this email already exists: " + email));
+        }
+        if (distributorRepository.findByDistributorId("DIST-" + pincode).isPresent()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "PIN code " + pincode + " is already assigned to another hub"));
+        }
+
+        ReferralApplication app = new ReferralApplication();
+        app.setApplicationId("APP-" + System.currentTimeMillis());
+        app.setSponsorDistributorId(sponsor.getDistributorId());
+        app.setSponsorName(sponsor.getBusinessName());
+        app.setTreePosition(position);
+        app.setBusinessName(businessName);
+        app.setContactPerson(contactPerson);
+        app.setEmail(email);
+        app.setPhone(phone);
+        app.setPrimaryPincode(pincode);
+        app.setCity(city);
+        app.setState(state);
+        app.setHubAddress(hubAddress);
+        app.setPassword(password);
+        app.setStatus("PENDING");
+        app.setCreatedAt(LocalDateTime.now());
+
+        ReferralApplication saved = referralApplicationRepository.save(app);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Application submitted to Central Team for verification!",
+                "application", saved
+        ));
+    }
+
+    @GetMapping("/referral-applications")
+    public ResponseEntity<List<ReferralApplication>> listReferralApplications(
+            @RequestParam(required = false) String status) {
+        if (referralApplicationRepository == null) {
+            return ResponseEntity.ok(Collections.emptyList());
+        }
+        if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status)) {
+            return ResponseEntity.ok(referralApplicationRepository.findByStatusOrderByCreatedAtDesc(status.trim().toUpperCase()));
+        }
+        return ResponseEntity.ok(referralApplicationRepository.findAllByOrderByCreatedAtDesc());
+    }
+
+    @PostMapping("/referral-applications/{applicationId}/verify")
+    public ResponseEntity<?> verifyReferralApplication(
+            @PathVariable String applicationId,
+            @RequestBody Map<String, Object> req) {
+        if (referralApplicationRepository == null) {
+            return ResponseEntity.status(500).body(Map.of("error", "Referral application repository unavailable"));
+        }
+        Optional<ReferralApplication> appOpt = referralApplicationRepository.findByApplicationId(applicationId);
+        if (appOpt.isEmpty()) {
+            appOpt = referralApplicationRepository.findById(applicationId);
+        }
+        if (appOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Application not found"));
+        }
+        ReferralApplication app = appOpt.get();
+        String action = req.get("action") != null ? String.valueOf(req.get("action")).trim().toUpperCase() : "APPROVE";
+
+        if ("REJECT".equals(action)) {
+            app.setStatus("REJECTED");
+            app.setRejectionReason(req.get("rejectionReason") != null ? String.valueOf(req.get("rejectionReason")).trim() : "Rejected by Central Team");
+            app.setReviewedAt(LocalDateTime.now());
+            referralApplicationRepository.save(app);
+            return ResponseEntity.ok(Map.of("success", true, "message", "Application rejected", "application", app));
+        }
+
+        Map<String, Object> onboardPayload = new HashMap<>();
+        onboardPayload.put("targetSponsorId", app.getSponsorDistributorId());
+        onboardPayload.put("position", app.getTreePosition());
+        onboardPayload.put("businessName", app.getBusinessName());
+        onboardPayload.put("contactPerson", app.getContactPerson());
+        onboardPayload.put("email", app.getEmail());
+        onboardPayload.put("phone", app.getPhone());
+        onboardPayload.put("primaryPincode", app.getPrimaryPincode());
+        onboardPayload.put("city", app.getCity());
+        onboardPayload.put("state", app.getState());
+        onboardPayload.put("hubAddress", app.getHubAddress());
+        onboardPayload.put("password", app.getPassword());
+
+        ResponseEntity<?> onboardRes = referAndOnboardDistributor(app.getSponsorDistributorId(), onboardPayload);
+        if (!onboardRes.getStatusCode().is2xxSuccessful()) {
+            return onboardRes;
+        }
+
+        app.setStatus("APPROVED");
+        app.setReviewedAt(LocalDateTime.now());
+        referralApplicationRepository.save(app);
+
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Distributor verified & approved! Dashboard link and credentials sent to " + app.getEmail(),
+                "application", app
         ));
     }
 }

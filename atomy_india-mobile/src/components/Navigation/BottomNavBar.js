@@ -136,7 +136,7 @@ export default function BottomNavBar({
           return (
             <Pressable
               key={tab.id}
-              style={styles.tabItem}
+              style={[styles.tabItem, isActive && styles.tabItemActive]}
               onPress={() => onTabPress && onTabPress(tab.id)}
               accessibilityLabel={tab.label}
             >
@@ -251,7 +251,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flex: 1,
-    paddingVertical: 2,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+    borderRadius: 18,
+  },
+  tabItemActive: {
+    backgroundColor: '#E2E8F0',
   },
   iconContainer: {
     position: 'relative',

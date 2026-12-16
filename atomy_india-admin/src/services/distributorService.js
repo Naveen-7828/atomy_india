@@ -500,3 +500,60 @@ export async function purchaseWarehouseStock(distributorId, items, paymentMethod
   }
   return res.json();
 }
+
+export async function fetchReferralTree(distributorId) {
+  const res = await fetch(`${API_BASE}/distributor/${encodeURIComponent(distributorId)}/referral-tree`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to load binary referral tree');
+  }
+  return res.json();
+}
+
+export async function referOnboardDistributor(distributorId, payload) {
+  const res = await fetch(`${API_BASE}/distributor/${encodeURIComponent(distributorId)}/refer-onboard`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to onboard referred distributor');
+  }
+  return res.json();
+}
+
+export async function submitReferralApplication(payload) {
+  const res = await fetch(`${API_BASE}/distributor/referral-applications`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to submit referral application');
+  }
+  return res.json();
+}
+
+export async function fetchReferralApplications(status = 'ALL') {
+  const res = await fetch(`${API_BASE}/distributor/referral-applications?status=${encodeURIComponent(status)}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to load referral applications');
+  }
+  return res.json();
+}
+
+export async function verifyReferralApplication(applicationId, payload) {
+  const res = await fetch(`${API_BASE}/distributor/referral-applications/${encodeURIComponent(applicationId)}/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to verify application');
+  }
+  return res.json();
+}

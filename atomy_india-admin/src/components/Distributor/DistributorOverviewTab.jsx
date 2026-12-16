@@ -20,11 +20,14 @@ import {
   Plus,
   Bell,
   Headphones,
-  Volume2
+  Volume2,
+  Megaphone,
+  Plane,
+  X
 } from 'lucide-react';
 import { ALL_CATALOG_PRODUCTS } from '../../data/mockData';
 import { fetchDistributorInventory } from '../../services/distributorService';
-import { fetchAdminTickets, isDemoTicket } from '../../services/api';
+import { fetchAdminTickets, fetchDistributorNotices, isDemoTicket } from '../../services/api';
 import { formatTimeIST } from '../../utils/dateUtils';
 import '../Admin/AdminDashboard.css';
 
@@ -226,6 +229,39 @@ export default function DistributorOverviewTab({
     });
   };
 
+  const noticeDismissKey = `atomy_dist_notice_dismissed_${currentDistId || 'default'}`;
+  const [noticeDismissed, setNoticeDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(noticeDismissKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [lateAlertDismissed, setLateAlertDismissed] = useState(false);
+
+  const handleDismissNoticeBanner = () => {
+    setNoticeDismissed(true);
+    try {
+      localStorage.setItem(noticeDismissKey, '1');
+    } catch {}
+  };
+
+  const [latestNotice, setLatestNotice] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchDistributorNotices()
+      .then((list) => {
+        if (active && Array.isArray(list) && list.length > 0) {
+          setLatestNotice(list[0]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const recentOrders = displayOrders.slice(0, 6);
 
   return (
@@ -249,6 +285,173 @@ export default function DistributorOverviewTab({
           </button>
         </div>
       </div>
+
+      {/* Notice & Monthly Privileges / Foreign Trips Strip */}
+      {!noticeDismissed && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '14px',
+            flexWrap: 'wrap',
+            padding: '14px 18px',
+            marginBottom: '20px',
+            borderRadius: '14px',
+            background: 'linear-gradient(135deg, #eff6ff 0%, #fffbeb 100%)',
+            border: '1px solid #bfdbfe',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: '1 1 280px' }}>
+            <div
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '10px',
+                background: '#08267e',
+                color: '#fde68a',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {latestNotice?.category === 'PRIVILEGE' || !latestNotice ? <Plane size={18} /> : <Megaphone size={18} />}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#08267e' }}>
+                {latestNotice?.title || 'Monthly Privileges & Foreign Trips for Top-Selling & Target-Finishing Distributors'}
+              </div>
+              <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '2px' }}>
+                {latestNotice?.message ||
+                  'Every month, our highest selling distributors and target-finishing hubs unlock exclusive VIP privileges and sponsored foreign trips.'}
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => onNavigateTab && onNavigateTab('notices')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 14px',
+                borderRadius: '9px',
+                border: 'none',
+                background: '#08267e',
+                color: '#ffffff',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <span>View Notice Board</span>
+              <ArrowRight size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={handleDismissNoticeBanner}
+              aria-label="Dismiss notice banner"
+              title="Dismiss until next login"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#475569',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Late Orders Alert Strip on Overview */}
+      {delayedOrders.length > 0 && !lateAlertDismissed && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '14px',
+            flexWrap: 'wrap',
+            padding: '12px 18px',
+            marginBottom: '20px',
+            borderRadius: '14px',
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 260px' }}>
+            <span
+              style={{
+                width: '10px',
+                height: '10px',
+                borderRadius: '50%',
+                background: '#dc2626',
+                flexShrink: 0,
+                boxShadow: '0 0 0 3px rgba(220, 38, 38, 0.2)',
+              }}
+            />
+            <div style={{ fontSize: '13.5px', color: '#991b1b', fontWeight: 600 }}>
+              <strong>{delayedOrders.length} Late {delayedOrders.length === 1 ? 'Order' : 'Orders'}</strong> overdue (past 2-day dispatch SLA). Please review and dispatch promptly.
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => onNavigateTab && onNavigateTab('orders')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 14px',
+                borderRadius: '9px',
+                border: 'none',
+                background: '#dc2626',
+                color: '#ffffff',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <span>View Late Orders</span>
+              <ArrowRight size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLateAlertDismissed(true)}
+              aria-label="Dismiss delayed orders warning"
+              title="Dismiss for now"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '30px',
+                height: '30px',
+                borderRadius: '8px',
+                border: '1px solid #fecaca',
+                background: '#ffffff',
+                color: '#991b1b',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 2. Top Sales KPI Cards (Curved Wave with Circular Icon Badge - 6 Cards matching Super Admin) */}
       <div className="kpi-curve-grid three-cols">

@@ -942,7 +942,7 @@ export default function DistributorSettingsPage({
                   <span>Security &amp; Console Password</span>
                 </div>
                 <span style={{ fontSize: '11.5px', padding: '2px 8px', borderRadius: '12px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', fontWeight: 600 }}>
-                  Brevo 2FA Protected
+                  Email 2FA Protected
                 </span>
               </div>
 
@@ -1083,7 +1083,7 @@ export default function DistributorSettingsPage({
                         Password Updated Successfully!
                       </div>
                       <div style={{ fontSize: '12.5px', color: '#64748b', marginTop: '4px', marginBottom: '12px' }}>
-                        A confirmation notification has been sent via Brevo to {distributor?.email}.
+                        A confirmation notification has been sent via email to {distributor?.email}.
                       </div>
                       <button
                         type="button"

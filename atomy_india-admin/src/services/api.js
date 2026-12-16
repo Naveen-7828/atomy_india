@@ -313,6 +313,12 @@ export async function fetchAdminNotices() {
   return res.json();
 }
 
+export async function fetchDistributorNotices() {
+  const res = await fetch(`${API_BASE}/notices/published?audience=DISTRIBUTOR`);
+  if (!res.ok) throw new Error('Failed to fetch distributor notices');
+  return res.json();
+}
+
 export async function createAdminNotice(noticeData) {
   const res = await fetch(`${API_BASE}/notices`, {
     method: 'POST',

@@ -214,6 +214,11 @@ public class AdminPincodeController {
             if ("SUB_DISTRIBUTOR".equalsIgnoreCase(role)) {
                 boolean primaryOnLeave = primaryHubOpt.map(DistributorUser::isOnLeave).orElse(false);
                 d.setStatus(primaryOnLeave ? "ACTIVE" : "STANDBY");
+            } else {
+                d.setInitialStockCompleted(false);
+                if (req.get("territoryFee") == null) {
+                    d.setTerritoryFee(BigDecimal.valueOf(25000));
+                }
             }
 
             if (req.get("commissionRate") != null) {

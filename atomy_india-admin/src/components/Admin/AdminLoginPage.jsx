@@ -391,7 +391,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
                   <span>Back to Sign In</span>
                 </button>
                 <span className="admin-pill-badge" style={{ background: '#f0fdf4', color: '#16a34a', borderColor: '#bbf7d0' }}>
-                  BREVO 2FA
+                  EMAIL 2FA
                 </span>
               </div>
 
@@ -401,7 +401,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
                 </h2>
                 <p className="login-subtitle">
                   {forgotStep === 1 && 'Enter your registered official email or Distributor ID to receive a 6-digit OTP verification code.'}
-                  {forgotStep === 2 && 'Enter the 6-digit verification code sent via Brevo email and choose a new password.'}
+                  {forgotStep === 2 && 'Enter the 6-digit verification code sent via email and choose a new password.'}
                   {forgotStep === 3 && 'Your console credentials have been securely updated.'}
                 </p>
               </div>
@@ -581,7 +581,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
                   </div>
                   <h3 style={{ color: '#0f172a', margin: '0 0 8px', fontSize: '18px' }}>Console Password Reset!</h3>
                   <p style={{ color: '#64748b', fontSize: '13.5px', lineHeight: 1.6, margin: '0 0 20px' }}>
-                    Your password has been securely updated in the database. A confirmation email has been dispatched via Brevo.
+                    Your password has been securely updated in the database. A confirmation email has been dispatched.
                   </p>
                   <button
                     type="button"

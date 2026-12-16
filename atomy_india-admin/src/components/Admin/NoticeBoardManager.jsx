@@ -17,6 +17,8 @@ import {
   X,
   CheckCircle2,
   RefreshCw,
+  Plane,
+  Users,
 } from 'lucide-react';
 import {
   fetchAdminNotices,
@@ -30,6 +32,7 @@ import {
 import './NoticeBoardManager.css';
 
 const NOTICE_CATEGORIES = [
+  { id: 'PRIVILEGE', label: 'Privileges & Foreign Trips', short: 'Privileges & Trips', bg: '#fffbeb', color: '#b45309', border: '#fde68a', icon: Plane },
   { id: 'PRODUCT', label: 'Product Update', short: 'Product', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe', icon: Package },
   { id: 'OFFER', label: 'Offer & Promotion', short: 'Offer', bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0', icon: Tag },
   { id: 'EVENT', label: 'Seminar & Event', short: 'Event', bg: '#faf5ff', color: '#7e22ce', border: '#e9d5ff', icon: Calendar },
@@ -37,8 +40,19 @@ const NOTICE_CATEGORIES = [
   { id: 'COMPANY', label: 'Company Notice', short: 'Company', bg: '#f1f5f9', color: '#08267e', border: '#cbd5e1', icon: Building2 },
 ];
 
+const AUDIENCE_META = {
+  CUSTOMER: { label: 'Customers', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
+  DISTRIBUTOR: { label: 'Distributors', bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
+  ALL: { label: 'All (Customers & Hubs)', bg: '#ecfdf5', color: '#065f46', border: '#a7f3d0' },
+};
+
+function getAudienceMeta(audience) {
+  const key = String(audience || 'CUSTOMER').toUpperCase();
+  return AUDIENCE_META[key] || AUDIENCE_META.CUSTOMER;
+}
+
 function getCategoryMeta(catId) {
-  return NOTICE_CATEGORIES.find((c) => c.id === catId) || NOTICE_CATEGORIES[4];
+  return NOTICE_CATEGORIES.find((c) => c.id === catId) || NOTICE_CATEGORIES[NOTICE_CATEGORIES.length - 1];
 }
 
 function formatShortDate(iso) {
@@ -54,17 +68,33 @@ export default function NoticeBoardManager({ showToast }) {
   const [isSaving, setIsSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [audienceFilter, setAudienceFilter] = useState('ALL_ITEMS');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [editingNotice, setEditingNotice] = useState(null);
   const [formData, setFormData] = useState({
     title: '',
     category: 'COMPANY',
+    audience: 'CUSTOMER',
     message: '',
+    imageUrl: '',
     pinned: false,
     showInTicker: false,
     status: 'PUBLISHED',
     expiryDate: '',
   });
+
+  const handleNoticeImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setFormData((prev) => ({ ...prev, imageUrl: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
@@ -115,6 +145,9 @@ export default function NoticeBoardManager({ showToast }) {
     const q = searchQuery.trim().toLowerCase();
     return [...notices]
       .filter((n) => {
+        const aud = String(n.audience || 'CUSTOMER').toUpperCase();
+        if (audienceFilter === 'CUSTOMER' && aud !== 'CUSTOMER' && aud !== 'ALL') return false;
+        if (audienceFilter === 'DISTRIBUTOR' && aud !== 'DISTRIBUTOR' && aud !== 'ALL') return false;
         if (categoryFilter !== 'ALL' && n.category !== categoryFilter) return false;
         if (q) {
           const matchTitle = (n.title || '').toLowerCase().includes(q);
@@ -127,28 +160,49 @@ export default function NoticeBoardManager({ showToast }) {
         if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
         return new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime();
       });
-  }, [notices, searchQuery, categoryFilter]);
+  }, [notices, searchQuery, categoryFilter, audienceFilter]);
 
-  const openCreateModal = () => {
+  const openCreateModal = (preset = null) => {
     setEditingNotice(null);
-    setFormData({
-      title: '',
-      category: 'COMPANY',
-      message: '',
-      pinned: false,
-      showInTicker: false,
-      status: 'PUBLISHED',
-      expiryDate: '',
-    });
+    setIsPreviewMode(false);
+    if (preset === 'DISTRIBUTOR_REWARD') {
+      setFormData({
+        title: 'Monthly Highest Selling & Target Finisher — Privileges & Foreign Trips',
+        category: 'PRIVILEGE',
+        audience: 'DISTRIBUTOR',
+        message:
+          'Every month, our Highest Selling Distributors and Target-Finishing Distributors receive exclusive VIP Privileges (priority warehouse stock allocation, leadership recognition & special hub perks) and an all-expenses-paid Foreign Trip! Achieve your monthly target or rank at the top of hub sales to qualify.',
+        imageUrl: '',
+        pinned: true,
+        showInTicker: true,
+        status: 'PUBLISHED',
+        expiryDate: '',
+      });
+    } else {
+      setFormData({
+        title: '',
+        category: 'COMPANY',
+        audience: 'CUSTOMER',
+        message: '',
+        imageUrl: '',
+        pinned: false,
+        showInTicker: false,
+        status: 'PUBLISHED',
+        expiryDate: '',
+      });
+    }
     setIsModalOpen(true);
   };
 
   const openEditModal = (notice) => {
     setEditingNotice(notice);
+    setIsPreviewMode(false);
     setFormData({
       title: notice.title || '',
       category: notice.category || 'COMPANY',
+      audience: String(notice.audience || 'CUSTOMER').toUpperCase(),
       message: notice.message || '',
+      imageUrl: notice.imageUrl || '',
       pinned: Boolean(notice.pinned),
       showInTicker: Boolean(notice.showInTicker),
       status: notice.status || 'PUBLISHED',
@@ -158,7 +212,7 @@ export default function NoticeBoardManager({ showToast }) {
   };
 
   const handleSaveNotice = async (e) => {
-    e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const cleanTitle = formData.title.trim();
     const cleanMsg = formData.message.trim();
     if (!cleanTitle || !cleanMsg) {
@@ -217,28 +271,39 @@ export default function NoticeBoardManager({ showToast }) {
   return (
     <div className="admin-tab-content notice-manager-root">
       {/* Header */}
-      <div className="notice-mgr-header">
-        <div>
+      <div className="notice-mgr-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: '260px' }}>
           <h2 className="notice-mgr-title">
             <Megaphone size={22} color="#08267E" />
-            Customer Notice Board Manager
+            Notice &amp; Announcement Manager
           </h2>
           <p className="notice-mgr-subtitle">
-            Publish Product Updates, Offers, Seminars & Events, Warnings, and Company Notices in real time.
+            Publish Product Updates, Offers, Seminars, Warnings, and Distributor Privileges &amp; Foreign Trip announcements in real time.
           </p>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '10px' }}>
+            <button
+              type="button"
+              className="notice-cancel-btn"
+              onClick={() => loadFromBackend(false)}
+              disabled={isLoading}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <RefreshCw size={15} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              className="notice-cancel-btn"
+              onClick={() => openCreateModal('DISTRIBUTOR_REWARD')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', borderColor: '#f59e0b', color: '#b45309', background: '#fffbeb' }}
+            >
+              <Plane size={15} />
+              <span>Monthly Trip &amp; Privilege</span>
+            </button>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="notice-cancel-btn"
-            onClick={() => loadFromBackend(false)}
-            disabled={isLoading}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <RefreshCw size={15} />
-            <span>Refresh</span>
-          </button>
-          <button type="button" className="notice-create-btn" onClick={openCreateModal}>
+        <div style={{ flexShrink: 0, marginLeft: 'auto' }}>
+          <button type="button" className="notice-create-btn" onClick={() => openCreateModal()}>
             <Plus size={17} />
             <span>Publish Notice</span>
           </button>
@@ -284,6 +349,17 @@ export default function NoticeBoardManager({ showToast }) {
         </div>
 
         <div className="notice-filter-pills">
+          <select
+            value={audienceFilter}
+            onChange={(e) => setAudienceFilter(e.target.value)}
+            className="notice-filter-pill"
+            style={{ fontWeight: 600, cursor: 'pointer' }}
+            aria-label="Filter by audience"
+          >
+            <option value="ALL_ITEMS">All Audiences</option>
+            <option value="CUSTOMER">Customers</option>
+            <option value="DISTRIBUTOR">Distributors</option>
+          </select>
           <button
             type="button"
             className={`notice-filter-pill ${categoryFilter === 'ALL' ? 'active' : ''}`}
@@ -323,17 +399,19 @@ export default function NoticeBoardManager({ showToast }) {
           <table className="atomy-data-table notice-table">
             <thead>
               <tr>
-                <th style={{ width: '38%' }}>Notice Title & Message</th>
+                <th style={{ width: '34%' }}>Notice Title &amp; Message</th>
+                <th style={{ width: '13%' }}>Audience</th>
                 <th style={{ width: '14%' }}>Category</th>
-                <th style={{ width: '14%' }}>Visibility</th>
-                <th style={{ width: '12%' }}>Updated</th>
-                <th style={{ width: '10%', textAlign: 'center' }}>Status</th>
-                <th style={{ width: '12%', textAlign: 'right' }}>Actions</th>
+                <th style={{ width: '12%' }}>Visibility</th>
+                <th style={{ width: '11%' }}>Updated</th>
+                <th style={{ width: '8%', textAlign: 'center' }}>Status</th>
+                <th style={{ width: '8%', textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredNotices.map((item) => {
                 const meta = getCategoryMeta(item.category);
+                const audMeta = getAudienceMeta(item.audience);
                 const CatIcon = meta.icon;
                 const isPublished = item.status === 'PUBLISHED';
                 return (
@@ -353,6 +431,19 @@ export default function NoticeBoardManager({ showToast }) {
                           <span className="notice-expiry-note">Expires: {item.expiryDate}</span>
                         )}
                       </div>
+                    </td>
+                    <td>
+                      <span
+                        className="notice-cat-badge"
+                        style={{
+                          background: audMeta.bg,
+                          color: audMeta.color,
+                          border: `1px solid ${audMeta.border}`,
+                        }}
+                      >
+                        <Users size={12} />
+                        {audMeta.label}
+                      </span>
                     </td>
                     <td>
                       <span
@@ -435,25 +526,98 @@ export default function NoticeBoardManager({ showToast }) {
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div className="notice-modal-backdrop" onClick={() => setIsModalOpen(false)}>
+        <div className="notice-modal-backdrop" onClick={() => { setIsModalOpen(false); setIsPreviewMode(false); }}>
           <div className="notice-modal-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="notice-modal-header">
-              <h3>{editingNotice ? 'Edit Notice' : 'Publish New Customer Notice'}</h3>
-              <button type="button" className="notice-modal-close" onClick={() => setIsModalOpen(false)}>
+              <h3>{isPreviewMode ? 'Preview Notice Before Publishing' : editingNotice ? 'Edit Notice' : 'Publish New Notice Announcement'}</h3>
+              <button type="button" className="notice-modal-close" onClick={() => { setIsModalOpen(false); setIsPreviewMode(false); }}>
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveNotice} className="notice-modal-form">
+            {isPreviewMode ? (
+              <div className="notice-modal-form" style={{ gap: '16px' }}>
+                <div style={{ background: '#f8fafc', border: '1.5px solid #cbd5e1', borderRadius: '14px', padding: '18px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 800, padding: '3px 10px', borderRadius: '999px', background: formData.audience === 'DISTRIBUTOR' ? '#dbeafe' : '#fef3c7', color: formData.audience === 'DISTRIBUTOR' ? '#1e40af' : '#b45309' }}>
+                      {formData.audience === 'DISTRIBUTOR' ? 'DISTRIBUTORS' : formData.audience === 'ALL' ? 'ALL AUDIENCE' : 'CUSTOMERS'}
+                    </span>
+                    <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '999px', background: '#e2e8f0', color: '#334155' }}>
+                      {getCategoryMeta(formData.category).label}
+                    </span>
+                    {formData.pinned && (
+                      <span style={{ fontSize: '11px', fontWeight: 800, padding: '3px 10px', borderRadius: '999px', background: '#fee2e2', color: '#b91c1c' }}>
+                        PINNED
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 style={{ margin: '0 0 10px', fontSize: '18px', color: '#0f172a' }}>
+                    {formData.title}
+                  </h3>
+
+                  {formData.imageUrl && (
+                    <div style={{ marginBottom: '12px' }}>
+                      <img
+                        src={formData.imageUrl}
+                        alt="Notice preview"
+                        style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #e2e8f0' }}
+                      />
+                    </div>
+                  )}
+
+                  <p style={{ margin: 0, fontSize: '13.5px', color: '#334155', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
+                    {formData.message}
+                  </p>
+                </div>
+
+                <div className="notice-modal-footer">
+                  <button type="button" className="notice-cancel-btn" onClick={() => setIsPreviewMode(false)}>
+                    Back to Edit
+                  </button>
+                  <button type="button" className="notice-submit-btn" disabled={isSaving} onClick={handleSaveNotice}>
+                    {isSaving ? 'Publishing...' : editingNotice ? 'Save & Publish' : 'Confirm & Publish'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setIsPreviewMode(true);
+              }}
+              className="notice-modal-form"
+            >
+              {/* Separate Customer vs Distributor Audience Selector */}
               <div className="notice-form-group">
-                <label>Notice Title *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g., Official Warning: Beware of Unauthorized Sellers"
-                  value={formData.title}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
-                />
+                <label>Who is this Notice for? *</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  {[
+                    { id: 'CUSTOMER', label: 'Customer', desc: 'Storefront & Customer App' },
+                    { id: 'DISTRIBUTOR', label: 'Distributor', desc: 'Regional Hub Dashboard' },
+                    { id: 'ALL', label: 'Both', desc: 'Customers & Distributors' },
+                  ].map((aud) => {
+                    const active = formData.audience === aud.id;
+                    return (
+                      <button
+                        key={aud.id}
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, audience: aud.id }))}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: active ? '2px solid #08267e' : '1px solid #cbd5e1',
+                          background: active ? '#eff6ff' : '#ffffff',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: active ? '#08267e' : '#0f172a' }}>{aud.label}</div>
+                        <div style={{ fontSize: '11px', color: '#64748b' }}>{aud.desc}</div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="notice-form-row">
@@ -471,6 +635,70 @@ export default function NoticeBoardManager({ showToast }) {
                   </select>
                 </div>
 
+                <div className="notice-form-group">
+                  <label>Expiry Date (Optional)</label>
+                  <input
+                    type="date"
+                    value={formData.expiryDate}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, expiryDate: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="notice-form-group">
+                <label>{formData.audience === 'DISTRIBUTOR' ? 'Distributor Notice Title *' : 'Notice Title *'}</label>
+                <input
+                  type="text"
+                  required
+                  placeholder={formData.audience === 'DISTRIBUTOR' ? 'e.g., Monthly Top Seller & Target Finisher Privileges + Foreign Trips' : 'Enter customer notice title...'}
+                  value={formData.title}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
+                />
+              </div>
+
+              <div className="notice-form-group">
+                <label>{formData.audience === 'DISTRIBUTOR' ? 'Distributor Benefits & Details *' : 'Notice Message / Details *'}</label>
+                <textarea
+                  rows={4}
+                  required
+                  placeholder={formData.audience === 'DISTRIBUTOR' ? 'Describe distributor benefits, commission upgrades, foreign trips, or rewards...' : 'Write the full announcement details...'}
+                  value={formData.message}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, message: e.target.value }))}
+                />
+              </div>
+
+              {/* Image Upload Section (Distributor / All Notices) */}
+              {(formData.audience === 'DISTRIBUTOR' || formData.audience === 'ALL') && (
+                <div className="notice-form-group">
+                  <label>Upload Announcement Banner / Image (Optional)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleNoticeImageUpload}
+                    />
+                    {formData.imageUrl && (
+                      <button
+                        type="button"
+                        className="notice-cancel-btn"
+                        style={{ padding: '5px 10px', fontSize: '12px' }}
+                        onClick={() => setFormData((prev) => ({ ...prev, imageUrl: '' }))}
+                      >
+                        Remove Image
+                      </button>
+                    )}
+                  </div>
+                  {formData.imageUrl && (
+                    <img
+                      src={formData.imageUrl}
+                      alt="Uploaded notice banner"
+                      style={{ marginTop: '8px', maxHeight: '140px', borderRadius: '10px', border: '1px solid #cbd5e1', objectFit: 'cover' }}
+                    />
+                  )}
+                </div>
+              )}
+
+              <div className="notice-form-row">
                 <div className="notice-form-group">
                   <label>Status</label>
                   <div className="notice-status-segmented" role="group" aria-label="Notice status">
@@ -490,26 +718,6 @@ export default function NoticeBoardManager({ showToast }) {
                     </button>
                   </div>
                 </div>
-
-                <div className="notice-form-group">
-                  <label>Expiry Date (Optional)</label>
-                  <input
-                    type="date"
-                    value={formData.expiryDate}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, expiryDate: e.target.value }))}
-                  />
-                </div>
-              </div>
-
-              <div className="notice-form-group">
-                <label>Notice Message / Details *</label>
-                <textarea
-                  rows={4}
-                  required
-                  placeholder="Write the full announcement details for customers..."
-                  value={formData.message}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, message: e.target.value }))}
-                />
               </div>
 
               <div className="notice-toggles-row">
@@ -533,14 +741,15 @@ export default function NoticeBoardManager({ showToast }) {
               </div>
 
               <div className="notice-modal-footer">
-                <button type="button" className="notice-cancel-btn" onClick={() => setIsModalOpen(false)}>
+                <button type="button" className="notice-cancel-btn" onClick={() => { setIsModalOpen(false); setIsPreviewMode(false); }}>
                   Cancel
                 </button>
-                <button type="submit" className="notice-submit-btn" disabled={isSaving}>
-                  {isSaving ? 'Saving...' : editingNotice ? 'Save Changes' : 'Publish Notice'}
+                <button type="submit" className="notice-submit-btn">
+                  Preview
                 </button>
               </div>
             </form>
+            )}
           </div>
         </div>
       )}

@@ -28,12 +28,14 @@ export default function MenuDrawerModal({
 }) {
   const menuItems = [
     { id: 'home', label: 'Overview', icon: 'grid-outline' },
-    { id: 'orders', label: 'Customer Orders', icon: 'cart-outline', badge: badges.pendingOrders || 0, badgeColor: COLORS.primary },
+    { id: 'orders', label: 'Customer Orders', icon: 'cart-outline', hasAlertDot: (badges.delayedOrders || 0) > 0 },
     { id: 'inventory', label: 'Inventory', icon: 'cube-outline', badge: badges.lowStock > 0 ? `${badges.lowStock} Low` : 0, badgeBg: COLORS.amberBg, badgeTextColor: COLORS.amber },
     { id: 'purchase', label: 'Purchase Stock', icon: 'bag-add-outline' },
     { id: 'customers', label: 'Customer Details', icon: 'people-outline' },
     { id: 'memberships', label: 'Membership Accounts', icon: 'ribbon-outline' },
     { id: 'finance', label: 'Finance & Settlements', icon: 'cash-outline' },
+    { id: 'refer', label: 'Refer & Network', icon: 'git-branch-outline' },
+    { id: 'notices', label: 'Notice & Announcements', icon: 'megaphone-outline' },
     { id: 'support', label: 'Customer Support', icon: 'headset-outline', badge: badges.openTickets || 0, badgeColor: COLORS.primary },
     { id: 'notifications', label: 'Notifications', icon: 'notifications-outline', badge: badges.unreadNotifs || 0, badgeColor: COLORS.primary },
     { id: 'settings', label: 'Hub Settings', icon: 'settings-outline' },
@@ -110,6 +112,15 @@ export default function MenuDrawerModal({
                     <View style={[styles.menuBadge, { backgroundColor: COLORS.amberBg }]}>
                       <Text style={[styles.menuBadgeText, { color: COLORS.amber }]}>Locked</Text>
                     </View>
+                  ) : item.hasAlertDot ? (
+                    <View
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: 5,
+                        backgroundColor: '#DC2626',
+                      }}
+                    />
                   ) : item.badge ? (
                     <View
                       style={[

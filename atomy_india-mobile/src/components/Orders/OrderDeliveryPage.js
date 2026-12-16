@@ -731,6 +731,12 @@ export default function OrderDeliveryPage({
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [activeInvoiceOrder, setActiveInvoiceOrder] = useState(null);
   const [localOrdersOverrides, setLocalOrdersOverrides] = useState({});
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const [detailOrder, setDetailOrder] = useState(null);
+  const [statusFilters, setStatusFilters] = useState([]);
+  const [timeFilter, setTimeFilter] = useState('');
+  const [draftStatusFilters, setDraftStatusFilters] = useState([]);
+  const [draftTimeFilter, setDraftTimeFilter] = useState('');
 
   // Mobile Modals State
   const [cancelModalOrder, setCancelModalOrder] = useState(null);
@@ -793,6 +799,26 @@ export default function OrderDeliveryPage({
   };
 
   // Sync reviews from AsyncStorage, browser localStorage, and backend
+  const [sessionDeliveryPin, setSessionDeliveryPin] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        let raw = await AsyncStorage.getItem('atomy_user_session');
+        if (!raw && typeof window !== 'undefined' && window.localStorage) {
+          raw = window.localStorage.getItem('atomy_user_session');
+        }
+        if (raw && active) {
+          const parsed = JSON.parse(raw);
+          const pin = parsed?.deliveryPin || parsed?.user?.deliveryPin || '';
+          if (pin) setSessionDeliveryPin(String(pin));
+        }
+      } catch {}
+    })();
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -1228,10 +1254,35 @@ export default function OrderDeliveryPage({
   };
 
   const filteredOrders = useMemo(() => {
+    const now = Date.now();
     return orders.filter((o) => {
-      if (activeFilter === 'delivered' && o.status !== 'Delivered') return false;
-      if (activeFilter === 'in_transit' && o.status !== 'In Transit') return false;
-      if (activeFilter === 'processing' && o.status !== 'Processing') return false;
+      const stLower = String(o.status || '').toLowerCase();
+      if (activeFilter === 'delivered' && stLower !== 'delivered' && stLower !== 'collected') return false;
+      if (activeFilter === 'in_transit' && !stLower.includes('transit') && !stLower.includes('ship') && !stLower.includes('out for')) return false;
+      if (activeFilter === 'processing' && !stLower.includes('process') && !stLower.includes('prepar') && !stLower.includes('placed')) return false;
+
+      if (statusFilters.length > 0) {
+        const matchesAnyStatus = statusFilters.some((sf) => {
+          if (sf === 'delivered') return stLower === 'delivered' || stLower === 'collected';
+          if (sf === 'cancelled') return stLower.includes('cancel');
+          if (sf === 'returned') return stLower.includes('return') || stLower.includes('refund') || stLower.includes('replac');
+          if (sf === 'on_the_way') return !stLower.includes('cancel') && stLower !== 'delivered' && stLower !== 'collected';
+          return false;
+        });
+        if (!matchesAnyStatus) return false;
+      }
+
+      if (timeFilter) {
+        const rawDate = o.createdAt || o.date || '';
+        const parsedTime = Date.parse(rawDate);
+        if (!Number.isNaN(parsedTime)) {
+          const year = new Date(parsedTime).getFullYear();
+          if (timeFilter === 'last_30' && (now - parsedTime) > 30 * 24 * 60 * 60 * 1000) return false;
+          if (timeFilter === '2026' && year !== 2026) return false;
+          if (timeFilter === '2025' && year !== 2025) return false;
+          if (timeFilter === 'older' && year >= 2025) return false;
+        }
+      }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -1242,7 +1293,7 @@ export default function OrderDeliveryPage({
       }
       return true;
     });
-  }, [orders, activeFilter, searchQuery]);
+  }, [orders, activeFilter, statusFilters, timeFilter, searchQuery]);
 
   return (
     <View style={styles.container}>
@@ -1299,7 +1350,306 @@ export default function OrderDeliveryPage({
         </View>
       </View>
 
-      {/* MAIN SCROLLABLE CONTENT */}
+      {/* MAIN SCROLLABLE CONTENT OR ORDER DETAILS PAGE */}
+      {detailOrder ? (() => {
+        const dOrd = orders.find((o) => o.id === detailOrder.id) || detailOrder;
+        const dStatusLower = (dOrd.status || '').toLowerCase();
+        const dIsDelivered = dStatusLower === 'delivered' || dStatusLower === 'collected' || (computeTargetStage(dOrd) >= (isStorePickupOrder(dOrd) ? 4 : 5));
+        const dIsCancelled = dStatusLower.includes('cancel');
+        const dIsReplacement = dStatusLower.includes('replac');
+        const dItems = (Array.isArray(dOrd.items) && dOrd.items.length > 0)
+          ? dOrd.items
+          : [{
+              id: dOrd.productId || dOrd.id,
+              name: dOrd.title || dOrd.productName || 'Atomy Product',
+              price: dOrd.price || dOrd.totalAmount,
+              qty: dOrd.itemsCount || 1,
+              pv: dOrd.pv,
+            }];
+
+        return (
+          <ScrollView
+            style={styles.scrollList}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.detailBackRow}>
+              <TouchableOpacity
+                style={styles.detailBackBtn}
+                onPress={() => setDetailOrder(null)}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="arrow-back" size={18} color="#08267E" />
+                <Text style={styles.detailBackText}>Back to Orders</Text>
+              </TouchableOpacity>
+              <Text style={styles.detailPageHeading}>Order Details</Text>
+            </View>
+
+            <View style={styles.orderCard}>
+              <View style={styles.orderCardHeader}>
+                <View style={styles.orderCardHeaderLeft}>
+                  <Text style={styles.orderIdText}>Order #{dOrd.id}</Text>
+                  <Text style={styles.orderDateText}>Placed on {dOrd.date}</Text>
+                </View>
+                <View style={[
+                  styles.statusBadge,
+                  dIsDelivered ? styles.statusBadgeDelivered : dIsCancelled ? styles.statusBadgeCancelled : styles.statusBadgeTransit,
+                ]}>
+                  <Ionicons
+                    name={dIsDelivered ? 'checkmark-circle' : dIsCancelled ? 'close-circle' : 'airplane-outline'}
+                    size={13}
+                    color={dIsDelivered ? '#16A34A' : dIsCancelled ? '#DC2626' : '#08267E'}
+                  />
+                  <Text style={[
+                    styles.statusBadgeText,
+                    dIsDelivered ? styles.statusBadgeTextDelivered : dIsCancelled ? styles.statusBadgeTextCancelled : styles.statusBadgeTransit,
+                  ]}>
+                    {dOrd.status}
+                  </Text>
+                </View>
+              </View>
+
+              {dIsDelivered && (
+                <View style={styles.deliveredSuccessBanner}>
+                  <Ionicons name="checkmark-done-circle" size={16} color="#16A34A" />
+                  <Text style={styles.deliveredSuccessText}>
+                    Delivered on {dOrd.deliveredDate || dOrd.date}
+                  </Text>
+                </View>
+              )}
+
+              <View style={styles.cardDivider} />
+
+              <View style={styles.orderProductsContainer}>
+                {dItems.map((it, idx) => {
+                  const itImg = resolveOrderProductImage(it, dOrd);
+                  const itName = it.name || it.productName || it.title || dOrd.title || 'Atomy Product';
+                  const itQty = it.qty || it.quantity || 1;
+                  const itPrice = it.price || it.total;
+                  const itemPv = (it.pv && Number(it.pv) > 0) ? Number(it.pv) : Math.round((Number(itPrice) || 0) * 4.5);
+
+                  return (
+                    <View key={it.id || idx} style={[styles.orderProductRow, idx > 0 && styles.orderProductRowBorder]}>
+                      <TouchableOpacity
+                        style={styles.orderProductImgBox}
+                        onPress={() => onProductClick && onProductClick({ ...it, id: it.id || it.productId || dOrd.productId, name: itName, image: itImg, img: itImg })}
+                        activeOpacity={onProductClick ? 0.82 : 1}
+                      >
+                        <Image source={{ uri: itImg }} style={styles.orderProductImg} resizeMode="contain" />
+                      </TouchableOpacity>
+                      <View style={styles.orderProductDetailsCol}>
+                        <Text style={styles.orderProductTitleText} numberOfLines={2}>{itName}</Text>
+                        <View style={styles.orderProductMetaRow}>
+                          <View style={styles.orderItemQtyPill}>
+                            <Text style={styles.orderItemQtyText}>Qty: {itQty}</Text>
+                          </View>
+                          {itPrice ? (
+                            <Text style={styles.orderItemUnitTotal}>
+                              ₹ {Number(itPrice * (it.price ? itQty : 1)).toLocaleString('en-IN')}
+                            </Text>
+                          ) : null}
+                          {itemPv > 0 ? (
+                            <Text style={styles.orderItemPvText}>• {(itemPv * itQty).toLocaleString('en-IN')} PV</Text>
+                          ) : null}
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+
+              <View style={styles.cardDivider} />
+
+              <View style={styles.detailInfoBlock}>
+                <Text style={styles.detailInfoTitle}>Delivery Address</Text>
+                <Text style={styles.detailInfoText}>
+                  {dOrd.recipient || dOrd.customerName || 'Customer'}
+                  {dOrd.phone || dOrd.customerPhone ? ` • ${dOrd.phone || dOrd.customerPhone}` : ''}
+                </Text>
+                <Text style={styles.detailInfoSub}>
+                  {dOrd.address || dOrd.shippingAddress || 'Standard Delivery Address'}
+                </Text>
+              </View>
+
+              <View style={styles.detailInfoBlock}>
+                <Text style={styles.detailInfoTitle}>Courier &amp; Payment</Text>
+                <Text style={styles.detailInfoSub}>
+                  Courier: {dOrd.courier || 'Blue Dart Express'}{dOrd.awb ? ` • AWB: ${dOrd.awb}` : ''}
+                </Text>
+                <Text style={styles.detailInfoSub}>
+                  Payment: {dOrd.paymentMethod || 'Online Payment'}
+                </Text>
+              </View>
+
+              {!dIsDelivered && !dIsCancelled && (dOrd.customerDeliveryPin || dOrd.deliveryPin || sessionDeliveryPin) && (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#F0F7FF',
+                    borderWidth: 1,
+                    borderColor: '#BFDBFE',
+                    borderRadius: 10,
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                    marginTop: 10,
+                    marginBottom: 8,
+                    gap: 10,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#08267E' }}>
+                      Doorstep Delivery / Pickup PIN
+                    </Text>
+                    <Text style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                      Share this 4-digit PIN with the distributor to confirm delivery.
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1.5,
+                      borderColor: '#08267E',
+                      borderRadius: 8,
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                    }}
+                  >
+                    <Text style={{ fontSize: 16, fontWeight: '800', letterSpacing: 3, color: '#08267E' }}>
+                      {dOrd.customerDeliveryPin || dOrd.deliveryPin || sessionDeliveryPin}
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              <View style={styles.priceRow}>
+                <View>
+                  <Text style={styles.priceLabel}>Total Paid</Text>
+                  <Text style={styles.priceValue}>{dOrd.total}</Text>
+                </View>
+                {dOrd.pv ? (
+                  <View style={styles.pvEarnedBadge}>
+                    <Ionicons name="sparkles" size={13} color="#08267E" />
+                    <Text style={styles.pvEarnedText}>{dOrd.pv}</Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={styles.websiteActionsGroup}>
+                <TouchableOpacity
+                  style={[styles.webActionBtn, styles.webBtnInvoice]}
+                  onPress={() => setActiveInvoiceOrder(dOrd)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="document-text-outline" size={14} color="#475569" />
+                  <Text style={styles.webBtnInvoiceText}>Invoice</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.webActionBtn,
+                    dIsCancelled
+                      ? (expandedOrderId === dOrd.id ? styles.webBtnStatusCancelledActive : styles.webBtnStatusCancelled)
+                      : dIsDelivered
+                      ? (expandedOrderId === dOrd.id ? styles.webBtnStatusDeliveredActive : styles.webBtnStatusDelivered)
+                      : (expandedOrderId === dOrd.id ? styles.webBtnTrackActive : styles.webBtnTrack),
+                  ]}
+                  onPress={() => setExpandedOrderId((prev) => (prev === dOrd.id ? null : dOrd.id))}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={dIsCancelled ? 'close-circle-outline' : dIsDelivered ? 'checkmark-circle-outline' : 'navigate-outline'}
+                    size={14}
+                    color={
+                      expandedOrderId === dOrd.id
+                        ? '#FFFFFF'
+                        : dIsCancelled
+                        ? '#B91C1C'
+                        : dIsDelivered
+                        ? '#065F46'
+                        : '#FFFFFF'
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.webActionBtnText,
+                      dIsCancelled
+                        ? (expandedOrderId === dOrd.id ? { color: '#FFFFFF' } : styles.webBtnStatusCancelledText)
+                        : dIsDelivered
+                        ? (expandedOrderId === dOrd.id ? { color: '#FFFFFF' } : styles.webBtnStatusDeliveredText)
+                        : styles.webBtnTrackText,
+                    ]}
+                  >
+                    {expandedOrderId === dOrd.id
+                      ? (dIsCancelled || dIsDelivered ? 'Hide Status' : 'Hide Tracking')
+                      : (dIsCancelled || dIsDelivered ? 'View Status' : 'Track')}
+                  </Text>
+                </TouchableOpacity>
+
+                {!dIsDelivered && !dIsCancelled && (
+                  <TouchableOpacity
+                    style={[styles.webActionBtn, styles.webBtnCancel]}
+                    onPress={() => handleCancelOrder(dOrd)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="close-circle-outline" size={14} color="#DC2626" />
+                    <Text style={styles.webBtnCancelText}>Cancel Order</Text>
+                  </TouchableOpacity>
+                )}
+
+                {dIsDelivered && !dIsReplacement && (
+                  <TouchableOpacity
+                    style={[styles.webActionBtn, styles.webBtnReplace]}
+                    onPress={() => handleRequestReplacement(dOrd)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="swap-horizontal-outline" size={14} color="#4338CA" />
+                    <Text style={styles.webBtnReplaceText}>Replacement</Text>
+                  </TouchableOpacity>
+                )}
+
+                {dIsDelivered && (
+                  <TouchableOpacity
+                    style={[styles.webActionBtn, styles.webBtnRefund]}
+                    onPress={() => handleRequestReturn(dOrd)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="arrow-undo-outline" size={14} color="#15803D" />
+                    <Text style={styles.webBtnRefundText}>Return &amp; Refund</Text>
+                  </TouchableOpacity>
+                )}
+
+                {dIsDelivered && (
+                  <TouchableOpacity
+                    style={[styles.webActionBtn, styles.webBtnReview]}
+                    onPress={() => handleOpenReviewModal(dOrd)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="star" size={14} color="#B45309" />
+                    <Text style={styles.webBtnReviewText}>Write Review</Text>
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  style={[styles.webActionBtn, styles.webBtnReorder]}
+                  onPress={() => handleReorderOrder(dOrd)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="refresh-outline" size={14} color="#334155" />
+                  <Text style={styles.webBtnReorderText}>Buy it again</Text>
+                </TouchableOpacity>
+              </View>
+
+              {expandedOrderId === dOrd.id && (
+                <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 12 }}>
+                  <VerticalDeliveryStepper order={dOrd} />
+                </View>
+              )}
+            </View>
+          </ScrollView>
+        );
+      })() : (
       <ScrollView
         style={styles.scrollList}
         contentContainerStyle={styles.scrollContent}
@@ -1322,61 +1672,81 @@ export default function OrderDeliveryPage({
           </View>
         ) : (
           <>
-            {/* 4. TRACKING LOOKUP BAR */}
+            {/* 4. SEARCH + FILTER BAR */}
             <View style={styles.searchSection}>
-              <View style={styles.searchBar}>
-                <Ionicons name="search" size={18} color="#64748B" />
-                <TextInput
-                  style={styles.searchInput}
-                  placeholder="Search Order No (e.g. AT-892410)..."
-                  placeholderTextColor="#94A3B8"
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                />
-                {searchQuery.length > 0 && (
-                  <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <Ionicons name="close-circle" size={18} color="#94A3B8" />
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-
-            {/* 5. PAST & DELIVERED ORDERS SECTION (Shown Below the Shipping Status) */}
-            <View style={styles.pastOrdersSectionHeader}>
-              <View style={styles.pastOrdersTitleRow}>
-                <Ionicons name="time-outline" size={18} color="#0F172A" />
-                <Text style={styles.pastOrdersTitle}>PAST &amp; DELIVERED ORDERS</Text>
-                <View style={styles.pastOrdersCountBadge}>
-                  <Text style={styles.pastOrdersCountText}>{filteredOrders.length}</Text>
+              <View style={styles.searchRow}>
+                <View style={[styles.searchBar, { flex: 1 }]}>
+                  <Ionicons name="search" size={18} color="#64748B" />
+                  <TextInput
+                    style={styles.searchInput}
+                    placeholder="Search Order No (e.g. AT-892410)..."
+                    placeholderTextColor="#94A3B8"
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                  />
+                  {searchQuery.length > 0 && (
+                    <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                    </TouchableOpacity>
+                  )}
                 </View>
-              </View>
-              <Text style={styles.pastOrdersSubtitle}>
-                Successful delivered consignments &amp; past order history
-              </Text>
-            </View>
-
-            {/* Filter Pills: All, Delivered, In Transit, Processing */}
-            <View style={styles.historyFilterStrip}>
-              {[
-                { key: 'all', label: 'All Orders' },
-                { key: 'delivered', label: 'Delivered' },
-                { key: 'in_transit', label: 'In Transit' },
-                { key: 'processing', label: 'Processing' },
-              ].map((tab) => {
-                const isActive = activeFilter === tab.key;
-                return (
-                  <TouchableOpacity
-                    key={tab.key}
-                    style={[styles.historyFilterTab, isActive && styles.historyFilterTabActive]}
-                    onPress={() => setActiveFilter(tab.key)}
-                    activeOpacity={0.75}
+                <TouchableOpacity
+                  style={styles.filterToggleBtn}
+                  onPress={() => {
+                    setDraftStatusFilters(statusFilters);
+                    setDraftTimeFilter(timeFilter);
+                    setShowFilterMenu(true);
+                  }}
+                  activeOpacity={0.75}
+                >
+                  <View style={{ width: 18, height: 14, justifyContent: 'space-between', paddingVertical: 1 }}>
+                    <View style={{ height: 2, backgroundColor: (statusFilters.length > 0 || !!timeFilter) ? '#08267E' : '#0F172A', borderRadius: 1, justifyContent: 'center' }}>
+                      <View style={{ position: 'absolute', left: 3, width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF', borderWidth: 1.8, borderColor: (statusFilters.length > 0 || !!timeFilter) ? '#08267E' : '#0F172A' }} />
+                    </View>
+                    <View style={{ height: 2, backgroundColor: (statusFilters.length > 0 || !!timeFilter) ? '#08267E' : '#0F172A', borderRadius: 1, justifyContent: 'center' }}>
+                      <View style={{ position: 'absolute', right: 3, width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF', borderWidth: 1.8, borderColor: (statusFilters.length > 0 || !!timeFilter) ? '#08267E' : '#0F172A' }} />
+                    </View>
+                  </View>
+                  <Text
+                    style={[
+                      styles.filterToggleText,
+                      (statusFilters.length > 0 || !!timeFilter) && { color: '#08267E', fontWeight: '800' },
+                    ]}
                   >
-                    <Text style={[styles.historyFilterTabText, isActive && styles.historyFilterTabTextActive]}>
-                      {tab.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                    Filters
+                  </Text>
+                  {(statusFilters.length > 0 || !!timeFilter) && (
+                    <View style={styles.filterActiveDot} />
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.historyFilterStrip}
+              >
+                {[
+                  { key: 'all', label: 'All Orders' },
+                  { key: 'delivered', label: 'Delivered' },
+                  { key: 'in_transit', label: 'In Transit' },
+                  { key: 'processing', label: 'Processing' },
+                ].map((tab) => {
+                  const isActive = activeFilter === tab.key;
+                  return (
+                    <TouchableOpacity
+                      key={tab.key}
+                      style={[styles.historyFilterTab, isActive && styles.historyFilterTabActive]}
+                      onPress={() => setActiveFilter(tab.key)}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={[styles.historyFilterTabText, isActive && styles.historyFilterTabTextActive]}>
+                        {tab.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
             </View>
 
         {/* 6. ORDERS LIST BELOW SHIPPING STATUS */}
@@ -1407,350 +1777,51 @@ export default function OrderDeliveryPage({
             const isInTransit = !isCancelled && (statusLower.includes('ship') || statusLower.includes('transit') || statusLower.includes('out for'));
             const isCurrentlyTracked = !isCancelled && (expandedOrderId === ord.id || selectedTrackOrder?.id === ord.id);
 
+            const firstItem = (Array.isArray(ord.items) && ord.items.length > 0)
+              ? ord.items[0]
+              : {
+                  id: ord.productId || ord.id,
+                  name: ord.title || ord.productName || 'Atomy Product',
+                };
+            const firstImg = resolveOrderProductImage(firstItem, ord);
+            const firstTitle = firstItem.name || firstItem.productName || firstItem.title || ord.title || 'Atomy Product';
+            const extraCount = Array.isArray(ord.items) && ord.items.length > 1 ? ord.items.length - 1 : 0;
+
+            const statusColor = isDelivered ? '#16A34A' : isCancelled ? '#DC2626' : '#08267E';
+            const statusIcon = isDelivered
+              ? 'checkmark-circle'
+              : isCancelled
+              ? 'close-circle'
+              : isInTransit
+              ? 'airplane-outline'
+              : 'time-outline';
+            const statusLabel = isDelivered
+              ? `Delivered on ${ord.deliveredDate || ord.date}`
+              : `${ord.status}${ord.date ? ` • ${ord.date}` : ''}`;
+
             return (
-              <View key={ord.id} style={[styles.orderCard, isCurrentlyTracked && styles.orderCardTracked]}>
-                {/* Order Header */}
-                <View style={styles.orderCardHeader}>
-                  <View style={styles.orderCardHeaderLeft}>
-                    <Text style={styles.orderIdText} numberOfLines={1}>Order #{ord.id}</Text>
-                    <Text style={styles.orderDateText}>Placed on {ord.date}</Text>
-                  </View>
-
-                  <View style={[
-                    styles.statusBadge,
-                    isGreenStatus ? styles.statusBadgeDelivered : isCancelled ? styles.statusBadgeCancelled : styles.statusBadgeTransit,
-                  ]}>
-                    <Ionicons
-                      name={isGreenStatus ? 'checkmark-circle' : isCancelled ? 'close-circle' : 'airplane-outline'}
-                      size={13}
-                      color={isGreenStatus ? '#16A34A' : isCancelled ? '#DC2626' : '#08267E'}
-                    />
-                    <Text style={[
-                      styles.statusBadgeText,
-                      isGreenStatus ? styles.statusBadgeTextDelivered : isCancelled ? styles.statusBadgeTextCancelled : styles.statusBadgeTransit,
-                    ]} numberOfLines={1}>
-                      {ord.status}
+              <TouchableOpacity
+                key={ord.id}
+                style={styles.deliveredCompactCard}
+                onPress={() => setDetailOrder(ord)}
+                activeOpacity={0.75}
+              >
+                <View style={styles.orderProductImgBox}>
+                  <Image source={{ uri: firstImg }} style={styles.orderProductImg} resizeMode="contain" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.deliveredCompactStatusRow}>
+                    <Ionicons name={statusIcon} size={15} color={statusColor} />
+                    <Text style={[styles.deliveredCompactDateText, { color: statusColor }]} numberOfLines={1}>
+                      {statusLabel}
                     </Text>
                   </View>
+                  <Text style={styles.deliveredCompactMetaText} numberOfLines={1}>
+                    {firstTitle}{extraCount > 0 ? ` + ${extraCount} more` : ''}
+                  </Text>
                 </View>
-
-                <View style={styles.cardDivider} />
-
-                {/* Items in this Order (with Authentic Product Thumbnail Images) */}
-                {(() => {
-                  const orderItems = (Array.isArray(ord.items) && ord.items.length > 0)
-                    ? ord.items
-                    : [{
-                        id: ord.productId || ord.id,
-                        name: ord.title || ord.productName || 'Atomy Product',
-                        price: ord.price || ord.totalAmount,
-                        qty: ord.itemsCount || 1,
-                        pv: ord.pv,
-                      }];
-
-                  return (
-                    <View style={styles.orderProductsContainer}>
-                      {orderItems.map((it, idx) => {
-                        const itImg = resolveOrderProductImage(it, ord);
-                        const itName = it.name || it.productName || it.title || ord.title || 'Atomy Product';
-                        const itQty = it.qty || it.quantity || 1;
-                        const itPrice = it.price || it.total;
-
-                        return (
-                          <View key={it.id || idx} style={[styles.orderProductRow, idx > 0 && styles.orderProductRowBorder]}>
-                            <TouchableOpacity
-                              style={styles.orderProductImgBox}
-                              onPress={() => onProductClick && onProductClick({ ...it, id: it.id || it.productId || ord.productId, name: itName, image: itImg, img: itImg })}
-                              activeOpacity={onProductClick ? 0.82 : 1}
-                            >
-                              <Image
-                                source={{ uri: itImg }}
-                                style={styles.orderProductImg}
-                                resizeMode="contain"
-                              />
-                            </TouchableOpacity>
-
-                            <View style={styles.orderProductDetailsCol}>
-                              <TouchableOpacity
-                                onPress={() => onProductClick && onProductClick({ ...it, id: it.id || it.productId || ord.productId, name: itName, image: itImg, img: itImg })}
-                                activeOpacity={onProductClick ? 0.82 : 1}
-                              >
-                                <Text style={styles.orderProductTitleText} numberOfLines={2}>
-                                  {itName}
-                                </Text>
-                              </TouchableOpacity>
-
-                              <View style={styles.orderProductMetaRow}>
-                                <View style={styles.orderItemQtyPill}>
-                                  <Text style={styles.orderItemQtyText}>Qty: {itQty}</Text>
-                                </View>
-                                {itPrice ? (
-                                  <Text style={styles.orderItemUnitTotal}>
-                                    ₹ {Number(itPrice * (it.price ? itQty : 1)).toLocaleString('en-IN')}
-                                  </Text>
-                                ) : null}
-                                {(() => {
-                                  const itemPv = (it.pv && Number(it.pv) > 0)
-                                    ? Number(it.pv)
-                                    : Math.round((Number(itPrice) || 0) * 4.5);
-                                  return itemPv > 0 ? (
-                                    <Text style={styles.orderItemPvText}>
-                                      • {(itemPv * itQty).toLocaleString('en-IN')} PV
-                                    </Text>
-                                  ) : null;
-                                })()}
-                              </View>
-                            </View>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  );
-                })()}
-
-                {/* Courier info */}
-                <View style={styles.courierInfoRow}>
-                  <Ionicons name="car-outline" size={15} color="#64748B" style={{ marginTop: 1 }} />
-                  <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2 }}>
-                    <Text style={styles.courierText}>
-                      Courier: <Text style={styles.courierBold}>{ord.courier || 'Blue Dart Express'}</Text>
-                    </Text>
-                    {ord.awb ? (
-                      <Text style={styles.courierText}>
-                        • AWB: <Text style={styles.courierBold}>{ord.awb}</Text>
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-
-                {/* Delivery SLA & Target Deadline */}
-                {(() => {
-                  const estDate = ord.estimatedDeliveryDate || ord.estimatedDelivery;
-                  const isRemote = /forest|mountain|hills?|ghat|ooty|nilgiris|kodaikanal|yercaud|munnar|wayanad|valparai|coonoor|shimla|manali|kullu|leh|ladakh|jammu|kashmir|uttarkashi|chamoli|nainital|mussoorie|arunachal|sikkim|meghalaya|nagaland|mizoram|manipur/i.test(ord.shippingAddress || '');
-                  const slaText = isRemote ? '3-Day SLA (Mountain/Forest)' : '2-Day SLA (Nearby Hub)';
-                  return (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4, marginBottom: 4 }}>
-                      <Ionicons name="time-outline" size={13} color="#08267E" />
-                      <Text style={{ fontSize: 11.5, color: '#08267E', fontWeight: '600' }}>
-                        Delivery SLA: {slaText} {estDate ? `• Target: ${estDate}` : ''}
-                      </Text>
-                    </View>
-                  );
-                })()}
-
-                {/* Successful Delivery Confirmation Banner */}
-                {isDelivered && (
-                  <View style={styles.deliveredSuccessBanner}>
-                    <Ionicons name="checkmark-done-circle" size={16} color="#16A34A" />
-                    <Text style={styles.deliveredSuccessText}>
-                      Successfully Delivered on {ord.deliveredDate || ord.date} • Verified Handover
-                    </Text>
-                  </View>
-                )}
-
-                {/* Pricing & PV */}
-                <View style={styles.priceRow}>
-                  <View>
-                    <Text style={styles.priceLabel}>Total Paid</Text>
-                    <Text style={styles.priceValue}>{ord.total}</Text>
-                  </View>
-                  {(() => {
-                    const orderPv = (ord.pv && ord.pv !== '0 PV')
-                      ? ord.pv
-                      : (() => {
-                          const items = (Array.isArray(ord.items) && ord.items.length > 0) ? ord.items : [];
-                          const calcPv = items.reduce((s, it) => {
-                            const p = (it.pv && Number(it.pv) > 0) ? Number(it.pv) : Math.round((Number(it.price) || 0) * 4.5);
-                            return s + (p * (it.qty || 1));
-                          }, 0);
-                          if (calcPv > 0) return `${calcPv.toLocaleString('en-IN')} PV`;
-                          const rawPrice = typeof ord.total === 'string' ? parseFloat(ord.total.replace(/[^0-9.]/g, '')) || 0 : Number(ord.total || 0);
-                          return rawPrice > 0 ? `${Math.round(rawPrice * 4.5).toLocaleString('en-IN')} PV` : null;
-                        })();
-                    return orderPv ? (
-                      <View style={styles.pvEarnedBadge}>
-                        <Ionicons name="sparkles" size={13} color="#08267E" />
-                        <Text style={styles.pvEarnedText}>{orderPv}</Text>
-                      </View>
-                    ) : null;
-                  })()}
-                </View>
-
-                {/* Authentic Website Action Buttons Group (flex-wrap row matching website 1-to-1) */}
-                <View style={styles.websiteActionsGroup}>
-                  {/* 1. Invoice */}
-                  <TouchableOpacity
-                    style={[styles.webActionBtn, styles.webBtnInvoice]}
-                    onPress={() => setActiveInvoiceOrder(ord)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="document-text-outline" size={14} color="#475569" />
-                    <Text style={styles.webBtnInvoiceText}>Invoice</Text>
-                  </TouchableOpacity>
-
-                  {/* 2. Track / View Status */}
-                  <TouchableOpacity
-                    style={[
-                      styles.webActionBtn,
-                      isCancelled
-                        ? (expandedOrderId === ord.id ? styles.webBtnStatusCancelledActive : styles.webBtnStatusCancelled)
-                        : isDelivered
-                        ? (expandedOrderId === ord.id ? styles.webBtnStatusDeliveredActive : styles.webBtnStatusDelivered)
-                        : (expandedOrderId === ord.id ? styles.webBtnTrackActive : styles.webBtnTrack),
-                    ]}
-                    onPress={() => setExpandedOrderId(prev => prev === ord.id ? null : ord.id)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons
-                      name={
-                        isCancelled
-                          ? 'close-circle-outline'
-                          : isDelivered
-                          ? 'checkmark-circle-outline'
-                          : 'navigate-outline'
-                      }
-                      size={14}
-                      color={
-                        expandedOrderId === ord.id
-                          ? '#FFFFFF'
-                          : isCancelled
-                          ? '#B91C1C'
-                          : isDelivered
-                          ? '#065F46'
-                          : '#FFFFFF'
-                      }
-                    />
-                    <Text
-                      style={[
-                        styles.webActionBtnText,
-                        isCancelled
-                          ? (expandedOrderId === ord.id ? { color: '#FFFFFF' } : styles.webBtnStatusCancelledText)
-                          : isDelivered
-                          ? (expandedOrderId === ord.id ? { color: '#FFFFFF' } : styles.webBtnStatusDeliveredText)
-                          : styles.webBtnTrackText,
-                      ]}
-                    >
-                      {expandedOrderId === ord.id
-                        ? (isCancelled || isDelivered ? 'Hide Status' : 'Hide Tracking')
-                        : (isCancelled || isDelivered ? 'View Status' : 'Track')}
-                    </Text>
-                  </TouchableOpacity>
-
-                  {/* 3. Cancel Order (when not delivered and not cancelled) */}
-                  {canCancel && (
-                    <TouchableOpacity
-                      style={[styles.webActionBtn, styles.webBtnCancel]}
-                      onPress={() => handleCancelOrder(ord)}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons name="close-circle-outline" size={14} color="#DC2626" />
-                      <Text style={styles.webBtnCancelText}>Cancel Order</Text>
-                    </TouchableOpacity>
-                  )}
-
-                  {/* 4. Replacement (Delivered only, not already requested) */}
-                  {isDelivered && !isReplacement && (
-                    <TouchableOpacity
-                      style={[styles.webActionBtn, styles.webBtnReplace]}
-                      onPress={() => handleRequestReplacement(ord)}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons name="swap-horizontal-outline" size={14} color="#4338CA" />
-                      <Text style={styles.webBtnReplaceText}>Replacement</Text>
-                    </TouchableOpacity>
-                  )}
-
-                  {/* 5. Return & Refund (Delivered only) */}
-                  {isDelivered && (
-                    <TouchableOpacity
-                      style={[styles.webActionBtn, styles.webBtnRefund]}
-                      onPress={() => handleRequestReturn(ord)}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons name="arrow-undo-outline" size={14} color="#15803D" />
-                      <Text style={styles.webBtnRefundText}>Return &amp; Refund</Text>
-                    </TouchableOpacity>
-                  )}
-
-                  {/* 6. Write Review / Reviewed (Delivered only) */}
-                  {isDelivered && (() => {
-                    const firstItem = (Array.isArray(ord.items) && ord.items.length > 0) ? ord.items[0] : null;
-                    const prodId = firstItem?.id || firstItem?.productId || firstItem?._id || '';
-                    const isReviewed = Boolean(reviewedOrdersMap[`${ord.id || ord.orderId}_${prodId}`] || reviewedOrdersMap[ord.id || ord.orderId]);
-
-                    return (
-                      <TouchableOpacity
-                        style={[styles.webActionBtn, isReviewed ? styles.webBtnReviewed : styles.webBtnReview]}
-                        onPress={() => handleOpenReviewModal(ord)}
-                        activeOpacity={0.8}
-                      >
-                        <Ionicons
-                          name={isReviewed ? "checkmark-circle" : "star"}
-                          size={14}
-                          color={isReviewed ? "#047857" : "#B45309"}
-                        />
-                        <Text style={isReviewed ? styles.webBtnReviewedText : styles.webBtnReviewText}>
-                          {isReviewed ? 'Reviewed' : 'Write Review'}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })()}
-
-                  {/* 7. Buy it again (Reorder) */}
-                  <TouchableOpacity
-                    style={[styles.webActionBtn, styles.webBtnReorder]}
-                    onPress={() => handleReorderOrder(ord)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="refresh-outline" size={14} color="#334155" />
-                    <Text style={styles.webBtnReorderText}>Buy it again</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Inline Vertical Delivery / Cancellation Tracking Stepper (Matching Website) */}
-                {expandedOrderId === ord.id && (
-                  <View style={styles.orderInlineTrackerBox}>
-                    <View style={styles.inlineTrackerHeader}>
-                      <View style={styles.inlineTrackerMeta}>
-                        <Text style={styles.inlineMetaText}>
-                          Carrier: <Text style={styles.courierBold}>{isCancelled ? 'Transit Halted' : (ord.courier || 'Blue Dart Express')}</Text>
-                          <Text style={styles.inlineMetaSep}> • </Text>
-                          AWB: <Text style={styles.monoBold}>{ord.awb || `BD-${ord.id}`}</Text>
-                        </Text>
-                      </View>
-                      <TouchableOpacity
-                        style={styles.inlineTrackerCloseBtn}
-                        onPress={() => setExpandedOrderId(null)}
-                        activeOpacity={0.7}
-                      >
-                        <Ionicons name="close" size={14} color="#64748B" />
-                        <Text style={styles.inlineTrackerCloseText}>Close</Text>
-                      </TouchableOpacity>
-                    </View>
-
-                    <VerticalDeliveryStepper order={ord} defaultMode="vertical" />
-
-                    <View style={styles.inlineTrackerDestination}>
-                      <Ionicons name="location-outline" size={14} color="#08267E" />
-                      <Text style={styles.inlineTrackerDestText} numberOfLines={2}>
-                        Shipping to: <Text style={{ fontWeight: '700', color: '#1E293B' }}>{ord.shippingAddress || 'Registered Delivery Address'}</Text>
-                      </Text>
-                    </View>
-                  </View>
-                )}
-
-                {/* 30-Day Money-Back & Free Replacement Policy Link */}
-                {(isDelivered || isInTransit) && (
-                  <TouchableOpacity
-                    style={styles.policyLinkRow}
-                    onPress={() => { setActiveRulesTab('refund_guarantee'); setIsRulesModalOpen(true); }}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="information-circle-outline" size={13} color="#08267E" />
-                    <Text style={styles.policyLinkText}>View 30-Day Money-Back &amp; Free Replacement Policy &gt;</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+                <Ionicons name="chevron-forward" size={18} color="#475569" />
+              </TouchableOpacity>
             );
           })
         )}
@@ -1759,6 +1830,133 @@ export default function OrderDeliveryPage({
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      )}
+
+      {/* ========================================================
+          FILTERS BOTTOM SHEET MODAL (Flipkart-style)
+          ======================================================== */}
+      <Modal
+        visible={showFilterMenu}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowFilterMenu(false)}
+      >
+        <View style={styles.filterSheetBackdrop}>
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setShowFilterMenu(false)}
+          />
+          <View style={styles.filterSheetContainer}>
+            <View style={styles.filterSheetHeader}>
+              <Text style={styles.filterSheetTitle}>Filters</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setDraftStatusFilters([]);
+                  setDraftTimeFilter('');
+                }}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.filterClearText,
+                    (draftStatusFilters.length > 0 || !!draftTimeFilter) && { color: '#08267E' },
+                  ]}
+                >
+                  Clear Filter
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.filterSectionTitle}>Order Status</Text>
+            <View style={styles.filterChipWrap}>
+              {[
+                { key: 'on_the_way', label: 'On the way' },
+                { key: 'delivered', label: 'Delivered' },
+                { key: 'cancelled', label: 'Cancelled' },
+                { key: 'returned', label: 'Returned' },
+              ].map((opt) => {
+                const selected = draftStatusFilters.includes(opt.key);
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[styles.filterSheetChip, selected && styles.filterSheetChipSelected]}
+                    onPress={() => {
+                      setDraftStatusFilters((prev) =>
+                        prev.includes(opt.key) ? prev.filter((k) => k !== opt.key) : [...prev, opt.key]
+                      );
+                    }}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.filterSheetChipText, selected && styles.filterSheetChipTextSelected]}>
+                      {opt.label}
+                    </Text>
+                    <Ionicons
+                      name={selected ? 'checkmark' : 'add'}
+                      size={16}
+                      color={selected ? '#FFFFFF' : '#08267E'}
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={styles.filterSectionTitle}>Order Time</Text>
+            <View style={styles.filterChipWrap}>
+              {[
+                { key: 'last_30', label: 'Last 30 days' },
+                { key: '2026', label: '2026' },
+                { key: '2025', label: '2025' },
+                { key: 'older', label: 'Older' },
+              ].map((opt) => {
+                const selected = draftTimeFilter === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[styles.filterSheetChip, selected && styles.filterSheetChipSelected]}
+                    onPress={() => setDraftTimeFilter((prev) => (prev === opt.key ? '' : opt.key))}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.filterSheetChipText, selected && styles.filterSheetChipTextSelected]}>
+                      {opt.label}
+                    </Text>
+                    <Ionicons
+                      name={selected ? 'checkmark' : 'add'}
+                      size={16}
+                      color={selected ? '#FFFFFF' : '#08267E'}
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={styles.filterSheetFooter}>
+              <TouchableOpacity
+                style={styles.filterSheetCancelBtn}
+                onPress={() => setShowFilterMenu(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.filterSheetCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.filterSheetApplyBtn,
+                  (draftStatusFilters.length > 0 || !!draftTimeFilter || statusFilters.length > 0 || !!timeFilter) &&
+                    styles.filterSheetApplyBtnActive,
+                ]}
+                onPress={() => {
+                  setStatusFilters(draftStatusFilters);
+                  setTimeFilter(draftTimeFilter);
+                  setShowFilterMenu(false);
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.filterSheetApplyText}>Apply</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* ========================================================
           MODAL 1: MOBILE PRE-DISPATCH CANCELLATION MODAL
@@ -2679,10 +2877,212 @@ const styles = StyleSheet.create({
   },
   searchSection: {
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  filterToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 42,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+  },
+  filterToggleText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  filterActiveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#08267E',
+    marginLeft: 1,
+  },
+  filterSheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  filterSheetContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 24,
+  },
+  filterSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  filterSheetTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  filterClearText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#94A3B8',
+  },
+  filterSectionTitle: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginTop: 6,
+    marginBottom: 10,
+  },
+  filterChipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 16,
+  },
+  filterSheetChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+  },
+  filterSheetChipSelected: {
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
+  },
+  filterSheetChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  filterSheetChipTextSelected: {
+    color: '#FFFFFF',
+  },
+  filterSheetFooter: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  filterSheetCancelBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#08267E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  filterSheetCancelText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#08267E',
+  },
+  filterSheetApplyBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#94A3B8',
+  },
+  filterSheetApplyBtnActive: {
+    backgroundColor: '#08267E',
+  },
+  filterSheetApplyText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  deliveredCompactCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  deliveredCompactStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 4,
+  },
+  deliveredCompactDateText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  deliveredCompactMetaText: {
+    fontSize: 13,
+    color: '#64748B',
+    fontWeight: '400',
+  },
+  detailBackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 6,
+  },
+  detailBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: '#EFF6FF',
+  },
+  detailBackText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#08267E',
+  },
+  detailPageHeading: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  detailInfoBlock: {
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  detailInfoTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 3,
+  },
+  detailInfoText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 2,
+  },
+  detailInfoSub: {
+    fontSize: 12,
+    color: '#475569',
+    lineHeight: 17,
   },
   searchBar: {
     flexDirection: 'row',
@@ -3241,26 +3641,28 @@ const styles = StyleSheet.create({
   // History Filter Strip
   historyFilterStrip: {
     flexDirection: 'row',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    gap: 8,
+    alignItems: 'center',
+    paddingHorizontal: 2,
+    paddingTop: 12,
+    paddingBottom: 4,
+    gap: 10,
   },
   historyFilterTab: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#CBD5E1',
   },
   historyFilterTabActive: {
     backgroundColor: '#08267E',
     borderColor: '#08267E',
   },
   historyFilterTabText: {
-    fontSize: 11.5,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#475569',
+    color: '#334155',
   },
   historyFilterTabTextActive: {
     color: '#FFFFFF',

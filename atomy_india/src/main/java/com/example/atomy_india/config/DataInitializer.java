@@ -31,6 +31,7 @@ public class DataInitializer implements CommandLineRunner {
     private final IndiaPincodeRepository indiaPincodeRepository;
     private final DistributorRepository distributorRepository;
     private final DistributorInventoryRepository distributorInventoryRepository;
+    private final DistributorHierarchyRepository distributorHierarchyRepository;
     private final MongoTemplate mongoTemplate;
 
     public DataInitializer(CustomerUserRepository customerUserRepository,
@@ -43,6 +44,7 @@ public class DataInitializer implements CommandLineRunner {
                            IndiaPincodeRepository indiaPincodeRepository,
                            DistributorRepository distributorRepository,
                            DistributorInventoryRepository distributorInventoryRepository,
+                           DistributorHierarchyRepository distributorHierarchyRepository,
                            MongoTemplate mongoTemplate) {
         this.customerUserRepository = customerUserRepository;
         this.membershipRepository = membershipRepository;
@@ -54,6 +56,7 @@ public class DataInitializer implements CommandLineRunner {
         this.indiaPincodeRepository = indiaPincodeRepository;
         this.distributorRepository = distributorRepository;
         this.distributorInventoryRepository = distributorInventoryRepository;
+        this.distributorHierarchyRepository = distributorHierarchyRepository;
         this.mongoTemplate = mongoTemplate;
     }
 
@@ -75,7 +78,8 @@ public class DataInitializer implements CommandLineRunner {
                 "customer_notifications",
                 "admin_profiles",
                 "india_pincodes",
-                "distributors"
+                "distributors",
+                "distributor_hierarchy"
         };
         for (String col : requiredCollections) {
             try {
@@ -343,6 +347,77 @@ public class DataInitializer implements CommandLineRunner {
                     distributorRepository.save(d);
                 });
             }
+
+            // Link Krishnapuram (LEFT) and Gopal (RIGHT) hubs under Selva Hub (DIST-635002)
+            distributorRepository.findByDistributorId("DIST-635002").ifPresent(selvaHub -> {
+                String selvaBossName = selvaHub.getContactPerson() != null ? selvaHub.getContactPerson() : "Selva Kumar";
+                List<DistributorUser> allHubs = distributorRepository.findAll();
+                DistributorUser krishnapuram = allHubs.stream()
+                        .filter(h -> !"SUB_DISTRIBUTOR".equalsIgnoreCase(h.getDistributorRole()))
+                        .filter(h -> "DIST-635202".equalsIgnoreCase(h.getDistributorId())
+                                || "635202".equals(h.getPrimaryPincode())
+                                || (h.getBusinessName() != null && h.getBusinessName().toLowerCase().contains("krishnapuram")))
+                        .findFirst()
+                        .orElse(null);
+                DistributorUser gopal = allHubs.stream()
+                        .filter(h -> !"SUB_DISTRIBUTOR".equalsIgnoreCase(h.getDistributorRole()))
+                        .filter(h -> "DIST-635651".equalsIgnoreCase(h.getDistributorId())
+                                || "635651".equals(h.getPrimaryPincode())
+                                || (h.getBusinessName() != null && h.getBusinessName().toLowerCase().contains("gopal")))
+                        .findFirst()
+                        .orElse(null);
+
+                boolean selvaChanged = false;
+                if (krishnapuram != null) {
+                    krishnapuram.setReferredByDistributorId(selvaHub.getDistributorId());
+                    krishnapuram.setReferredByName(selvaBossName);
+                    krishnapuram.setTreePosition("LEFT");
+                    distributorRepository.save(krishnapuram);
+                    selvaHub.setLeftChildDistributorId(krishnapuram.getDistributorId());
+                    selvaChanged = true;
+                }
+                if (gopal != null) {
+                    gopal.setReferredByDistributorId(selvaHub.getDistributorId());
+                    gopal.setReferredByName(selvaBossName);
+                    gopal.setTreePosition("RIGHT");
+                    distributorRepository.save(gopal);
+                    selvaHub.setRightChildDistributorId(gopal.getDistributorId());
+                    selvaChanged = true;
+                }
+                if (selvaChanged) {
+                    distributorRepository.save(selvaHub);
+                }
+
+                // Persist into dedicated distributor_hierarchy collection
+                DistributorHierarchy selvaHier = distributorHierarchyRepository
+                        .findByDistributorId(selvaHub.getDistributorId())
+                        .orElse(new DistributorHierarchy(selvaHub.getDistributorId()));
+                selvaHier.setTreePosition("ROOT");
+                if (krishnapuram != null) {
+                    selvaHier.setLeftChildDistributorId(krishnapuram.getDistributorId());
+                    DistributorHierarchy kHier = distributorHierarchyRepository
+                            .findByDistributorId(krishnapuram.getDistributorId())
+                            .orElse(new DistributorHierarchy(krishnapuram.getDistributorId()));
+                    kHier.setSponsorDistributorId(selvaHub.getDistributorId());
+                    kHier.setSponsorName(selvaBossName);
+                    kHier.setTreePosition("LEFT");
+                    kHier.setUpdatedAt(LocalDateTime.now());
+                    distributorHierarchyRepository.save(kHier);
+                }
+                if (gopal != null) {
+                    selvaHier.setRightChildDistributorId(gopal.getDistributorId());
+                    DistributorHierarchy gHier = distributorHierarchyRepository
+                            .findByDistributorId(gopal.getDistributorId())
+                            .orElse(new DistributorHierarchy(gopal.getDistributorId()));
+                    gHier.setSponsorDistributorId(selvaHub.getDistributorId());
+                    gHier.setSponsorName(selvaBossName);
+                    gHier.setTreePosition("RIGHT");
+                    gHier.setUpdatedAt(LocalDateTime.now());
+                    distributorHierarchyRepository.save(gHier);
+                }
+                selvaHier.setUpdatedAt(LocalDateTime.now());
+                distributorHierarchyRepository.save(selvaHier);
+            });
 
             // Ensure india_pincodes resets any legacy demo hub links to VACANT
             indiaPincodeRepository.findAll().forEach(pin -> {
