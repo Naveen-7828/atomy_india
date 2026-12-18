@@ -624,6 +624,120 @@ export default function DistributorOverviewTab({
         </div>
       </div>
 
+      {/* Mastership Bonus (1/7 - 7/7) & Binary Leg PV Rollup Card */}
+      {(() => {
+        const personalPv = Number(distributor?.personalPv || 0);
+        const leftLegPv = Number(distributor?.leftLegPv || 0);
+        const rightLegPv = Number(distributor?.rightLegPv || 0);
+        const personalTarget = Number(distributor?.nextPersonalPvTarget || 700001);
+        const legTarget = Number(distributor?.nextLegPvTarget || 2500000);
+        const personalPct = Math.min(100, Math.round((personalPv / personalTarget) * 100));
+        const leftPct = Math.min(100, Math.round((leftLegPv / legTarget) * 100));
+        const rightPct = Math.min(100, Math.round((rightLegPv / legTarget) * 100));
+        const stageLabel = distributor?.mastershipQualified
+          ? `${distributor.mastershipStage} • ${distributor.mastershipRank}`
+          : `0/7 • Next: ${distributor?.nextMastershipRank || 'Sales Master'} (1/7)`;
+
+        return (
+          <div
+            style={{
+              background: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: '16px',
+              padding: '18px 20px',
+              marginBottom: '20px',
+              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#eef2ff', color: '#08267e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Crown size={18} />
+                </div>
+                <div>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
+                    Mastership Bonus &amp; Binary PV Rollup
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                    Dealership Rank: <strong style={{ color: '#08267e' }}>{distributor?.dealershipRank || 'Member'}</strong> • {stageLabel}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab && onNavigateTab('refer')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 14px',
+                  borderRadius: '9px',
+                  border: '1.5px solid #08267e',
+                  background: '#ffffff',
+                  color: '#08267e',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>View Binary Tree PV</span>
+                <ArrowRight size={14} />
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px' }}>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                  <span>Personal PV</span>
+                  <span>{personalPct}%</span>
+                </div>
+                <div style={{ fontSize: '17px', fontWeight: 800, color: '#08267e', margin: '4px 0 6px' }}>
+                  {personalPv.toLocaleString('en-IN')} PV
+                </div>
+                <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{ width: `${personalPct}%`, height: '100%', background: '#08267e', borderRadius: '999px' }} />
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '5px' }}>
+                  Target: {personalTarget.toLocaleString('en-IN')} PV
+                </div>
+              </div>
+
+              <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '12px 14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#1e40af', fontWeight: 600 }}>
+                  <span>Left Leg Group PV</span>
+                  <span>{leftPct}%</span>
+                </div>
+                <div style={{ fontSize: '17px', fontWeight: 800, color: '#1d4ed8', margin: '4px 0 6px' }}>
+                  {leftLegPv.toLocaleString('en-IN')} PV
+                </div>
+                <div style={{ height: '6px', background: '#dbeafe', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{ width: `${leftPct}%`, height: '100%', background: '#2563eb', borderRadius: '999px' }} />
+                </div>
+                <div style={{ fontSize: '11px', color: '#1e40af', marginTop: '5px' }}>
+                  Target: {legTarget.toLocaleString('en-IN')} PV
+                </div>
+              </div>
+
+              <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px', padding: '12px 14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#065f46', fontWeight: 600 }}>
+                  <span>Right Leg Group PV</span>
+                  <span>{rightPct}%</span>
+                </div>
+                <div style={{ fontSize: '17px', fontWeight: 800, color: '#059669', margin: '4px 0 6px' }}>
+                  {rightLegPv.toLocaleString('en-IN')} PV
+                </div>
+                <div style={{ height: '6px', background: '#d1fae5', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{ width: `${rightPct}%`, height: '100%', background: '#059669', borderRadius: '999px' }} />
+                </div>
+                <div style={{ fontSize: '11px', color: '#065f46', marginTop: '5px' }}>
+                  Target: {legTarget.toLocaleString('en-IN')} PV
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* 3. The 5 Core Status KPI Cards (01 Placed, 02 Processing, 03 In Transit, 04 Delivered, 05 Delayed SLA) */}
       <div className="kpi-step-grid five-cols">
         {/* Step 01: PLACED */}

@@ -5,6 +5,8 @@ import com.example.atomy_india.model.*;
 import com.example.atomy_india.repository.*;
 import com.example.atomy_india.service.AdminService;
 import com.example.atomy_india.service.BrevoEmailService;
+import com.example.atomy_india.service.FicdIdService;
+import com.example.atomy_india.service.MastershipRankService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -49,6 +51,9 @@ public class DistributorController {
 
     @Autowired(required = false)
     private StockInterestRequestRepository stockInterestRequestRepository;
+
+    @Autowired(required = false)
+    private FicdIdService ficdIdService;
 
     private void notifyInterestedCustomersIfBackInStock(String distributorId, String productId, String productName, int newStockQty) {
         if (stockInterestRequestRepository == null || newStockQty < 2 || distributorId == null || productId == null) {
@@ -141,8 +146,14 @@ public class DistributorController {
             }
         }
 
+        String ficdId = dist.getFicdId();
+        if ((ficdId == null || ficdId.isBlank()) && ficdIdService != null) {
+            ficdId = ficdIdService.ensureForUser(dist);
+        }
+
         Map<String, Object> resp = new HashMap<>();
         resp.put("distributorId", dist.getDistributorId());
+        resp.put("ficdId", ficdId != null ? ficdId : dist.getDistributorId());
         resp.put("businessName", dist.getBusinessName());
         resp.put("contactPerson", dist.getContactPerson());
         resp.put("email", dist.getEmail());
@@ -169,6 +180,23 @@ public class DistributorController {
         resp.put("lowStockThreshold", dist.getLowStockThreshold());
         resp.put("dispatchSla", dist.getDispatchSla());
         resp.put("deliveryDuration", dist.getDeliveryDuration());
+
+        try {
+            ResponseEntity<?> treeResp = getReferralTree(dist.getEffectiveHubId());
+            if (treeResp.getBody() instanceof Map<?, ?> treeBody && treeBody.get("root") instanceof Map<?, ?> rootMap) {
+                for (String key : List.of(
+                        "personalPv", "leftLegPv", "rightLegPv", "totalGroupPv",
+                        "dealershipRank", "mastershipStage", "mastershipRank", "mastershipQualified",
+                        "nextMastershipStage", "nextMastershipRank", "nextPersonalPvTarget", "nextLegPvTarget"
+                )) {
+                    if (rootMap.containsKey(key)) {
+                        resp.put(key, rootMap.get(key));
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            resp.putAll(MastershipRankService.evaluate(dist.getPersonalPv(), 0L, 0L));
+        }
 
         return ResponseEntity.ok(resp);
     }
@@ -286,8 +314,14 @@ public class DistributorController {
             }
         }
 
+        String ficdId = dist.getFicdId();
+        if ((ficdId == null || ficdId.isBlank()) && ficdIdService != null) {
+            ficdId = ficdIdService.ensureForUser(dist);
+        }
+
         Map<String, Object> resp = new HashMap<>();
         resp.put("distributorId", dist.getDistributorId());
+        resp.put("ficdId", ficdId != null ? ficdId : dist.getDistributorId());
         resp.put("businessName", dist.getBusinessName());
         resp.put("contactPerson", dist.getContactPerson());
         resp.put("primaryPincode", dist.getPrimaryPincode());
@@ -1834,6 +1868,7 @@ public class DistributorController {
         }
 
         Map<String, Double> dpByProdId = new HashMap<>();
+        Map<String, Long> pvByProdId = new HashMap<>();
         for (Product prod : productRepository.findAll()) {
             if (prod.getId() != null) {
                 double dp = 0;
@@ -1843,6 +1878,7 @@ public class DistributorController {
                     dp = Math.round(prod.getPrice().doubleValue() * 0.8 * 100.0) / 100.0;
                 }
                 dpByProdId.put(prod.getId(), dp);
+                pvByProdId.put(prod.getId(), prod.getPv() != null ? prod.getPv() : 0L);
             }
         }
 
@@ -1866,6 +1902,7 @@ public class DistributorController {
                 purchasesByHub,
                 stockUnitsByHub,
                 stockDpValueByHub,
+                pvByProdId,
                 visited
         );
 
@@ -1892,6 +1929,7 @@ public class DistributorController {
             Map<String, List<HubPurchaseOrder>> purchasesByHub,
             Map<String, Integer> stockUnitsByHub,
             Map<String, Double> stockDpValueByHub,
+            Map<String, Long> pvByProdId,
             Set<String> visited) {
         if (node == null || visited.contains(node.getDistributorId())) return null;
         visited.add(node.getDistributorId());
@@ -1899,15 +1937,34 @@ public class DistributorController {
         String id = node.getDistributorId();
         List<CustomerOrder> hubOrders = ordersByHub.getOrDefault(id, Collections.emptyList());
         double totalSales = 0;
+        long orderPv = 0;
         for (CustomerOrder o : hubOrders) {
             if (o.getTotalAmount() != null) totalSales += o.getTotalAmount().doubleValue();
+            if (o.getOrderStatus() != CustomerOrder.OrderStatus.CANCELLED && o.getItems() != null) {
+                for (OrderItem it : o.getItems()) {
+                    if (it.getProductId() != null) {
+                        long unitPv = pvByProdId.getOrDefault(it.getProductId(), 0L);
+                        orderPv += unitPv * Math.max(1, it.getQuantity());
+                    }
+                }
+            }
         }
 
         List<HubPurchaseOrder> hubPurchases = purchasesByHub.getOrDefault(id, Collections.emptyList());
         double totalStockPurchased = 0;
+        long purchasePv = 0;
         for (HubPurchaseOrder po : hubPurchases) {
             if (po.getTotalAmount() != null) totalStockPurchased += po.getTotalAmount().doubleValue();
+            if (po.getItems() != null) {
+                for (HubPurchaseOrder.HubPurchaseItem pi : po.getItems()) {
+                    if (pi.getProductId() != null) {
+                        long unitPv = pvByProdId.getOrDefault(pi.getProductId(), 0L);
+                        purchasePv += unitPv * Math.max(1, pi.getQuantity());
+                    }
+                }
+            }
         }
+        long nodePersonalPv = Math.max(node.getPersonalPv(), orderPv + purchasePv);
         int currentStockUnits = stockUnitsByHub.getOrDefault(id, 0);
         if (totalStockPurchased <= 0) {
             totalStockPurchased = stockDpValueByHub.getOrDefault(id, 0.0);
@@ -1936,22 +1993,26 @@ public class DistributorController {
         }
 
         Map<String, Object> leftNode = buildTreeNode(
-                leftUser, false, primaryById, childrenBySponsor, ordersByHub, purchasesByHub, stockUnitsByHub, stockDpValueByHub, visited);
+                leftUser, false, primaryById, childrenBySponsor, ordersByHub, purchasesByHub, stockUnitsByHub, stockDpValueByHub, pvByProdId, visited);
         Map<String, Object> rightNode = buildTreeNode(
-                rightUser, false, primaryById, childrenBySponsor, ordersByHub, purchasesByHub, stockUnitsByHub, stockDpValueByHub, visited);
+                rightUser, false, primaryById, childrenBySponsor, ordersByHub, purchasesByHub, stockUnitsByHub, stockDpValueByHub, pvByProdId, visited);
 
         int downlineCount = 0;
         double downlineSales = 0;
         double downlineStock = 0;
+        long leftLegPv = 0L;
+        long rightLegPv = 0L;
         if (leftNode != null) {
             downlineCount += 1 + ((Number) leftNode.get("downlineCount")).intValue();
             downlineSales += ((Number) leftNode.get("totalSales")).doubleValue() + ((Number) leftNode.get("downlineSales")).doubleValue();
             downlineStock += ((Number) leftNode.get("totalStockPurchased")).doubleValue() + ((Number) leftNode.get("downlineStock")).doubleValue();
+            leftLegPv = ((Number) leftNode.getOrDefault("totalSubtreePv", 0L)).longValue();
         }
         if (rightNode != null) {
             downlineCount += 1 + ((Number) rightNode.get("downlineCount")).intValue();
             downlineSales += ((Number) rightNode.get("totalSales")).doubleValue() + ((Number) rightNode.get("downlineSales")).doubleValue();
             downlineStock += ((Number) rightNode.get("totalStockPurchased")).doubleValue() + ((Number) rightNode.get("downlineStock")).doubleValue();
+            rightLegPv = ((Number) rightNode.getOrDefault("totalSubtreePv", 0L)).longValue();
         }
 
         List<Map<String, Object>> recentOrders = hubOrders.stream()
@@ -1992,6 +2053,7 @@ public class DistributorController {
 
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("distributorId", id);
+        map.put("ficdId", node.getFicdId());
         map.put("businessName", node.getBusinessName());
         map.put("contactPerson", node.getContactPerson());
         map.put("email", node.getEmail());
@@ -2012,6 +2074,7 @@ public class DistributorController {
         map.put("downlineCount", downlineCount);
         map.put("downlineSales", downlineSales);
         map.put("downlineStock", downlineStock);
+        map.putAll(MastershipRankService.evaluate(nodePersonalPv, leftLegPv, rightLegPv));
         map.put("recentOrders", recentOrders);
         map.put("recentPurchases", recentPurchases);
         map.put("left", leftNode);

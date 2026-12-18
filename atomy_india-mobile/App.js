@@ -36,12 +36,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from './src/constants/theme';
 import Header from './src/components/Header/Header';
 import HeroBannerCarousel from './src/components/Banner/HeroBannerCarousel';
+
+const SHOW_HERO_CAROUSEL = true;
+const SHOW_LANDING_SECTIONS_BELOW_CATEGORIES = false;
 import CategoryBar from './src/components/Categories/CategoryBar';
 import BestProductsSection from './src/components/LandingSections/BestProductsSection';
 import HairBodySection from './src/components/LandingSections/HairBodySection';
 import BrandShowcaseSection from './src/components/LandingSections/BrandShowcaseSection';
 import PromoBannerStrip from './src/components/LandingSections/PromoBannerStrip';
 import FoodEssentialSection from './src/components/LandingSections/FoodEssentialSection';
+import MoreProductsSection from './src/components/LandingSections/MoreProductsSection';
 import GsgsSection from './src/components/LandingSections/GsgsSection';
 import NoticeTicker from './src/components/LandingSections/NoticeTicker';
 import AtomyFooter from './src/components/Navigation/AtomyFooter';
@@ -297,6 +301,25 @@ export default function App() {
   const bottomBarAnim = useRef(new Animated.Value(0)).current; // 0: visible, 1: hidden
   const isBottomBarVisibleRef = useRef(true);
   const lastScrollY = useRef(0);
+  const moreProductsScrollListenerRef = useRef(null);
+  const scrollStopTimerRef = useRef(null);
+
+  const showBottomBarImmediate = () => {
+    if (scrollStopTimerRef.current) {
+      clearTimeout(scrollStopTimerRef.current);
+      scrollStopTimerRef.current = null;
+    }
+    if (!isBottomBarVisibleRef.current) {
+      isBottomBarVisibleRef.current = true;
+      bottomBarAnim.stopAnimation();
+      Animated.timing(bottomBarAnim, {
+        toValue: 0, // visible
+        duration: 160,
+        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+        useNativeDriver: false,
+      }).start();
+    }
+  };
 
   const handleHomeScroll = (event) => {
     const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
@@ -307,34 +330,43 @@ export default function App() {
       layoutMeasurement?.height > 0 &&
       currentY + layoutMeasurement.height >= contentSize.height - 60;
 
-    // Reached end of page, scrolling up, or near top: show bottom menu bar
-    if ((isNearBottom || diff < -5 || currentY <= 15) && !isBottomBarVisibleRef.current) {
-      isBottomBarVisibleRef.current = true;
-      bottomBarAnim.stopAnimation();
-      Animated.timing(bottomBarAnim, {
-        toValue: 0, // visible
-        duration: 350,
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-        useNativeDriver: false,
-      }).start();
-    }
-    // Scrolling down (not at end of page): hide bottom bar smoothly
-    else if (!isNearBottom && diff > 6 && currentY > 30 && isBottomBarVisibleRef.current) {
-      isBottomBarVisibleRef.current = false;
-      bottomBarAnim.stopAnimation();
-      Animated.timing(bottomBarAnim, {
-        toValue: 1, // hidden
-        duration: 500, // 0.5 sec time lap
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-        useNativeDriver: false,
-      }).start();
+    if (scrollStopTimerRef.current) {
+      clearTimeout(scrollStopTimerRef.current);
     }
 
+    // Reached end of page, scrolling up, or near top: show bottom menu bar
+    if (isNearBottom || diff < -5 || currentY <= 15) {
+      showBottomBarImmediate();
+    }
+    // Scrolling down (not at end of page): hide bottom bar smoothly
+    else if (!isNearBottom && diff > 6 && currentY > 30) {
+      if (isBottomBarVisibleRef.current) {
+        isBottomBarVisibleRef.current = false;
+        bottomBarAnim.stopAnimation();
+        Animated.timing(bottomBarAnim, {
+          toValue: 1, // hidden
+          duration: 320,
+          easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+          useNativeDriver: false,
+        }).start();
+      }
+    }
+
+    // If user stops scrolling anywhere in the middle, bring the bar back immediately
+    scrollStopTimerRef.current = setTimeout(() => {
+      showBottomBarImmediate();
+    }, 120);
+
     lastScrollY.current = currentY;
+    moreProductsScrollListenerRef.current?.(currentY, layoutMeasurement?.height || 0);
   };
 
   // Reset bottom bar visibility when switching screens or tabs
   useEffect(() => {
+    if (scrollStopTimerRef.current) {
+      clearTimeout(scrollStopTimerRef.current);
+      scrollStopTimerRef.current = null;
+    }
     isBottomBarVisibleRef.current = true;
     bottomBarAnim.setValue(0);
     lastScrollY.current = 0;
@@ -1961,8 +1993,9 @@ export default function App() {
                 onAddToCart={handleAddToCart}
                 onProductClick={handleOpenProductDetail}
                 onSelectCategory={(catId) => {
-                  setSelectedCategory(catId);
-                  showToast(`Browsing ${catId.replace('_', ' ').toUpperCase()}`);
+                  const safeId = String(catId || 'personal_care');
+                  setSelectedCategory(safeId);
+                  showToast(`Browsing ${safeId.replace(/_/g, ' ').toUpperCase()}`);
                 }}
                 onNavigateHome={() => setSelectedCategory(null)}
                 onNavigateBack={() => {
@@ -2037,38 +2070,15 @@ export default function App() {
                 contentContainerStyle={styles.scrollContent}
                 onScroll={handleHomeScroll}
                 scrollEventThrottle={16}
+                onMomentumScrollEnd={showBottomBarImmediate}
                 onScrollEndDrag={(e) => {
-                  const currentY = e.nativeEvent?.contentOffset?.y || 0;
-                  if (currentY <= 20 && !isBottomBarVisibleRef.current) {
-                    isBottomBarVisibleRef.current = true;
-                    bottomBarAnim.stopAnimation();
-                    Animated.timing(bottomBarAnim, {
-                      toValue: 0,
-                      duration: 500,
-                      easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-                      useNativeDriver: false,
-                    }).start();
+                  const vy = e.nativeEvent?.velocity?.y;
+                  if (vy === undefined || Math.abs(vy) < 0.05) {
+                    showBottomBarImmediate();
                   }
                 }}
               >
-                <HeroBannerCarousel
-                  slides={HERO_SLIDES}
-                  onSlidePress={(slide) => {
-                    if (slide.productId) {
-                      const prod = (allProducts || []).find((p) => p.id === slide.productId) || ALL_PRODUCTS.find((p) => p.id === slide.productId);
-                      if (prod) {
-                        navigateTo('product_detail', { product: prod });
-                        return;
-                      }
-                    }
-                    showToast(`Opened: ${slide.title}`);
-                  }}
-                  onOpenAllSlides={() => {
-                    showToast('Browsing all 9 featured banners');
-                  }}
-                />
-
-                {/* 3. Category Icons Strip (Directly below Ad Carousel, matching the website) */}
+                {/* 2. Category Icons Strip */}
                 <CategoryBar
                   selectedCategoryId={selectedCategory}
                   refreshKey={`${currentScreen}-${navHistory.length}`}
@@ -2081,7 +2091,27 @@ export default function App() {
                   }}
                 />
 
-                {/* EXACT AUTHENTIC WEBSITE LANDING PAGE SECTIONS SEQUENCE */}
+                {/* 3. Ad Carousel Cards (Below Category Section) */}
+                {SHOW_HERO_CAROUSEL && (
+                  <HeroBannerCarousel
+                    slides={HERO_SLIDES}
+                    onSlidePress={(slide) => {
+                      if (slide.productId) {
+                        const prod = (allProducts || []).find((p) => p.id === slide.productId) || ALL_PRODUCTS.find((p) => p.id === slide.productId);
+                        if (prod) {
+                          navigateTo('product_detail', { product: prod });
+                          return;
+                        }
+                      }
+                      showToast(`Opened: ${slide.title}`);
+                    }}
+                    onOpenAllSlides={() => {
+                      showToast('Browsing all 9 featured banners');
+                    }}
+                  />
+                )}
+
+                {/* 4. Bestsellers Section (Below Ad Carousel) */}
                 <BestProductsSection
                   key={`best-${catalogVersion}`}
                   onAddToCart={handleAddToCart}
@@ -2093,18 +2123,7 @@ export default function App() {
                   onJoinMemberPress={() => navigateTo('membership')}
                 />
 
-                {/* 5. Atomy India Hair & Body Essential */}
-                <HairBodySection
-                  key={`hair-${catalogVersion}`}
-                  onAddToCart={handleAddToCart}
-                  onProductClick={handleOpenProductDetail}
-                  favorites={favorites}
-                  onToggleFavorite={handleToggleFavorite}
-                  isMember={isMember}
-                  onJoinMemberPress={() => navigateTo('membership')}
-                />
-
-                {/* 6. Atomy Absolute Skincare set (Brand Showcase + Banner) */}
+                {/* 5. Atomy Absolute Skincare set (Brand Showcase + Banner) */}
                 <BrandShowcaseSection
                   key={`skincare-${catalogVersion}`}
                   title="Absolute Skincare set"
@@ -2113,6 +2132,7 @@ export default function App() {
                   products={ABSOLUTE_SKINCARE_PRODUCTS}
                   onAddToCart={handleAddToCart}
                   onProductClick={handleOpenProductDetail}
+                  cartItems={cart}
                   favorites={favorites}
                   onToggleFavorite={handleToggleFavorite}
                   onBannerPress={() => showToast('Opened Atomy Absolute Skincare Story')}
@@ -2120,14 +2140,7 @@ export default function App() {
                   onJoinMemberPress={() => navigateTo('membership')}
                 />
 
-                {/* 7. Promotional Wide Banner: User Guide */}
-                <PromoBannerStrip
-                  image={USER_GUIDE_BANNER}
-                  text="User Guide"
-                  onPress={() => showToast('Opening Atomy Member User Guide')}
-                />
-
-                {/* 8. Atomy Food Essential */}
+                {/* 6. Atomy Food Essential */}
                 <FoodEssentialSection
                   key={`food-${catalogVersion}`}
                   onAddToCart={handleAddToCart}
@@ -2138,47 +2151,83 @@ export default function App() {
                   onJoinMemberPress={() => navigateTo('membership')}
                 />
 
-                {/* 9. Promotional Wide Banner: Resource Material */}
-                <PromoBannerStrip
-                  image={RESOURCE_MATERIAL_BANNER}
-                  text="Resource Material"
-                  onPress={() => showToast('Opening Atomy Resource Material')}
-                />
-
-                {/* 10. Atomy India Health Essential (Brand Showcase + Banner) */}
-                <BrandShowcaseSection
-                  key={`health-${catalogVersion}`}
-                  title={"Health\nEssential"}
-                  subtitle="Your Daily Dose of Exceptional Health"
-                  bannerImage={HEALTH_ESSENTIAL_BANNER}
-                  products={HEALTH_ESSENTIAL_PRODUCTS}
+                {/* 7. More Products For You (All Products, 2 per row, reveal on scroll) */}
+                <MoreProductsSection
+                  key={`more-products-${catalogVersion}`}
                   onAddToCart={handleAddToCart}
                   onProductClick={handleOpenProductDetail}
-                  favorites={favorites}
-                  onToggleFavorite={handleToggleFavorite}
-                  onBannerPress={() => showToast('Opened Health Essential Story')}
-                  isMember={isMember}
-                  onJoinMemberPress={() => navigateTo('membership')}
-                />
-
-                {/* 11. Atomy India GSGS Product */}
-                <GsgsSection
-                  key={`gsgs-${catalogVersion}`}
-                  onAddToCart={handleAddToCart}
-                  onProductClick={handleOpenProductDetail}
+                  cartItems={cart}
                   favorites={favorites}
                   onToggleFavorite={handleToggleFavorite}
                   isMember={isMember}
                   onJoinMemberPress={() => navigateTo('membership')}
+                  registerScrollListener={(fn) => {
+                    moreProductsScrollListenerRef.current = fn;
+                  }}
                 />
+
+                {/* EXACT AUTHENTIC WEBSITE LANDING PAGE SECTIONS SEQUENCE */}
+                {SHOW_LANDING_SECTIONS_BELOW_CATEGORIES && (
+                  <>
+                    {/* 5. Atomy India Hair & Body Essential */}
+                    <HairBodySection
+                      key={`hair-${catalogVersion}`}
+                      onAddToCart={handleAddToCart}
+                      onProductClick={handleOpenProductDetail}
+                      favorites={favorites}
+                      onToggleFavorite={handleToggleFavorite}
+                      isMember={isMember}
+                      onJoinMemberPress={() => navigateTo('membership')}
+                    />
+
+                    {/* 7. Promotional Wide Banner: User Guide */}
+                    <PromoBannerStrip
+                      image={USER_GUIDE_BANNER}
+                      text="User Guide"
+                      onPress={() => showToast('Opening Atomy Member User Guide')}
+                    />
+
+                    {/* 9. Promotional Wide Banner: Resource Material */}
+                    <PromoBannerStrip
+                      image={RESOURCE_MATERIAL_BANNER}
+                      text="Resource Material"
+                      onPress={() => showToast('Opening Atomy Resource Material')}
+                    />
+
+                    {/* 10. Atomy India Health Essential (Brand Showcase + Banner) */}
+                    <BrandShowcaseSection
+                      key={`health-${catalogVersion}`}
+                      title={"Health\nEssential"}
+                      subtitle="Your Daily Dose of Exceptional Health"
+                      bannerImage={HEALTH_ESSENTIAL_BANNER}
+                      products={HEALTH_ESSENTIAL_PRODUCTS}
+                      onAddToCart={handleAddToCart}
+                      onProductClick={handleOpenProductDetail}
+                      cartItems={cart}
+                      favorites={favorites}
+                      onToggleFavorite={handleToggleFavorite}
+                      onBannerPress={() => showToast('Opened Health Essential Story')}
+                      isMember={isMember}
+                      onJoinMemberPress={() => navigateTo('membership')}
+                    />
+
+                    {/* 11. Atomy India GSGS Product */}
+                    <GsgsSection
+                      key={`gsgs-${catalogVersion}`}
+                      onAddToCart={handleAddToCart}
+                      onProductClick={handleOpenProductDetail}
+                      favorites={favorites}
+                      onToggleFavorite={handleToggleFavorite}
+                      isMember={isMember}
+                      onJoinMemberPress={() => navigateTo('membership')}
+                    />
+                  </>
+                )}
 
                 {/* 12. Notice Strip Ticker */}
                 <NoticeTicker
                   onNoticePress={() => navigateTo('notice')}
                 />
-
-                {/* 13. Official Corporate & Support Footer */}
-                <AtomyFooter />
               </ScrollView>
 
               {/* 3. Fixed Animated Bottom Bar: Home, Menu, Recently View, Favorites, Profile */}

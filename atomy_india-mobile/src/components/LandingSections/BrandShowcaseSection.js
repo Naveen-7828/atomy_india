@@ -21,6 +21,7 @@ export default function BrandShowcaseSection({
   products = [],
   onAddToCart,
   onProductClick,
+  cartItems = [],
   favorites = [],
   onToggleFavorite,
   onBannerPress,
@@ -115,10 +116,12 @@ export default function BrandShowcaseSection({
         >
           {products.map((product) => {
             const isFav = favorites.includes(product.id);
+            const isInCart = cartItems.some((c) => c.id === product.id);
             return (
               <LandingProductCard
                 key={product.id}
                 product={product}
+                isInCart={isInCart}
                 isFavorite={isFav}
                 onToggleFavorite={onToggleFavorite}
                 onAddToCart={onAddToCart}
@@ -258,7 +261,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   bannerWrapper: {
-    marginHorizontal: 16,
+    width: '92%',
+    maxWidth: 560,
+    alignSelf: 'center',
     borderRadius: 12,
     overflow: 'hidden',
     aspectRatio: 2.35,

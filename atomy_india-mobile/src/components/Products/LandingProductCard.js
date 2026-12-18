@@ -5,8 +5,11 @@ import {
   Image,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path, Circle } from 'react-native-svg';
 import { COLORS } from '../../constants/theme';
 import { GST_BADGE_IMAGE } from '../../data/mockData';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
@@ -33,6 +36,7 @@ function LandingProductCard({
   onJoinMemberPress,
   onReviewClick,
 }) {
+  const [isCartHovered, setIsCartHovered] = useState(false);
   const isPercentWidth = typeof cardWidth === 'string' && cardWidth.includes('%');
   const resolvedWidth = isPercentWidth ? cardWidth : Math.max(Number(cardWidth) || 176, 160);
   const official = product?.id && OFFICIAL_DISTRIBUTOR_PRICES ? OFFICIAL_DISTRIBUTOR_PRICES[product.id] : null;
@@ -60,8 +64,8 @@ function LandingProductCard({
     isAdminDiscounted && (!explicitDp || (official?.dpPrice && explicitDp === official.dpPrice))
       ? rawPrice
       : explicitDp > 0
-      ? explicitDp
-      : official?.dpPrice || rawPrice;
+        ? explicitDp
+        : official?.dpPrice || rawPrice;
 
   // Point Value (PV)
   const pv = Number(product.pv !== undefined ? product.pv : (official?.pv || 0)) || Math.round(rawPrice * 4.5);
@@ -81,8 +85,8 @@ function LandingProductCard({
   const productTags = Array.isArray(product.tags)
     ? product.tags
     : typeof product.tags === 'string' && product.tags.trim()
-    ? product.tags.split(',').map((t) => t.trim()).filter(Boolean)
-    : [];
+      ? product.tags.split(',').map((t) => t.trim()).filter(Boolean)
+      : [];
 
   // Regional Hub Inventory Resolution
   const stockQty = product.stockQuantity !== undefined ? Number(product.stockQuantity) : 50;
@@ -107,10 +111,10 @@ function LandingProductCard({
   const resolvedImgUri = !rawImg
     ? FALLBACK_PRODUCT_IMG
     : retryStep === 0
-    ? getHighResImageUrl(rawImg)
-    : retryStep === 1
-    ? getHighResImageUrl(rawImg, true)
-    : FALLBACK_PRODUCT_IMG;
+      ? getHighResImageUrl(rawImg)
+      : retryStep === 1
+        ? getHighResImageUrl(rawImg, true)
+        : FALLBACK_PRODUCT_IMG;
 
   return (
     <TouchableOpacity
@@ -184,14 +188,21 @@ function LandingProductCard({
           </View>
         )}
 
-        {/* Floating Cart Button on Product Image (matches website: outline when not in cart, filled when in cart) */}
-        <TouchableOpacity
-          style={[
-            styles.imageCartBtn,
-            isInCart && !isOutOfStock && styles.imageCartBtnInCart,
-            isOutOfStock && styles.imageCartBtnDisabled,
-          ]}
-          activeOpacity={isOutOfStock ? 1 : 0.8}
+        {/* Floating Cart Button on Product Image (expands to blue "Add to Cart" pill on hover/press) */}
+        <Pressable
+          onHoverIn={() => setIsCartHovered(true)}
+          onHoverOut={() => setIsCartHovered(false)}
+          style={({ pressed, hovered }) => {
+            const isExpanded = (hovered || isCartHovered || pressed) && !isOutOfStock;
+            const isActive = isInCart && !isOutOfStock;
+            return [
+              styles.imageCartBtn,
+              Platform.OS === 'web' && { transition: 'all 0.2s ease', cursor: isOutOfStock ? 'not-allowed' : 'pointer' },
+              (isActive || isExpanded) && styles.imageCartBtnInCart,
+              isExpanded && styles.imageCartBtnExpanded,
+              isOutOfStock && styles.imageCartBtnDisabled,
+            ];
+          }}
           onPress={() => {
             if (isOutOfStock) return;
             onAddToCart && onAddToCart(product);
@@ -199,12 +210,39 @@ function LandingProductCard({
           disabled={isOutOfStock}
           accessibilityLabel={isOutOfStock ? "Out of stock" : isInCart ? "Already in cart" : "Add to cart"}
         >
-          <Ionicons
-            name={isOutOfStock ? "ban-outline" : isInCart ? "cart" : "cart-outline"}
-            size={18}
-            color={isOutOfStock ? "#64748B" : isInCart ? "#FFFFFF" : COLORS.primary}
-          />
-        </TouchableOpacity>
+          {({ pressed, hovered }) => {
+            const isExpanded = (hovered || isCartHovered || pressed) && !isOutOfStock;
+            const active = (isInCart || isExpanded) && !isOutOfStock;
+            const iconColor = isOutOfStock ? '#64748B' : active ? '#FFFFFF' : '#08267E';
+            return (
+              <View style={styles.imageCartBtnInner}>
+                {isOutOfStock ? (
+                  <Ionicons name="ban-outline" size={18} color="#64748B" />
+                ) : (
+                  <Svg
+                    width={16}
+                    height={16}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke={iconColor}
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <Circle cx="8" cy="21" r="1" fill={iconColor} stroke={iconColor} />
+                    <Circle cx="19" cy="21" r="1" fill={iconColor} stroke={iconColor} />
+                    <Path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                  </Svg>
+                )}
+                {isExpanded && (
+                  <Text style={styles.imageCartBtnExpandedText} numberOfLines={1}>
+                    {isInCart ? 'In Cart' : 'Add to Cart'}
+                  </Text>
+                )}
+              </View>
+            );
+          }}
+        </Pressable>
       </View>
 
       {/* Product Information - Authentically matching website */}
@@ -296,65 +334,65 @@ function LandingProductCard({
         ) : null}
 
         <View style={styles.cardBottomFooter}>
-        {/* Non-Member Unlock Hint Banner matching authentic website */}
-        {!isMember ? (
-          <TouchableOpacity
-            style={styles.lockedDpBanner}
-            activeOpacity={0.7}
-            onPress={() => onJoinMemberPress && onJoinMemberPress(product)}
-          >
-            <Ionicons name="lock-closed" size={10} color="#15803D" />
-            <Text style={styles.lockedDpText} numberOfLines={2}>
-              Join Membership for Distributor Price
-            </Text>
-          </TouchableOpacity>
-        ) : null}
+          {/* Non-Member Unlock Hint Banner matching authentic website */}
+          {!isMember ? (
+            <TouchableOpacity
+              style={styles.lockedDpBanner}
+              activeOpacity={0.7}
+              onPress={() => onJoinMemberPress && onJoinMemberPress(product)}
+            >
+              <Ionicons name="lock-closed" size={10} color="#15803D" />
+              <Text style={styles.lockedDpText} numberOfLines={2}>
+                Join Membership for Distributor Price
+              </Text>
+            </TouchableOpacity>
+          ) : null}
 
-        {/* Dynamic Badges & Hashtags (Configured by Admin) */}
-        {(() => {
-          const isFreeDeliv = Boolean(product.freeDelivery || product.isFreeDelivery);
-          const cleanTags = productTags
-            .map((t) => (t.startsWith('#') ? t : `#${t}`))
-            .filter((t) => {
+          {/* Dynamic Badges & Hashtags (Configured by Admin) */}
+          {(() => {
+            const isFreeDeliv = Boolean(product.freeDelivery || product.isFreeDelivery);
+            const cleanTags = productTags
+              .map((t) => (t.startsWith('#') ? t : `#${t}`))
+              .filter((t) => {
 
-              const upper = String(t).toUpperCase().replace(/^#/, '').trim();
+                const upper = String(t).toUpperCase().replace(/^#/, '').trim();
 
-              if (upper.includes('FREE DELIVERY') || upper.includes('FREE_DELIVERY')) return false;
+                if (upper.includes('FREE DELIVERY') || upper.includes('FREE_DELIVERY')) return false;
 
-              const blacklist = [
+                const blacklist = [
 
-                'HOME', 'ORALCARE', 'HAIRCARE', 'NEWARRIVAL', 'MAKEUPESSENTIAL', 'BRIGHTENING',
+                  'HOME', 'ORALCARE', 'HAIRCARE', 'NEWARRIVAL', 'MAKEUPESSENTIAL', 'BRIGHTENING',
 
-                'SUNPROTECTION', 'DAILYCARE', 'POPULAR', 'NEW LAUNCH', 'BEST SELLER', 'BEAUTY',
+                  'SUNPROTECTION', 'DAILYCARE', 'POPULAR', 'NEW LAUNCH', 'BEST SELLER', 'BEAUTY',
 
-                'HEALTH', 'PERSONAL CARE', 'OTHERS'
+                  'HEALTH', 'PERSONAL CARE', 'OTHERS'
 
-              ];
+                ];
 
-              return !blacklist.includes(upper);
+                return !blacklist.includes(upper);
 
-            });
+              });
 
-          if (!isFreeDeliv && cleanTags.length === 0) return null;
+            if (!isFreeDeliv && cleanTags.length === 0) return null;
 
-          return (
-            <View style={styles.tagsRow}>
-              {isFreeDeliv ? (
-                <View style={styles.freeDeliveryBadge}>
-                  <Text style={styles.freeDeliveryText}>Free Delivery</Text>
-                </View>
-              ) : null}
-              {cleanTags.map((tag, idx) => {
-                const isGst = tag.toUpperCase().includes('GST');
-                return (
-                  <Text key={idx} style={[styles.tagText, isGst && styles.tagGstText]}>
-                    {tag}
-                  </Text>
-                );
-              })}
-            </View>
-          );
-        })()}
+            return (
+              <View style={styles.tagsRow}>
+                {isFreeDeliv ? (
+                  <View style={styles.freeDeliveryBadge}>
+                    <Text style={styles.freeDeliveryText}>Free Delivery</Text>
+                  </View>
+                ) : null}
+                {cleanTags.map((tag, idx) => {
+                  const isGst = tag.toUpperCase().includes('GST');
+                  return (
+                    <Text key={idx} style={[styles.tagText, isGst && styles.tagGstText]}>
+                      {tag}
+                    </Text>
+                  );
+                })}
+              </View>
+            );
+          })()}
         </View>
       </View>
     </TouchableOpacity>
@@ -411,24 +449,45 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     right: 8,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    borderColor: '#08267E',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowColor: '#08267E',
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.16,
-    shadowRadius: 4,
+    shadowRadius: 6,
     elevation: 3,
     zIndex: 10,
   },
   imageCartBtnInCart: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
+  },
+  imageCartBtnExpanded: {
+    width: 'auto',
+    paddingHorizontal: 10,
+    borderRadius: 18,
+    shadowColor: '#08267E',
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  imageCartBtnInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  imageCartBtnExpandedText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+    ...(Platform.OS === 'web' ? { whiteSpace: 'nowrap' } : {}),
   },
   gstBadge: {
     position: 'absolute',

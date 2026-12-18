@@ -263,36 +263,63 @@ export default function HeroBannerCarousel({
   };
 
   return (
-    <View style={[styles.carouselWrapper, { width: screenWidth, height: bannerHeight }]}>
-      <FlatList
-        ref={flatListRef}
-        data={slides}
-        extraData={activeIndex}
-        renderItem={renderSlideItem}
-        keyExtractor={(item) => String(item.id)}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={handleMomentumScrollEnd}
-        getItemLayout={(_, index) => ({
-          length: screenWidth,
-          offset: screenWidth * index,
-          index,
-        })}
-      />
+    <View style={styles.carouselOuter}>
+      <View style={[styles.carouselWrapper, { width: screenWidth, height: bannerHeight }]}>
+        <FlatList
+          ref={flatListRef}
+          data={slides}
+          extraData={activeIndex}
+          renderItem={renderSlideItem}
+          keyExtractor={(item) => String(item.id)}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={handleMomentumScrollEnd}
+          getItemLayout={(_, index) => ({
+            length: screenWidth,
+            offset: screenWidth * index,
+            index,
+          })}
+        />
 
-      {/* Floating Control Box matching reference screenshot: [2/9  ||  [=]] */}
-      <View style={styles.controlBox}>
-        {/* Slide Counter */}
-        <Text style={styles.controlCounterText}>
-          {activeIndex + 1}/{slides.length}
-        </Text>
+        {/* Floating Control Box matching reference screenshot: [2/9  ||  [=]] */}
+        <View style={styles.controlBox}>
+          {/* Slide Counter */}
+          <Text style={styles.controlCounterText}>
+            {activeIndex + 1}/{slides.length}
+          </Text>
+        </View>
       </View>
+
+      {slides.length > 1 && (
+        <View style={styles.dotsRow}>
+          {slides.map((slide, idx) => {
+            const isActive = idx === activeIndex;
+            return (
+              <TouchableOpacity
+                key={`hero-dot-${slide.id || idx}`}
+                activeOpacity={0.7}
+                onPress={() => {
+                  setActiveIndex(idx);
+                  flatListRef.current?.scrollToIndex({ index: idx, animated: true });
+                }}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                style={[styles.dot, isActive && styles.dotActive]}
+                accessibilityLabel={`Go to banner ${idx + 1}`}
+              />
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  carouselOuter: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+  },
   carouselWrapper: {
     width: '100%',
     backgroundColor: '#E2E8F0',
@@ -394,5 +421,24 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.4,
+  },
+  dotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 10,
+    paddingBottom: 4,
+    backgroundColor: '#FFFFFF',
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#CBD5E1',
+  },
+  dotActive: {
+    width: 20,
+    backgroundColor: '#08267E',
   },
 });

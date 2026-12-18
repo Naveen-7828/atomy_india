@@ -21,7 +21,7 @@ export default function BestProductsSection({
 
   // Helper to shuffle the BEST products so the order differs from the ALL view
   const getShuffledBest = () => {
-    const originalBest = BEST_PRODUCTS.filter(item => 
+    const originalBest = BEST_PRODUCTS.filter(item =>
       item.categoryTab && Array.isArray(item.categoryTab) && item.categoryTab.includes('BEST')
     );
     if (originalBest.length <= 1) return originalBest;
@@ -127,7 +127,7 @@ export default function BestProductsSection({
       <div className="container">
         {/* Section Header */}
         <div className="section-header-block">
-          <h2 className="section-main-title">Shopping Mall BEST</h2>
+          <h2 className="section-main-title">Bestsellers</h2>
           <p className="section-sub-title">Absolute Quality Absolute Price</p>
         </div>
 

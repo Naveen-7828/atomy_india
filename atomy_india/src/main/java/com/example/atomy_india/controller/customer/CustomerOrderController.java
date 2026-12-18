@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping({"/api/orders", "/api/customer/orders"})
+@RequestMapping({ "/api/orders", "/api/customer/orders" })
 @CrossOrigin(origins = "*")
 public class CustomerOrderController {
 
@@ -27,8 +27,10 @@ public class CustomerOrderController {
             CustomerOrder order = customerService.placeOrder(req);
             java.util.Map<String, Object> extra = new java.util.HashMap<>();
             extra.put("orderId", order.getOrderId());
-            if (order.getPincode() != null) extra.put("pincode", order.getPincode());
-            if (order.getAssignedDistributorId() != null) extra.put("distributorId", order.getAssignedDistributorId());
+            if (order.getPincode() != null)
+                extra.put("pincode", order.getPincode());
+            if (order.getAssignedDistributorId() != null)
+                extra.put("distributorId", order.getAssignedDistributorId());
             liveSyncWebSocketHandler.broadcast("ORDER_UPDATED", extra);
             return ResponseEntity.ok(order);
         } catch (IllegalArgumentException | IllegalStateException e) {

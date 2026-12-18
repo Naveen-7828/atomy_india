@@ -241,10 +241,12 @@ export default function CategoryPage({
   }, [categoryConfig, liveProductsMap, currentPincode]);
 
   useEffect(() => {
-    const toPrefetch = [...bestProducts, ...displayProducts.slice(0, 20)];
-    if (toPrefetch.length > 0) {
-      prefetchProductImages(toPrefetch);
-    }
+    try {
+      const toPrefetch = [...bestProducts.slice(0, 4), ...displayProducts.slice(0, 8)];
+      if (toPrefetch.length > 0) {
+        prefetchProductImages(toPrefetch);
+      }
+    } catch {}
   }, [bestProducts, displayProducts]);
 
   return (
@@ -377,12 +379,12 @@ export default function CategoryPage({
         initialNumToRender={4}
         maxToRenderPerBatch={4}
         windowSize={5}
-        removeClippedSubviews={Platform.OS === 'android'}
+        removeClippedSubviews={false}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <>
             {/* 2. Category Hero Banner Carousel (Smooth Sliding & Staggered Hide/Appear Text) */}
-            {categorySlides.length > 0 && (
+            {false && categorySlides.length > 0 && (
               <HeroBannerCarousel
                 key={categoryKey}
                 slides={categorySlides}

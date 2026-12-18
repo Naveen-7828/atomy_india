@@ -5,6 +5,8 @@ import { registerCustomer, loginCustomer, googleAuthCustomer, requestForgotPassw
 import { signInWithGooglePopup } from '../../services/firebase';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
 import brandLogo from '../../assets/logo.png';
+import loginShopperImg from '../../assets/login_shopper_3d.jpg';
+import IndiaMap from '../Header/IndiaMap';
 import './SignInPage.css';
 
 export default function SignInPage({
@@ -315,45 +317,61 @@ export default function SignInPage({
 
   return (
     <div className="atomy-signin-wrapper">
-      <div className="signin-inner-container">
-        {/* Atomy Blue Brand Logo */}
-        <div className="signin-logo-wrap">
-          <a
-            href="/"
+      <div className="signin-split-shell">
+        {/* Left Side: 3D Atomy Shopper Studio Illustration */}
+        <div className="signin-illustration-pane">
+          <img
+            src={loginShopperImg}
+            alt="Forge India Connect Shopping"
+            className="signin-illustration-img"
+          />
+        </div>
+
+        {/* Right Side: Clean Rounded White Auth Card */}
+        <div className={`signin-card${isSignUp ? ' signin-card--signup' : ''}`}>
+          <button
+            type="button"
+            className="signin-top-return-btn"
             onClick={(e) => {
               e.preventDefault();
               onNavigateHome && onNavigateHome();
             }}
-            aria-label="Atomy Home"
-            title="Return to Shopping Mall"
           >
-            <img
-              src={brandLogo}
-              alt="Forge India Connect"
-              className="signin-atomy-logo"
-              style={{
-                width: '100px',
-                height: '100px',
-                borderRadius: '50%',
-                objectFit: 'cover',
-                display: 'block',
-                margin: '0 auto',
-                boxShadow: '0 4px 16px rgba(0,0,0,0.18)'
+            ← Return to Forge India Connect Mall
+          </button>
+          {/* Forge India Connect Brand Header */}
+          <div className="signin-brand-header">
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateHome && onNavigateHome();
               }}
-            />
-          </a>
-        </div>
+              className="signin-brand-link"
+              title="Return to Forge India Connect"
+            >
+              <span className="signin-brand-logo-badge">
+                <img src={brandLogo} alt="Forge India Connect" className="signin-brand-mini-logo" />
+              </span>
+              <div className="signin-brand-title-row">
+                <span className="signin-brand-forge">FORGE</span>
+                <span className="signin-brand-india">
+                  <IndiaMap className="signin-brand-india-map" />
+                  NDIA
+                </span>
+                <span className="signin-brand-connect">CONNECT</span>
+              </div>
+            </a>
+          </div>
 
-        {/* White Card Container */}
-        <div className="signin-card">
-          {/* Card Header Title - overrides cleanly based on state */}
+          {/* Card Header Title */}
           {!isForgotPassword ? (
             <div className="auth-card-header">
-              <h2 className="signin-title">{isSignUp ? 'Sign Up' : 'Sign In'}</h2>
-              <p className="signin-subtitle">
+              <h2 className="signin-title">{isSignUp ? 'Create account' : 'Sign In'}</h2>
+              <p className={`signin-subtitle${isSignUp ? ' signin-subtitle-dark' : ''}`}>
                 {isSignUp
-                  ? 'Create a customer account to shop Atomy products'
-                  : 'Welcome back! Enter your email and password to sign in'}
+                  ? 'Join Forge India Connect to shop Atomy products'
+                  : 'Welcome back!'}
               </p>
             </div>
           ) : (
@@ -711,7 +729,7 @@ export default function SignInPage({
             </form>
 
             {/* Customer Switch Prompt - Overrides and toggles between Sign In and Sign Up */}
-            <div className="customer-mode-prompt" style={{ textAlign: 'center', marginTop: '20px', fontSize: '13.5px', color: '#64748b' }}>
+            <div className="customer-mode-prompt" style={{ textAlign: 'center', marginTop: '12px', fontSize: '13.5px', color: '#64748b' }}>
               {!isSignUp ? (
                 <>
                   New customer?{' '}
@@ -743,19 +761,13 @@ export default function SignInPage({
               )}
             </div>
 
-            {/* Prominent Google Sign In Button - Placed DOWN below form as requested */}
-            <div className="auth-separator-row" style={{ margin: '22px 0 16px' }}>
-              <span className="auth-separator-line"></span>
-              <span className="auth-separator-text">or continue with</span>
-              <span className="auth-separator-line"></span>
-            </div>
-
             <button
               type="button"
               className="google-signin-prominent-btn"
               onClick={handleGoogleSignIn}
               disabled={isGoogleLoading}
               aria-label={isSignUp ? "Sign up with Google" : "Continue with Google"}
+              style={{ marginTop: isSignUp ? '10px' : '14px' }}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
                 <path
@@ -777,21 +789,15 @@ export default function SignInPage({
               </svg>
               <span>{isGoogleLoading ? 'Connecting to Google...' : (isSignUp ? 'Sign up with Google' : 'Continue with Google')}</span>
             </button>
+
+            {isSignUp && (
+              <p className="signin-terms-note">
+                By creating an account you agree to{' '}
+                <strong>Forge India Connect&apos;s</strong> Terms of Services and Privacy Policy.
+              </p>
+            )}
           </div>
           )}
-        </div>
-
-        {/* Back to Mall Return Link */}
-        <div className="signin-bottom-return">
-          <a
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigateHome && onNavigateHome();
-            }}
-          >
-            ← Return to Atomy Shopping Mall
-          </a>
         </div>
       </div>
     </div>

@@ -1145,7 +1145,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
     portalSubtitle: isSubDistributor ? `Substitute for ${currentDist?.parentHubName || 'Regional Hub'}` : 'Logistics Console',
     location: `${currentDist?.city || 'Regional Hub'}, ${currentDist?.state || 'India'}`,
     department: isSubDistributor ? `Temporary Substitute Hub Operations` : `Territory Hub Logistics (PIN: ${currentDist?.primaryPincode || '110001'})`,
-    employeeId: currentDist?.distributorId || 'DIST-IN'
+    employeeId: currentDist?.ficdId || currentDist?.distributorId || 'FICD10001'
   };
 
 

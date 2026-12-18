@@ -1,49 +1,231 @@
-/* Customer Sign In Page Styling - Authentic Atomy Design */
+/* Customer Sign In Page Styling - Split-Screen 3D Illustration Design */
 .atomy-signin-wrapper {
   min-height: 100vh;
   width: 100%;
-  background-color: #f2f4f7;
+  background: linear-gradient(135deg, #c6e2f8 0%, #d9ecfc 50%, #cde5fa 100%);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 16px;
+  padding: 12px 18px;
   font-family: var(--font-main, 'Noto Sans', 'Inter', sans-serif);
+  box-sizing: border-box;
 }
 
-.signin-inner-container {
+.signin-split-shell {
+  position: relative;
   width: 100%;
-  max-width: 900px;
-  display: flex;
-  flex-direction: column;
+  max-width: 960px;
+  height: min(650px, calc(100vh - 24px));
+  min-height: 580px;
+  background: #a9d0f2;
+  border: 12px solid #22262b;
+  border-radius: 32px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.22);
+  display: grid;
+  grid-template-columns: 1.02fr 0.98fr;
+  overflow: hidden;
+  padding: 18px;
+  gap: 0;
+  box-sizing: border-box;
+}
+
+.signin-top-return-btn {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 2;
+  display: inline-flex;
   align-items: center;
-}
-
-/* Centered Atomy Blue Logo */
-.signin-logo-wrap {
-  margin-bottom: 32px;
-  display: flex;
-  justify-content: center;
-}
-
-.signin-atomy-logo {
-  height: 52px;
-  width: auto;
+  gap: 6px;
+  padding: 6px 14px;
+  background: #f8fafc;
+  color: #08267e;
+  border: 1.5px solid #08267e;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: all 0.2s ease;
 }
 
-.signin-atomy-logo:hover {
-  transform: scale(1.03);
+.signin-top-return-btn:hover {
+  background: #08267e;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(8, 38, 126, 0.22);
 }
 
-/* White Card - Wider with spacious side areas */
+.signin-card.signin-card--signup .signin-top-return-btn {
+  top: 12px;
+  left: 16px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+}
+
+.signin-illustration-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  background: #a9d0f2;
+}
+
+.signin-illustration-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left bottom;
+  display: block;
+}
+
+/* Right Side White Card */
 .signin-card {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
   width: 100%;
   background: #ffffff;
-  padding: 44px 56px 64px;
-  border-radius: 4px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  padding: 22px 36px 20px;
+  border-radius: 24px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  overflow-y: auto;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.signin-card.signin-card--signup {
+  padding: 46px 32px 12px;
+}
+
+.signin-card.signin-card--signup .signin-brand-header {
+  margin-bottom: 10px;
+}
+
+.signin-card.signin-card--signup .signin-brand-logo-badge {
+  width: 36px;
+  height: 36px;
+}
+
+.signin-card.signin-card--signup .auth-card-header {
+  margin-bottom: 10px;
+  gap: 4px;
+}
+
+.signin-card.signin-card--signup .signin-title {
+  font-size: 23px;
+}
+
+.signin-card.signin-card--signup .signin-form {
+  gap: 8px;
+}
+
+.signin-card.signin-card--signup .signin-input,
+.signin-card.signin-card--signup .phone-input-group {
+  height: 37px;
+}
+
+.signin-card.signin-card--signup .signin-submit-btn,
+.signin-card.signin-card--signup .google-signin-prominent-btn {
+  height: 38px;
+  margin-top: 2px;
+}
+
+.signin-card.signin-card--signup .customer-mode-prompt {
+  margin-top: 8px !important;
+}
+
+.signin-card.signin-card--signup .auth-separator-row {
+  margin: 8px 0 6px !important;
+}
+
+.signin-card.signin-card--signup .signin-terms-note {
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.signin-card.signin-card--signup .signin-bottom-return {
+  margin-top: 8px;
+}
+
+.signin-brand-header {
+  display: flex;
+  justify-content: center;
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.signin-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+}
+
+.signin-brand-logo-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  border: 2px solid #93c5fd;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.signin-brand-mini-logo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.signin-brand-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.signin-brand-forge {
+  color: #002C6C;
+}
+
+.signin-brand-india {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: #f97316;
+}
+
+.signin-brand-india-map {
+  height: 19px;
+  width: auto;
+  display: inline-block;
+  vertical-align: middle;
+  color: #f97316;
+}
+
+.signin-brand-connect {
+  color: #002C6C;
+  font-weight: 900;
+  letter-spacing: 0.02em;
 }
 
 /* Card Heading & Divider */
@@ -52,31 +234,73 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 6px;
+  gap: 8px;
+  margin-bottom: 18px;
 }
 
 .signin-title {
-  font-size: 28px;
-  font-weight: 700;
-  color: #1a1a1a;
-  letter-spacing: -0.02em;
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.025em;
   margin: 0;
   text-align: center;
+  line-height: 1.15;
 }
 
 .signin-subtitle {
-  font-size: 14px;
-  color: #64748b;
+  font-size: 13.5px;
+  color: #0f172a;
+  font-weight: 500;
   margin: 0;
   text-align: center;
 }
 
+.signin-subtitle-dark {
+  color: #0f172a;
+  font-weight: 500;
+}
+
 .signin-divider-line {
-  width: 100%;
-  height: 1.5px;
-  background-color: #333333;
-  margin-top: 14px;
-  margin-bottom: 34px;
+  display: none;
+}
+
+.signin-terms-note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: #64748b;
+  text-align: center;
+  line-height: 1.45;
+}
+
+@media (max-width: 860px) {
+  .signin-split-shell {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+    min-height: auto;
+    max-height: none;
+    padding: 12px;
+    gap: 12px;
+    border-width: 8px;
+    border-radius: 26px;
+  }
+
+  .signin-illustration-pane {
+    position: relative;
+    inset: auto;
+    height: 210px;
+    border-radius: 18px;
+  }
+
+  .signin-illustration-img {
+    width: 100%;
+  }
+
+  .signin-card {
+    grid-column: 1;
+    padding: 24px 20px 20px;
+    overflow-y: visible;
+  }
 }
 
 /* Centered Content Block - Leaves clean spacious margins on left & right */
@@ -102,12 +326,12 @@
 
 .signin-input {
   width: 100%;
-  height: 46px;
-  padding: 0 14px;
-  border: 1px solid #dcdcdc;
-  border-radius: 3px;
+  height: 43px;
+  padding: 0 18px;
+  border: 1.5px solid #08267e;
+  border-radius: 999px;
   font-size: 14px;
-  color: #222222;
+  color: #0f172a;
   background-color: #ffffff;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -121,7 +345,7 @@
 
 .signin-input:focus {
   border-color: #08267e;
-  box-shadow: 0 0 0 2px rgba(8, 38, 126, 0.15);
+  box-shadow: 0 0 0 2.5px rgba(8, 38, 126, 0.18);
 }
 
 /* Phone input group with +91 India badge */
@@ -129,9 +353,9 @@
   display: flex;
   align-items: stretch;
   width: 100%;
-  height: 46px;
-  border: 1px solid #dcdcdc;
-  border-radius: 3px;
+  height: 43px;
+  border: 1.5px solid #08267e;
+  border-radius: 999px;
   background-color: #ffffff;
   overflow: hidden;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -140,7 +364,7 @@
 
 .phone-input-group:focus-within {
   border-color: #08267e;
-  box-shadow: 0 0 0 2px rgba(8, 38, 126, 0.15);
+  box-shadow: 0 0 0 2.5px rgba(8, 38, 126, 0.18);
 }
 
 .phone-input-group .phone-prefix-badge {
@@ -149,7 +373,7 @@
   gap: 6px;
   padding: 0 12px;
   background-color: #f8fafc;
-  border-right: 1px solid #dcdcdc;
+  border-right: 1.5px solid rgba(8, 38, 126, 0.25);
   font-size: 13.5px;
   font-weight: 700;
   color: #334155;
@@ -226,33 +450,35 @@
 /* Sign In & Sign Up Action Button */
 .signin-submit-btn {
   width: 100%;
-  height: 46px;
-  margin-top: 6px;
-  background-color: #d2d9de;
+  height: 44px;
+  margin-top: 4px;
+  background-color: #08267e;
   color: #ffffff;
   border: none;
-  border-radius: 4px;
+  border-radius: 999px;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.25s ease;
   letter-spacing: 0.2px;
+  box-shadow: 0 4px 14px rgba(8, 38, 126, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.signin-submit-btn:hover:not(:disabled),
+.signin-submit-btn.active:hover:not(:disabled) {
+  background-color: #061d61;
+  box-shadow: 0 8px 22px rgba(8, 38, 126, 0.42);
+  transform: translateY(-1px);
 }
 
 .signin-submit-btn.active {
   background-color: #08267e;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(8, 38, 126, 0.45);
-}
-
-.signin-submit-btn.active:hover {
-  background-color: #0c359e;
-  box-shadow: 0 6px 18px rgba(8, 38, 126, 0.6);
-  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(8, 38, 126, 0.35);
 }
 
 .signin-submit-btn.active:active {
@@ -368,7 +594,8 @@
 
 /* Return to Mall Link */
 .signin-bottom-return {
-  margin-top: 24px;
+  margin-top: 12px;
+  text-align: center;
 }
 
 .signin-bottom-return a {
@@ -428,14 +655,14 @@
 /* Prominent Google Sign In Button */
 .google-signin-prominent-btn {
   width: 100%;
-  height: 46px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
   background-color: #ffffff;
   border: 1.5px solid #dadce0;
-  border-radius: 4px;
+  border-radius: 999px;
   color: #3c4043;
   font-size: 14.5px;
   font-weight: 600;
@@ -574,9 +801,11 @@
   .signin-card {
     padding: 30px 20px 32px;
   }
+
   .customer-auth-tabs {
     gap: 20px;
   }
+
   .customer-auth-tab-btn {
     font-size: 20px;
   }

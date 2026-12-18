@@ -15,6 +15,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import brandLogo from '../../assets/logo.png';
+import distributorBgImg from '../../assets/distributor_login_3d.jpg';
 import IndiaMap from '../Header/IndiaMap';
 import { 
   loginAdminOrDistributor,
@@ -175,81 +176,49 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
 
   return (
     <div className="admin-login-viewport" id="admin-login-screen">
-      {/* Top Floating White Navigation Bar */}
-      <header className="login-top-bar">
-        <div className="login-brand-meta">
-          <span className="brand-dot-pulse" />
-          <span className="brand-meta-text">Forge India Connect • Administrator Portal</span>
+      <div className="admin-split-shell">
+        {/* Left / Full-Bleed 3D Distributor Studio Illustration */}
+        <div className="admin-illustration-pane">
+          <img
+            src={distributorBgImg}
+            alt="Forge India Connect Distributor Portal"
+            className="admin-illustration-img"
+          />
         </div>
 
-        <button 
-          type="button" 
-          id="btn-return-storefront"
-          className="btn-link-store" 
-          onClick={onBackToStore}
-          title="Return to Customer Shopping Mall"
-        >
-          <span>Customer Store</span>
-          <ExternalLink size={14} />
-        </button>
-      </header>
-
-      {/* Center Auth Card Container */}
-      <main className="login-card-container">
-        {/* Forge India Connect Brand Logo */}
-        <div className="signin-logo-wrap" style={{ cursor: 'pointer' }} onClick={onBackToStore} title="Forge India Connect">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div
-              style={{
-                width: '54px',
-                height: '54px',
-                borderRadius: '50%',
-                backgroundColor: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 3px 12px rgba(0, 0, 0, 0.17)',
-                overflow: 'hidden',
-                flexShrink: 0
-              }}
-            >
-              <img
-                src={brandLogo}
-                alt="Forge India Connect"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-              />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '3px', fontWeight: 800, fontSize: '24px', letterSpacing: '0.8px', lineHeight: 1.1 }}>
-                <span style={{ color: '#002C6C' }}>FORGE</span>
-                <span style={{ color: '#FF9933', display: 'flex', alignItems: 'center' }}>
-                  <IndiaMap style={{ width: '18px', height: '22px', fill: '#FF9933', marginRight: '1px', display: 'inline-block' }} />
+        {/* Right Side Floating White Card */}
+        <div className="login-white-card">
+          {/* Forge India Connect Brand Header */}
+          <div
+            className="admin-brand-header"
+            onClick={onBackToStore}
+            title="Return to Forge India Connect"
+          >
+            <div className="admin-brand-row">
+              <span className="admin-brand-logo-badge">
+                <img src={brandLogo} alt="Forge India Connect" className="admin-brand-mini-logo" />
+              </span>
+              <div className="admin-brand-title-row">
+                <span className="admin-brand-forge">FORGE</span>
+                <span className="admin-brand-india">
+                  <IndiaMap className="admin-brand-india-map" />
                   NDIA
                 </span>
-              </div>
-              <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '2.5px', color: '#08267e', marginTop: '2px' }}>
-                CONNECT
+                <span className="admin-brand-connect">CONNECT</span>
               </div>
             </div>
+            <span className="admin-portal-pill">DISTRIBUTOR &amp; ADMIN PORTAL</span>
           </div>
-        </div>
 
-        {/* Crisp White Card */}
-        <div className="login-white-card">
           {!isForgotPassword ? (
             <>
               {/* Card Header */}
               <div className="login-header-group">
-                <div className="login-header-title-row">
-                  <h1 className="login-title">Operations Console</h1>
-                  <span className="admin-pill-badge">ADMIN</span>
-                </div>
+                <h1 className="login-title">Distributor Login</h1>
                 <p className="login-subtitle">
-                  Internal Administrative Access • Secure Workspace
+                  Manage your hub, substitute access &amp; network
                 </p>
               </div>
-
-              <div className="signin-divider-line" />
 
               {/* Error & Success Alerts */}
               {errorMsg && (
@@ -280,7 +249,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
                       name="username"
                       type="text"
                       autoComplete="username"
-                      placeholder="e.g. DIST-635002 or selva.hub@atomy.in"
+                      placeholder="e.g. FICD10001 or selva.hub@atomy.in"
                       value={emailOrUsername}
                       onChange={(e) => setEmailOrUsername(e.target.value)}
                       disabled={isLoading}
@@ -616,12 +585,7 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToStore }) {
             </div>
           </div>
         </div>
-
-        {/* Legal Disclaimer */}
-        <p className="login-legal-text">
-          Authorized personnel only. All access attempts, session timestamps, and administrative actions are logged in compliance with Atomy India Enterprise IT Policy.
-        </p>
-      </main>
+      </div>
     </div>
   );
 }

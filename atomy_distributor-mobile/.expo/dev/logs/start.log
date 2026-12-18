@@ -1091,3 +1091,56 @@
 {"_e":"metro:bundling:done","_t":1797414109926,"id":"42","total":1,"ms":4448.9239}
 {"_e":"metro:client_log","_t":1797414114070,"level":"warn","data":["[expo-notifications] Push notifications (remote notifications) are unavailable in Expo Go on Android since SDK 53. Local notifications remain available. Use a development build for push notifications: https://docs.expo.dev/develop/development-builds/introduction/"]}
 {"_e":"metro:client_log","_t":1797414114071,"level":"warn","data":["`expo-notifications` functionality is not fully supported in Expo Go:\nWe recommend you instead use a development build to avoid limitations. Learn more: https://expo.fyi/dev-client."]}
+{"_e":"root:init","_t":1797442976036,"format":"v0-jsonl","version":"57.0.35"}
+{"_e":"env:mode","_t":1797442976038,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1797442976040,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1797442980221,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1797442980667,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1797442981222,"plugins":[]}
+{"_e":"metro:instantiate","_t":1797442985788,"atlas":false,"workers":8,"host":"::","port":8082}
+{"_e":"metro:bundling:started","_t":1797442996922,"id":"1","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"metro:bundling:progress","_t":1797442996923,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1797442996930,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1797442997032,"id":"1","progress":0.04591836734693877,"total":42,"current":9}
+{"_e":"metro:bundling:progress","_t":1797442997134,"id":"1","progress":0.5625,"total":56,"current":42}
+{"_e":"metro:bundling:progress","_t":1797442997234,"id":"1","progress":0.6694214876033059,"total":66,"current":54}
+{"_e":"metro:bundling:progress","_t":1797442997338,"id":"1","progress":0.6694214876033059,"total":78,"current":63}
+{"_e":"metro:bundling:progress","_t":1797442997439,"id":"1","progress":0.6801998086938037,"total":97,"current":80}
+{"_e":"metro:bundling:progress","_t":1797442997542,"id":"1","progress":0.8848750359092216,"total":118,"current":111}
+{"_e":"metro:bundling:progress","_t":1797442997648,"id":"1","progress":0.8848750359092216,"total":138,"current":126}
+{"_e":"metro:bundling:progress","_t":1797442997749,"id":"1","progress":0.8848750359092216,"total":158,"current":144}
+{"_e":"metro:bundling:progress","_t":1797442997874,"id":"1","progress":0.8848750359092216,"total":158,"current":146}
+{"_e":"metro:bundling:progress","_t":1797442997985,"id":"1","progress":0.8848750359092216,"total":179,"current":163}
+{"_e":"metro:bundling:progress","_t":1797442998086,"id":"1","progress":0.9888580256546299,"total":179,"current":178}
+{"_e":"metro:bundling:progress","_t":1797442999360,"id":"1","progress":0.999,"total":179,"current":179}
+{"_e":"metro:bundling:progress","_t":1797442999462,"id":"1","progress":0.999,"total":249,"current":191}
+{"_e":"metro:bundling:progress","_t":1797442999565,"id":"1","progress":0.999,"total":313,"current":225}
+{"_e":"metro:bundling:progress","_t":1797442999665,"id":"1","progress":0.999,"total":361,"current":273}
+{"_e":"metro:bundling:progress","_t":1797442999765,"id":"1","progress":0.999,"total":412,"current":352}
+{"_e":"metro:bundling:progress","_t":1797442999868,"id":"1","progress":0.999,"total":438,"current":398}
+{"_e":"metro:bundling:progress","_t":1797442999967,"id":"1","progress":0.999,"total":463,"current":434}
+{"_e":"metro:bundling:progress","_t":1797443000067,"id":"1","progress":0.999,"total":498,"current":464}
+{"_e":"metro:bundling:progress","_t":1797443000182,"id":"1","progress":0.999,"total":529,"current":507}
+{"_e":"metro:bundling:progress","_t":1797443000282,"id":"1","progress":0.999,"total":549,"current":541}
+{"_e":"metro:bundling:progress","_t":1797443000384,"id":"1","progress":0.999,"total":549,"current":545}
+{"_e":"metro:bundling:progress","_t":1797443000501,"id":"1","progress":0.999,"total":549,"current":546}
+{"_e":"metro:bundling:progress","_t":1797443000722,"id":"1","progress":0.999,"total":549,"current":547}
+{"_e":"metro:bundling:progress","_t":1797443000833,"id":"1","progress":0.999,"total":549,"current":548}
+{"_e":"metro:bundling:progress","_t":1797443000967,"id":"1","progress":0.999,"total":549,"current":549}
+{"_e":"metro:bundling:done","_t":1797443001032,"id":"1","total":549,"ms":4109.52}
+{"_e":"metro:client_log","_t":1797443001453,"level":"info","data":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"]}
+{"_e":"metro:client_log","_t":1797443001454,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"metro:bundling:started","_t":1797443344505,"id":"4","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"metro:bundling:progress","_t":1797443344506,"id":"4","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1797443344563,"id":"4","total":1,"ms":57.0587}
+{"_e":"metro:client_log","_t":1797443344842,"level":"info","data":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"]}
+{"_e":"metro:client_log","_t":1797443344842,"level":"log","data":["Running application \"main\" with appParams:\n","{\"hydrate\": undefined, \"rootTag\": \"#root\"}","\nDevelopment-level warnings: ON.\nPerformance optimizations: OFF."]}
+{"_e":"metro:client_log","_t":1797443348451,"level":"warn","data":["Cannot record touch end without a touch start.\n","Touch End: {\"identifier\":0,\"pageX\":412,\"pageY\":353,\"timestamp\":3965.399999999441}\n","Touch Bank: []"]}
+{"_e":"metro:bundling:started","_t":1797443350340,"id":"8","platform":"web","environment":null,"entry":"index.js"}
+{"_e":"root:init","_t":1797566919547,"format":"v0-jsonl","version":"57.0.35"}
+{"_e":"env:mode","_t":1797566919555,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1797566919567,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1797567374695,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1797567377458,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1797567378854,"plugins":[]}
+{"_e":"metro:instantiate","_t":1797567387005,"atlas":false,"workers":8,"host":"::","port":8082}

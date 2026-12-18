@@ -7,6 +7,7 @@ import com.example.atomy_india.repository.AdminProfileRepository;
 import com.example.atomy_india.repository.DistributorRepository;
 import com.example.atomy_india.repository.PasswordResetTokenRepository;
 import com.example.atomy_india.service.BrevoEmailService;
+import com.example.atomy_india.service.FicdIdService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +30,9 @@ public class AdminAuthController {
 
     @Autowired(required = false)
     private BrevoEmailService brevoEmailService;
+
+    @Autowired(required = false)
+    private FicdIdService ficdIdService;
 
     public AdminAuthController(AdminProfileRepository adminProfileRepository,
                                DistributorRepository distributorRepository,
@@ -71,9 +75,10 @@ public class AdminAuthController {
             return ResponseEntity.ok(resp);
         }
 
-        // 2. Check Regional Distributor / Substitute in MongoDB distributors collection by exact email or exact distributorId
+        // 2. Check Regional Distributor / Substitute in MongoDB distributors collection by email, FICD ID, or distributorId
         Optional<DistributorUser> distOpt = distributorRepository.findByEmailIgnoreCase(username)
-                .or(() -> distributorRepository.findByDistributorId(username));
+                .or(() -> distributorRepository.findByFicdIdIgnoreCase(username))
+                .or(() -> distributorRepository.findByDistributorIdIgnoreCase(username));
 
         if (distOpt.isPresent()) {
             DistributorUser dist = distOpt.get();
@@ -102,9 +107,15 @@ public class AdminAuthController {
                 }
             }
 
+            String ficdId = dist.getFicdId();
+            if ((ficdId == null || ficdId.isBlank()) && ficdIdService != null) {
+                ficdId = ficdIdService.ensureForUser(dist);
+            }
+
             Map<String, Object> resp = new HashMap<>();
             resp.put("role", "DISTRIBUTOR_ADMIN");
             resp.put("distributorId", dist.getDistributorId());
+            resp.put("ficdId", ficdId != null ? ficdId : dist.getDistributorId());
             resp.put("businessName", dist.getBusinessName());
             resp.put("contactPerson", dist.getContactPerson());
             resp.put("email", dist.getEmail());
@@ -161,7 +172,8 @@ public class AdminAuthController {
 
         // 1. Search in DistributorRepository
         Optional<DistributorUser> distOpt = distributorRepository.findByEmailIgnoreCase(clean)
-                .or(() -> distributorRepository.findByDistributorId(clean));
+                .or(() -> distributorRepository.findByFicdIdIgnoreCase(clean))
+                .or(() -> distributorRepository.findByDistributorIdIgnoreCase(clean));
 
         if (distOpt.isPresent()) {
             DistributorUser dist = distOpt.get();

@@ -17,13 +17,51 @@ import { COLORS } from '../../constants/theme';
 import SafeSvgUri from '../Common/SafeSvgUri';
 import { CATEGORY_SVG_XML_MAP } from '../../assets/category_icons/categoryIcons';
 
+const CATEGORY_IMAGE_MAP = {
+  personal_care: require('../../assets/category_icons/personal_care.jpg'),
+  beauty: require('../../assets/category_icons/beauty.jpg'),
+  food: require('../../assets/category_icons/food.jpg'),
+  home: require('../../assets/category_icons/home.jpg'),
+  health: require('../../assets/category_icons/health.jpg'),
+  etc: require('../../assets/category_icons/etc.jpg'),
+  others: require('../../assets/category_icons/etc.jpg'),
+  all_products: require('../../assets/category_icons/all_products.jpg'),
+};
+
+const HEMOHIM_WORDMARK_SVG = `<svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
+  <text x="60" y="42" text-anchor="middle" fill="#e54835" font-family="sans-serif" font-weight="900" font-size="30" letter-spacing="0.5">HЄMO</text>
+  <text x="60" y="73" text-anchor="middle" fill="#e54835" font-family="sans-serif" font-weight="900" font-size="29" letter-spacing="1">HIM</text>
+</svg>`;
+
 function CategoryIcon({ item, size = 34 }) {
+  if (item.id === 'hemohim') {
+    return (
+      <View style={styles.hemohimGlassTile}>
+        <SvgXml xml={HEMOHIM_WORDMARK_SVG} width={size + 14} height={size + 8} />
+      </View>
+    );
+  }
+
+  const imageSource = CATEGORY_IMAGE_MAP[item.id];
+  if (imageSource) {
+    return (
+      <Image
+        source={imageSource}
+        style={[
+          styles.categoryImage,
+          Platform.OS === 'web' && { imageRendering: 'auto' },
+        ]}
+        resizeMode="contain"
+      />
+    );
+  }
+
   const localSvgXml = CATEGORY_SVG_XML_MAP[item.id];
   if (localSvgXml) {
     return (
       <SvgXml
         xml={localSvgXml}
-        width={item.id === 'hemohim' ? size + 10 : size}
+        width={size}
         height={size}
       />
     );
@@ -59,7 +97,19 @@ export default function CategoryBar({
 }) {
   const scrollViewRef = useRef(null);
   const [showScrollHint, setShowScrollHint] = useState(true);
+  const [containerWidth, setContainerWidth] = useState(360);
+  const [contentWidth, setContentWidth] = useState(640);
+  const scrollX = useRef(new Animated.Value(0)).current;
   const glowAnim = useRef(new Animated.Value(0.3)).current;
+
+  const TRACK_WIDTH = 64;
+  const maxScroll = Math.max(1, contentWidth - containerWidth);
+  const thumbWidth = Math.max(20, Math.min(44, Math.round(TRACK_WIDTH * (containerWidth / Math.max(containerWidth, contentWidth)))));
+  const thumbTranslateX = scrollX.interpolate({
+    inputRange: [0, maxScroll],
+    outputRange: [0, TRACK_WIDTH - thumbWidth],
+    extrapolate: 'clamp',
+  });
 
   // Reset arrow indicator whenever returning to home or refreshing the app
   useEffect(() => {
@@ -94,6 +144,8 @@ export default function CategoryBar({
     const x = event.nativeEvent.contentOffset.x;
     if (x > 5 && showScrollHint) {
       setShowScrollHint(false);
+    } else if (x <= 5 && !showScrollHint) {
+      setShowScrollHint(true);
     }
   };
 
@@ -119,6 +171,8 @@ export default function CategoryBar({
         ref={scrollViewRef}
         horizontal
         showsHorizontalScrollIndicator={false}
+        onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width || 360)}
+        onContentSizeChange={(w) => setContentWidth(w || 640)}
         onScroll={handleScroll}
         onScrollBeginDrag={handleScrollBeginDrag}
         scrollEventThrottle={16}
@@ -187,35 +241,18 @@ export default function CategoryBar({
               },
             ]}
           >
-            <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              {/* Subtle contrast shadow */}
+            <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <Path
-                d="M4 4.8 L11 11.8 L4 18.8"
-                stroke="rgba(0,0,0,0.22)"
-                strokeWidth="3.4"
+                d="M5 5 L12 12 L5 19"
+                stroke="#64748B"
+                strokeWidth="2.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <Path
-                d="M11.5 4.8 L18.5 11.8 L11.5 18.8"
-                stroke="rgba(0,0,0,0.22)"
-                strokeWidth="3.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* First Chevron: Sleek Grey */}
-              <Path
-                d="M4 4 L11 11 L4 18"
-                stroke="#94A3B8"
-                strokeWidth="3.0"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Second Chevron: Crisp White */}
-              <Path
-                d="M11.5 4 L18.5 11 L11.5 18"
-                stroke="#FFFFFF"
-                strokeWidth="3.0"
+                d="M12.5 5 L19.5 12 L12.5 19"
+                stroke="#08267E"
+                strokeWidth="2.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -254,25 +291,38 @@ const styles = StyleSheet.create({
     transform: [{ scale: 1.02 }],
   },
   iconCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 14,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    width: 60,
+    height: 60,
+    borderRadius: 15,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
+    overflow: 'hidden',
+  },
+  categoryImage: {
+    width: 68,
+    height: 68,
+  },
+  hemohimGlassTile: {
+    width: 54,
+    height: 54,
+    borderRadius: 14,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1.5,
+    borderColor: 'rgba(148, 163, 184, 0.38)',
+    alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
   iconCircleSelected: {
     borderColor: COLORS.primary,
     backgroundColor: '#EEF2FF',
-    borderWidth: 1.5,
+    borderWidth: 2,
   },
   categoryName: {
     fontSize: 11.5,
@@ -301,5 +351,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: 14,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 2,
   },
 });

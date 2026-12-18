@@ -20,5 +20,4 @@ public class AtomyIndiaApplication {
 		TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"));
 		SpringApplication.run(AtomyIndiaApplication.class, args);
 	}
-
 }

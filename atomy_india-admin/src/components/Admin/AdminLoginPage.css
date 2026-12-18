@@ -1,160 +1,181 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    ATOMY INDIA ADMIN LOGIN PAGE - AUTHENTIC WHITE THEME (PROJECT DESIGN SYSTEM)
    ========================================================================== */
 
 .admin-login-viewport {
-  position: relative;
   min-height: 100vh;
   width: 100%;
+  background: linear-gradient(135deg, #c6e2f8 0%, #d9ecfc 50%, #cde5fa 100%);
   display: flex;
-  flex-direction: column;
-  background-color: #f2f4f7;
-  color: #1a1a1a;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  color: #0f172a;
   font-family: var(--font-main, 'Noto Sans', 'Inter', -apple-system, sans-serif);
-  overflow-x: hidden;
   box-sizing: border-box;
 }
 
-/* Top Navigation Bar - Clean White matching Project Header */
-.login-top-bar {
+.admin-split-shell {
   position: relative;
-  z-index: 10;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 36px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  width: 100%;
+  max-width: 980px;
+  height: min(650px, calc(100vh - 24px));
+  min-height: 580px;
+  background: #a9d0f2;
+  border: 12px solid #22262b;
+  border-radius: 32px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.22);
+  display: grid;
+  grid-template-columns: 1.02fr 0.98fr;
+  overflow: hidden;
+  padding: 18px;
+  gap: 0;
+  box-sizing: border-box;
 }
 
-.login-brand-meta {
+.admin-illustration-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
   display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  background: #a9d0f2;
+}
+
+.admin-illustration-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left bottom;
+  display: block;
+}
+
+/* Crisp Floating White Card */
+.login-white-card {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 24px;
+  padding: 22px 34px 20px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  overflow-y: auto;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.admin-brand-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.admin-brand-row {
+  display: inline-flex;
   align-items: center;
   gap: 10px;
 }
 
-.brand-dot-pulse {
-  width: 9px;
-  height: 9px;
+.admin-brand-logo-badge {
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background-color: #08267e;
-  box-shadow: 0 0 8px rgba(8, 38, 126, 0.6);
-  animation: pulseDot 2s infinite ease-in-out;
-}
-
-@keyframes pulseDot {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.25); opacity: 0.7; }
-}
-
-.brand-meta-text {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  color: #334155;
-  text-transform: uppercase;
-}
-
-.btn-link-store {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  border: 2px solid #93c5fd;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 15px;
-  border-radius: 6px;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-decoration: none;
-  white-space: nowrap;
+  justify-content: center;
+  padding: 4px;
+  box-sizing: border-box;
   flex-shrink: 0;
 }
 
-.btn-link-store:hover {
-  background-color: #f8fafc;
-  border-color: #08267e;
-  color: #08267e;
-}
-
-/* Center Content Area */
-.login-card-container {
-  position: relative;
-  z-index: 10;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 36px 20px 48px;
-}
-
-/* Authentic Atomy Logo Wrap */
-.signin-logo-wrap {
-  margin-bottom: 24px;
-  display: flex;
-  justify-content: center;
-}
-
-.signin-atomy-logo {
-  height: 48px;
-  width: auto;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.signin-atomy-logo:hover {
-  transform: scale(1.02);
-}
-
-/* Crisp White Card - Authentic Project Card Style */
-.login-white-card {
+.admin-brand-mini-logo {
   width: 100%;
-  max-width: 480px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 36px 40px 32px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  height: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 2px;
   box-sizing: border-box;
+}
+
+.admin-brand-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.admin-brand-forge {
+  color: #002C6C;
+}
+
+.admin-brand-india {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: #f97316;
+}
+
+.admin-brand-india-map {
+  height: 19px;
+  width: auto;
+  display: inline-block;
+  vertical-align: middle;
+  color: #f97316;
+  fill: #f97316;
+}
+
+.admin-brand-connect {
+  color: #002C6C;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.admin-portal-pill {
+  background-color: #eef2ff;
+  color: #08267e;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  letter-spacing: 0.6px;
 }
 
 /* Card Header */
 .login-header-group {
-  text-align: left;
-}
-
-.login-header-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  text-align: center;
+  margin-bottom: 18px;
 }
 
 .login-title {
   margin: 0;
   font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #1a1a1a;
-}
-
-.admin-pill-badge {
-  background-color: #eef2ff;
-  color: #08267e;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #0f172a;
 }
 
 .login-subtitle {
   margin: 6px 0 0;
-  font-size: 13px;
-  color: #64748b;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #0f172a;
 }
 
 /* Authentic Black/Dark Divider Line */
@@ -270,12 +291,12 @@
 
 .login-input {
   width: 100%;
-  height: 46px;
+  height: 43px;
   padding: 0 42px 0 42px;
   background-color: #ffffff;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
-  color: #1e293b;
+  border: 1.5px solid #08267e;
+  border-radius: 999px;
+  color: #0f172a;
   font-size: 14px;
   font-weight: 500;
   outline: none;
@@ -399,7 +420,7 @@
 /* Submit Button - Authentic Atomy Cyan */
 .login-submit-btn {
   width: 100%;
-  height: 46px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -407,17 +428,20 @@
   background-color: #08267e;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.2px;
   cursor: pointer;
   transition: all 0.2s ease;
   margin-top: 4px;
+  box-shadow: 0 4px 14px rgba(8, 38, 126, 0.28);
 }
 
 .login-submit-btn:hover:not(:disabled) {
-  background-color: #0c359e;
+  background-color: #061d61;
+  box-shadow: 0 8px 22px rgba(8, 38, 126, 0.42);
+  transform: translateY(-1px);
 }
 
 .login-submit-btn:disabled {
@@ -444,14 +468,14 @@
 
 /* Card Footer */
 .login-card-footer {
-  margin-top: 24px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid #f1f5f9;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .security-badge-item {
@@ -482,44 +506,32 @@
 }
 
 /* Responsive adjustments */
-@media (max-width: 540px) {
-  .login-top-bar {
-    padding: 12px 14px;
-    gap: 8px;
+@media (max-width: 860px) {
+  .admin-split-shell {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+    height: auto;
+    min-height: auto;
+    padding: 12px;
+    gap: 12px;
+    border-width: 8px;
+    border-radius: 26px;
   }
-  .login-brand-meta {
-    min-width: 0;
-    flex: 1;
+
+  .admin-illustration-pane {
+    position: relative;
+    inset: auto;
+    height: 210px;
+    border-radius: 18px;
   }
-  .brand-meta-text {
-    font-size: 11.5px;
-    letter-spacing: 0.2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .btn-link-store {
-    padding: 6px 12px;
-    font-size: 12px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .login-card-container {
-    padding: 24px 14px 36px;
-  }
+
   .login-white-card {
-    padding: 24px 18px 20px;
-    border-radius: 12px;
+    grid-column: 1;
+    padding: 22px 20px 20px;
+    overflow-y: visible;
   }
+
   .login-title {
-    font-size: 21px;
-  }
-  .login-input {
-    height: 44px;
-    font-size: 13.5px;
-  }
-  .login-submit-btn {
-    height: 44px;
-    font-size: 14px;
+    font-size: 22px;
   }
 }

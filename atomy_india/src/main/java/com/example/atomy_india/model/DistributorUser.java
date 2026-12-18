@@ -14,6 +14,9 @@ public class DistributorUser {
     @Id
     private String distributorId; // e.g. "DIST-600001" or "DIST-110001"
 
+    @Field("ficd_id")
+    private String ficdId; // Sequential display & login ID, e.g. "FICD10001"
+
     @Field("business_name")
     private String businessName;
 
@@ -110,6 +113,15 @@ public class DistributorUser {
     @Field("initial_stock_completed")
     private Boolean initialStockCompleted;
 
+    @Field("personal_pv")
+    private Long personalPv = 0L;
+
+    @Field("dealership_rank")
+    private String dealershipRank = "Member";
+
+    @Field("mastership_rank")
+    private String mastershipRank = "Qualifying";
+
     @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -139,6 +151,9 @@ public class DistributorUser {
 
     public String getDistributorId() { return distributorId; }
     public void setDistributorId(String distributorId) { this.distributorId = distributorId; }
+
+    public String getFicdId() { return ficdId; }
+    public void setFicdId(String ficdId) { this.ficdId = ficdId; }
 
     public String getBusinessName() { return businessName; }
     public void setBusinessName(String businessName) { this.businessName = businessName; }
@@ -248,6 +263,15 @@ public class DistributorUser {
 
     public Boolean getInitialStockCompleted() { return initialStockCompleted != null ? initialStockCompleted : true; }
     public void setInitialStockCompleted(Boolean initialStockCompleted) { this.initialStockCompleted = initialStockCompleted; }
+
+    public Long getPersonalPv() { return personalPv != null ? personalPv : 0L; }
+    public void setPersonalPv(Long personalPv) { this.personalPv = personalPv; }
+
+    public String getDealershipRank() { return dealershipRank != null ? dealershipRank : "Member"; }
+    public void setDealershipRank(String dealershipRank) { this.dealershipRank = dealershipRank; }
+
+    public String getMastershipRank() { return mastershipRank != null ? mastershipRank : "Qualifying"; }
+    public void setMastershipRank(String mastershipRank) { this.mastershipRank = mastershipRank; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

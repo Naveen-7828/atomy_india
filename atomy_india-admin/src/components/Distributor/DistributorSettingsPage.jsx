@@ -532,11 +532,18 @@ export default function DistributorSettingsPage({
         {/* Left Column: Profile Form & Audio Alert Settings */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div className="admin-card" style={{ padding: '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px', paddingBottom: '14px', borderBottom: '1px solid #f1f5f9' }}>
-              <Building2 size={20} color="#08267e" />
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
-                {isSubDistributor ? 'My Personal Profile Coordinates' : 'Fulfillment Hub Profile Coordinates'}
-              </h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '20px', paddingBottom: '14px', borderBottom: '1px solid #f1f5f9', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <Building2 size={20} color="#08267e" />
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                  {isSubDistributor ? 'My Personal Profile Coordinates' : 'Fulfillment Hub Profile Coordinates'}
+                </h3>
+              </div>
+              {(distributor?.ficdId || distributor?.distributorId) && (
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#08267e', background: '#eef2ff', border: '1px solid #c7d2fe', padding: '4px 10px', borderRadius: '999px' }}>
+                  ID: {distributor.ficdId || distributor.distributorId}
+                </span>
+              )}
             </div>
 
             <form onSubmit={handleSubmitProfile} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
@@ -560,14 +567,17 @@ export default function DistributorSettingsPage({
               <div className="settings-fields-row">
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
-                    {isSubDistributor ? 'Substitute ID' : 'Distributor ID'}
+                    {isSubDistributor ? 'Substitute ID (Login ID)' : 'Distributor ID (Login ID)'}
                   </label>
                   <input
                     type="text"
                     disabled
-                    value={distributor?.distributorId || ''}
-                    style={{ width: '100%', padding: '10px 14px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', color: '#64748b', boxSizing: 'border-box', fontWeight: 600 }}
+                    value={distributor?.ficdId || distributor?.distributorId || ''}
+                    style={{ width: '100%', padding: '10px 14px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', color: '#08267e', boxSizing: 'border-box', fontWeight: 700 }}
                   />
+                  <span style={{ fontSize: '11px', color: '#64748b', marginTop: '4px', display: 'block' }}>
+                    Primary ID — you can sign in using this ID or your registered email.
+                  </span>
                 </div>
 
                 <div>

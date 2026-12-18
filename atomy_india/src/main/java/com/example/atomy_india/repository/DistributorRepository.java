@@ -14,6 +14,10 @@ public interface DistributorRepository extends MongoRepository<DistributorUser, 
 
     Optional<DistributorUser> findByDistributorId(String distributorId);
 
+    Optional<DistributorUser> findByDistributorIdIgnoreCase(String distributorId);
+
+    Optional<DistributorUser> findByFicdIdIgnoreCase(String ficdId);
+
     List<DistributorUser> findByPrimaryPincode(String primaryPincode);
 
     List<DistributorUser> findByPrimaryPincodeAndDistributorRole(String primaryPincode, String distributorRole);

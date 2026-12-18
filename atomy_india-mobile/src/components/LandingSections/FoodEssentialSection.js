@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
   Image,
+  ScrollView,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
@@ -26,40 +30,75 @@ export default function FoodEssentialSection({
   isMember = false,
   onJoinMemberPress,
 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.max(260, Math.min(screenWidth - 48, 340));
+  const itemCardOffset = cardWidth + 14;
+  const scrollRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [hoveredId, setHoveredId] = useState(null);
+
+  const scrollToIndex = (idx) => {
+    const clamped = Math.max(0, Math.min(FOOD_ESSENTIAL_PRODUCTS.length - 1, idx));
+    setActiveIndex(clamped);
+    scrollRef.current?.scrollTo({
+      x: clamped * itemCardOffset,
+      animated: true,
+    });
+  };
+
   return (
     <View style={styles.sectionContainer}>
       {/* Section Header matching Image 2 */}
       <View style={styles.headerBlock}>
-        <Text style={styles.mainTitle}>{"Food\nEssential"}</Text>
+        <Text style={styles.mainTitle}>Food Essential</Text>
         <Text style={styles.subTitle}>The Foundation of Your Daily Wellness</Text>
       </View>
 
-      {/* Vertical Product List: 1 Row = 1 Product with Circular Image matching Image 2 */}
-      <View style={styles.productsList}>
-        {FOOD_ESSENTIAL_PRODUCTS.map((product, index) => {
-          const isFav = favorites.includes(product.id);
-          const isLast = index === FOOD_ESSENTIAL_PRODUCTS.length - 1;
+      {/* Horizontal Side-Scrolling Circular Cards over a Single Fixed Peach Background */}
+      <View style={styles.sliderWrapper}>
+        <View style={styles.foodSplitBg} pointerEvents="none" />
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.productsList}
+          onScroll={(e) => {
+            const offsetX = e.nativeEvent.contentOffset.x;
+            const idx = Math.min(
+              Math.max(0, FOOD_ESSENTIAL_PRODUCTS.length - 1),
+              Math.max(0, Math.round(offsetX / itemCardOffset))
+            );
+            if (idx !== activeIndex) {
+              setActiveIndex(idx);
+            }
+          }}
+          scrollEventThrottle={16}
+        >
+          {FOOD_ESSENTIAL_PRODUCTS.map((product) => {
+            const isFav = favorites.includes(product.id);
 
-          return (
-            <View
-              key={product.id}
-              style={[styles.productRowCard, isLast && styles.productRowCardLast]}
-            >
-              {/* Website-matched #FFE4CC split background from circle equator down */}
-              <View style={styles.foodSplitBg} pointerEvents="none" />
-
+            return (
+              <View
+                key={product.id}
+                style={[styles.productRowCard, { width: cardWidth }]}
+              >
               {/* Product Card Click Area */}
-              <TouchableOpacity
-                activeOpacity={0.9}
+              <Pressable
                 onPress={() => onProductClick && onProductClick(product)}
-                style={styles.cardContent}
+                onHoverIn={() => setHoveredId(product.id)}
+                onHoverOut={() => setHoveredId((prev) => (prev === product.id ? null : prev))}
+                style={({ pressed }) => [styles.cardContent, pressed && { opacity: 0.92 }]}
               >
                 {/* 1. Large Circular Image matching Image 2 */}
                 <View style={styles.circleImageWrapper}>
                   <View style={styles.circleImageContainer}>
                     <Image
                       source={{ uri: getHighResImageUrl(product.image || product.img) }}
-                      style={styles.circleImage}
+                      style={[
+                        styles.circleImage,
+                        Platform.OS === 'web' && { transition: 'transform 0.35s ease' },
+                        hoveredId === product.id && styles.circleImageHovered,
+                      ]}
                       resizeMode="cover"
                     />
                   </View>
@@ -123,7 +162,7 @@ export default function FoodEssentialSection({
                     </Text>
                   </View>
                 )}
-              </TouchableOpacity>
+              </Pressable>
 
               {/* 6. Quick Action: Add to Cart Button */}
               <TouchableOpacity
@@ -135,10 +174,48 @@ export default function FoodEssentialSection({
                 <Ionicons name="cart-outline" size={17} color="#FFFFFF" />
                 <Text style={styles.btnCartText}>Add to Cart</Text>
               </TouchableOpacity>
-            </View>
-          );
-        })}
+              </View>
+            );
+          })}
+        </ScrollView>
+
+        {activeIndex < FOOD_ESSENTIAL_PRODUCTS.length - 1 && (
+          <TouchableOpacity
+            style={styles.floatingRightArrow}
+            onPress={() => scrollToIndex(activeIndex + 1)}
+            activeOpacity={0.85}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Scroll next"
+          >
+            <Ionicons name="chevron-forward" size={18} color="#08267E" />
+          </TouchableOpacity>
+        )}
+        {activeIndex > 0 && (
+          <TouchableOpacity
+            style={styles.floatingLeftArrow}
+            onPress={() => scrollToIndex(activeIndex - 1)}
+            activeOpacity={0.85}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Scroll previous"
+          >
+            <Ionicons name="chevron-back" size={18} color="#08267E" />
+          </TouchableOpacity>
+        )}
       </View>
+
+      {FOOD_ESSENTIAL_PRODUCTS.length > 1 && (
+        <View style={styles.dotsRow}>
+          {FOOD_ESSENTIAL_PRODUCTS.map((product, idx) => (
+            <TouchableOpacity
+              key={`food-dot-${product.id || idx}`}
+              activeOpacity={0.7}
+              onPress={() => scrollToIndex(idx)}
+              style={[styles.dot, idx === activeIndex && styles.dotActive]}
+              accessibilityLabel={`Go to food product ${idx + 1}`}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -152,7 +229,7 @@ const styles = StyleSheet.create({
   },
   headerBlock: {
     paddingHorizontal: 16,
-    marginBottom: 20,
+    marginBottom: 8,
     alignItems: 'center',
   },
   mainTitle: {
@@ -169,25 +246,80 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: 'center',
   },
+  sliderWrapper: {
+    position: 'relative',
+  },
   productsList: {
-    paddingHorizontal: 0,
+    paddingHorizontal: 16,
+    gap: 14,
+    alignItems: 'stretch',
   },
   productRowCard: {
     position: 'relative',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'transparent',
     alignItems: 'center',
-    paddingTop: 20,
+    paddingTop: 10,
     paddingBottom: 24,
     paddingHorizontal: 16,
-    marginBottom: 12,
   },
-  productRowCardLast: {
-    marginBottom: 0,
-    paddingBottom: 24,
+  floatingRightArrow: {
+    position: 'absolute',
+    right: 6,
+    top: 112,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.18,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 5,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    zIndex: 10,
+  },
+  floatingLeftArrow: {
+    position: 'absolute',
+    left: 6,
+    top: 112,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.18,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 5,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    zIndex: 10,
+  },
+  dotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 14,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#CBD5E1',
+  },
+  dotActive: {
+    width: 22,
+    backgroundColor: '#08267E',
   },
   foodSplitBg: {
     position: 'absolute',
-    top: 130,
+    top: 120,
     left: 0,
     right: 0,
     bottom: 0,
@@ -222,6 +354,9 @@ const styles = StyleSheet.create({
   circleImage: {
     width: '100%',
     height: '100%',
+  },
+  circleImageHovered: {
+    transform: [{ scale: 1.08 }],
   },
   heartBtn: {
     position: 'absolute',

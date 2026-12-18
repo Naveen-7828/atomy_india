@@ -38,6 +38,10 @@ function formatInr(val) {
   });
 }
 
+function formatPv(val) {
+  return `${Number(val || 0).toLocaleString('en-IN')} PV`;
+}
+
 function formatDate(raw) {
   if (!raw) return 'Recent';
   const d = new Date(raw);
@@ -75,12 +79,15 @@ export default function DistributorReferPage({
   const [loading, setLoading] = useState(true);
   const [focusedId, setFocusedId] = useState('');
   const [inspectNode, setInspectNode] = useState(null);
+  const [detailPeriod, setDetailPeriod] = useState('ALL'); // ALL | TODAY | WEEK | MONTH | CUSTOM
+  const [detailFromDate, setDetailFromDate] = useState('');
+  const [detailToDate, setDetailToDate] = useState('');
   const [onboardModal, setOnboardModal] = useState(null); // { targetSponsor, position }
   const [submitting, setSubmitting] = useState(false);
   const [mobileZoom, setMobileZoom] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth <= 900 ? 0.54 : 1
+    typeof window !== 'undefined' && window.innerWidth <= 900 ? 0.5 : 1
   );
-  const pinchRef = React.useRef({ initialDist: 0, initialZoom: 0.54 });
+  const pinchRef = React.useRef({ initialDist: 0, initialZoom: 0.5 });
   const [pinAreaInfo, setPinAreaInfo] = useState({ loading: false, text: '', error: '' });
   const [form, setForm] = useState({
     businessName: '',
@@ -102,7 +109,7 @@ export default function DistributorReferPage({
       if (window.innerWidth > 900) {
         setMobileZoom(1);
       } else {
-        setMobileZoom((z) => (z === 1 ? 0.54 : z));
+        setMobileZoom((z) => (z === 1 ? 0.5 : z));
       }
     };
     window.addEventListener('resize', onResize);
@@ -112,9 +119,15 @@ export default function DistributorReferPage({
   const handleTreeTouchStart = (e) => {
     const t = e.touches;
     if (t && t.length === 2) {
+      dragStartRef.current = null;
       pinchRef.current = {
         initialDist: Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY) || 1,
         initialZoom: mobileZoom,
+      };
+    } else if (t && t.length === 1 && e.target.closest('.dr-map-viewport') && !e.target.closest('button, input, a')) {
+      dragStartRef.current = {
+        x: t[0].clientX - mapDragOffset.x,
+        y: t[0].clientY - mapDragOffset.y,
       };
     }
   };
@@ -125,11 +138,22 @@ export default function DistributorReferPage({
       const dist = Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
       const next = Math.min(1.2, Math.max(0.42, Number((pinchRef.current.initialZoom * (dist / pinchRef.current.initialDist)).toFixed(2))));
       setMobileZoom(next);
+    } else if (t && t.length === 1 && dragStartRef.current) {
+      const rawX = t[0].clientX - dragStartRef.current.x;
+      const rawY = t[0].clientY - dragStartRef.current.y;
+      const maxX = Math.max(260, Math.ceil(Math.abs(autoMapPan.x)) + 180);
+      const minY = -280;
+      const maxY = Math.max(140, Math.ceil(-autoMapPan.y) + 40);
+      setMapDragOffset({
+        x: Math.max(-maxX, Math.min(maxX, rawX)),
+        y: Math.max(minY, Math.min(maxY, rawY)),
+      });
     }
   };
 
   const handleTreeTouchEnd = () => {
     pinchRef.current.initialDist = 0;
+    dragStartRef.current = null;
   };
 
   const attachDemoBranches = (rootNode) => {
@@ -344,27 +368,51 @@ export default function DistributorReferPage({
   const dragStartRef = useRef(null);
   const explorerRef = useRef(null);
 
-  const autoMapPan = useMemo(() => {
-    if (!focusedPath || focusedPath.length <= 1) return { x: 0, y: 0 };
-    let rawX = 0;
-    for (let i = 0; i < focusedPath.length - 1; i++) {
-      const parent = focusedPath[i];
-      const child = focusedPath[i + 1];
-      const isLeft = parent?.left?.distributorId === child?.distributorId;
-      rawX += isLeft ? 195 : -195;
+  const [autoMapPan, setAutoMapPan] = useState({ x: 0, y: 0 });
+  const [fitScale, setFitScale] = useState(1);
+
+  useEffect(() => {
+    if (!focusedPath || focusedPath.length <= 1 || !focusedId) {
+      setAutoMapPan({ x: 0, y: 0 });
+      setFitScale(mobileZoom);
+      return undefined;
     }
-    const current = focusedPath[focusedPath.length - 1];
-    const atEnd = !(
-      (current?.left && (current.left.left || current.left.right)) ||
-      (current?.right && (current.right.left || current.right.right))
-    );
-    const rawY = -265 - (focusedPath.length - 2) * 355 - (atEnd ? 95 : 0);
-    const totalTreeHeight = 200 + (focusedPath.length - 1) * 355 + 260;
-    const viewportVisibleHeight = 470;
-    const scaledBottomClamp = Math.min(0, viewportVisibleHeight - totalTreeHeight * mobileZoom);
-    const scaledY = Math.max(scaledBottomClamp, rawY * mobileZoom);
-    return { x: rawX * mobileZoom, y: scaledY };
-  }, [focusedPath, mobileZoom]);
+    const raf = requestAnimationFrame(() => {
+      const viewport = explorerRef.current?.querySelector('.dr-map-viewport');
+      const canvas = explorerRef.current?.querySelector('.dr-map-canvas');
+      const targetEl = canvas?.querySelector(`[data-node-id="${focusedId}"]`);
+      if (!viewport || !canvas || !targetEl) return;
+
+      let top = 0;
+      let el = targetEl;
+      while (el && el !== canvas && canvas.contains(el)) {
+        top += el.offsetTop || 0;
+        el = el.offsetParent;
+      }
+
+      let rawX = 0;
+      for (let i = 0; i < focusedPath.length - 1; i++) {
+        const parent = focusedPath[i];
+        const child = focusedPath[i + 1];
+        const isLeft = parent?.left?.distributorId === child?.distributorId;
+        rawX += isLeft ? 195 : -195;
+      }
+
+      const viewportHeight = viewport.clientHeight || 480;
+      const canvasHeight = canvas.scrollHeight || (top + (targetEl.offsetHeight || 220) * 2 + 60);
+      const neededHeight = (targetEl.offsetHeight || 220) + 36 + (targetEl.offsetHeight || 220);
+      const nextScale = Math.min(mobileZoom, Math.max(0.42, Number(((viewportHeight - 24) / neededHeight).toFixed(3))));
+      const panX = mobileZoom < 0.72 ? (rawX * nextScale * (mobileZoom / 0.72)) : rawX * nextScale;
+      const rawPanY = 8 - top * nextScale;
+      const panY = mobileZoom < 0.85
+        ? Math.min(8, Math.max(rawPanY, viewportHeight - canvasHeight * nextScale - 16))
+        : rawPanY;
+
+      setFitScale(nextScale);
+      setAutoMapPan({ x: panX, y: panY });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [focusedPath, focusedId, mobileZoom]);
 
   const focusNodeKeepingScroll = (targetId) => {
     if (!targetId || targetId === focusedId) return;
@@ -486,12 +534,13 @@ export default function DistributorReferPage({
   };
 
   const getSubtreeStats = (node) => {
-    if (!node) return { members: 0, sales: 0 };
+    if (!node) return { members: 0, sales: 0, pv: 0 };
     const left = getSubtreeStats(node.left);
     const right = getSubtreeStats(node.right);
     return {
       members: 1 + left.members + right.members,
       sales: (Number(node.totalSales) || 0) + left.sales + right.sales,
+      pv: (Number(node.personalPv) || 0) + left.pv + right.pv,
     };
   };
 
@@ -643,6 +692,12 @@ export default function DistributorReferPage({
           </div>
         </div>
 
+        <div className="dr-pv-strip">
+          <div className="dr-pv-legs">
+            <span>Personal PV: <strong>{formatPv(childNode.personalPv)}</strong></span>
+          </div>
+        </div>
+
         <div className="dr-sub-summary">
           <span>Direct Branches: {childSubCount}/2</span>
           <span>Total Downline: {childNode.downlineCount || 0}</span>
@@ -705,6 +760,40 @@ export default function DistributorReferPage({
   };
 
   if (inspectNode) {
+    const matchesDetailDate = (rawDate) => {
+      if (detailPeriod === 'ALL' && !detailFromDate && !detailToDate) return true;
+      if (!rawDate) return false;
+      const d = new Date(rawDate);
+      if (Number.isNaN(d.getTime())) return false;
+      const now = new Date();
+      if (detailPeriod === 'TODAY') {
+        return d.toDateString() === now.toDateString();
+      }
+      if (detailPeriod === 'WEEK') {
+        const weekAgo = new Date(now);
+        weekAgo.setHours(0, 0, 0, 0);
+        weekAgo.setDate(weekAgo.getDate() - 6);
+        return d >= weekAgo && d <= now;
+      }
+      if (detailPeriod === 'MONTH') {
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      }
+      if (detailFromDate) {
+        const from = new Date(`${detailFromDate}T00:00:00`);
+        if (d < from) return false;
+      }
+      if (detailToDate) {
+        const to = new Date(`${detailToDate}T23:59:59`);
+        if (d > to) return false;
+      }
+      return true;
+    };
+
+    const filteredOrders = (inspectNode.recentOrders || []).filter((o) => matchesDetailDate(o.createdAt));
+    const filteredPurchases = (inspectNode.recentPurchases || []).filter((po) => matchesDetailDate(po.purchasedAt));
+    const filteredOrdersSum = filteredOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+    const filteredPurchasesSum = filteredPurchases.reduce((s, po) => s + Number(po.totalAmount || 0), 0);
+
     return (
       <div className="dr-page">
         <div className="dr-detail-topbar">
@@ -725,8 +814,19 @@ export default function DistributorReferPage({
           <div>
             <h2 className="content-title">{inspectNode.businessName}</h2>
             <p className="content-subtitle">
-              Full downline sales &amp; warehouse instocking report for {inspectNode.contactPerson} ({inspectNode.distributorId})
+              Full downline sales &amp; warehouse instocking report for {inspectNode.contactPerson} ({inspectNode.ficdId || inspectNode.distributorId})
             </p>
+          </div>
+        </div>
+
+        <div className="dr-detail-info-card">
+          <h3>Hub &amp; Distributor Details</h3>
+          <div className="dr-inspect-contact">
+            <span><MapPin size={14} /> <strong>Hub ID:</strong> {inspectNode.ficdId || inspectNode.distributorId}</span>
+            <span><Users size={14} /> <strong>Manager:</strong> {inspectNode.contactPerson}</span>
+            <span><Phone size={14} /> {inspectNode.phone || '—'}</span>
+            <span><Mail size={14} /> {inspectNode.email || '—'}</span>
+            <span><MapPin size={14} /> {inspectNode.hubAddress || `${inspectNode.city || ''}, ${inspectNode.state || ''}`}</span>
           </div>
         </div>
 
@@ -810,22 +910,111 @@ export default function DistributorReferPage({
           </div>
         </div>
 
-        <div className="dr-detail-info-card">
-          <h3>Hub &amp; Distributor Details</h3>
-          <div className="dr-inspect-contact">
-            <span><MapPin size={14} /> <strong>Hub ID:</strong> {inspectNode.distributorId}</span>
-            <span><Users size={14} /> <strong>Manager:</strong> {inspectNode.contactPerson}</span>
-            <span><Phone size={14} /> {inspectNode.phone || '—'}</span>
-            <span><Mail size={14} /> {inspectNode.email || '—'}</span>
-            <span><MapPin size={14} /> {inspectNode.hubAddress || `${inspectNode.city || ''}, ${inspectNode.state || ''}`}</span>
+        <div
+          style={{
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            padding: '12px 16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', marginRight: '4px' }}>
+              Filter by Period:
+            </span>
+            {[
+              { id: 'ALL', label: 'All Time' },
+              { id: 'TODAY', label: 'Today' },
+              { id: 'WEEK', label: 'Last 7 Days' },
+              { id: 'MONTH', label: 'This Month' },
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setDetailPeriod(p.id);
+                  setDetailFromDate('');
+                  setDetailToDate('');
+                }}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '999px',
+                  border: detailPeriod === p.id ? '1.5px solid #08267e' : '1px solid #cbd5e1',
+                  background: detailPeriod === p.id ? '#08267e' : '#ffffff',
+                  color: detailPeriod === p.id ? '#ffffff' : '#334155',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span>From:</span>
+              <input
+                type="date"
+                className="dr-date-input"
+                value={detailFromDate}
+                onChange={(e) => {
+                  setDetailFromDate(e.target.value);
+                  setDetailPeriod('CUSTOM');
+                }}
+              />
+            </label>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span>To:</span>
+              <input
+                type="date"
+                className="dr-date-input"
+                value={detailToDate}
+                onChange={(e) => {
+                  setDetailToDate(e.target.value);
+                  setDetailPeriod('CUSTOM');
+                }}
+              />
+            </label>
+            {(detailFromDate || detailToDate || detailPeriod !== 'ALL') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDetailPeriod('ALL');
+                  setDetailFromDate('');
+                  setDetailToDate('');
+                }}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  background: '#f8fafc',
+                  color: '#08267e',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Reset
+              </button>
+            )}
           </div>
         </div>
 
         <div className="dr-detail-tables-grid">
           <div className="dr-detail-table-card">
-            <h3><ShoppingBag size={16} /> Customer Sales ({(inspectNode.recentOrders || []).length})</h3>
-            {(!inspectNode.recentOrders || inspectNode.recentOrders.length === 0) ? (
-              <p className="dr-empty-mini">No customer orders recorded yet.</p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+              <h3 style={{ margin: 0 }}><ShoppingBag size={16} /> Customer Sales ({filteredOrders.length})</h3>
+              <span style={{ fontSize: '12px', fontWeight: 800, color: '#08267e' }}>₹{formatInr(filteredOrdersSum)}</span>
+            </div>
+            {filteredOrders.length === 0 ? (
+              <p className="dr-empty-mini">No customer orders found for the selected date/period.</p>
             ) : (
               <div className="dr-table-scroll">
                 <table className="dr-table">
@@ -839,7 +1028,7 @@ export default function DistributorReferPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {inspectNode.recentOrders.map((o) => (
+                    {filteredOrders.map((o) => (
                       <tr key={o.orderId}>
                         <td style={{ fontWeight: 700, color: '#08267e' }}>{o.orderId}</td>
                         <td>{o.customerName || 'Customer'}</td>
@@ -855,9 +1044,12 @@ export default function DistributorReferPage({
           </div>
 
           <div className="dr-detail-table-card">
-            <h3><Package size={16} /> Warehouse Instocking &amp; Challans ({(inspectNode.recentPurchases || []).length})</h3>
-            {(!inspectNode.recentPurchases || inspectNode.recentPurchases.length === 0) ? (
-              <p className="dr-empty-mini">No warehouse stock deposits recorded yet.</p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+              <h3 style={{ margin: 0 }}><Package size={16} /> Warehouse Instocking &amp; Challans ({filteredPurchases.length})</h3>
+              <span style={{ fontSize: '12px', fontWeight: 800, color: '#047857' }}>₹{formatInr(filteredPurchasesSum)}</span>
+            </div>
+            {filteredPurchases.length === 0 ? (
+              <p className="dr-empty-mini">No warehouse stock deposits found for the selected date/period.</p>
             ) : (
               <div className="dr-table-scroll">
                 <table className="dr-table">
@@ -871,7 +1063,7 @@ export default function DistributorReferPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {inspectNode.recentPurchases.map((po) => (
+                    {filteredPurchases.map((po) => (
                       <tr key={po.purchaseOrderId}>
                         <td style={{ fontWeight: 700, color: '#08267e' }}>DC-{po.purchaseOrderId}</td>
                         <td>{formatDate(po.purchasedAt)}</td>
@@ -968,8 +1160,8 @@ export default function DistributorReferPage({
             {formatInr(leftStats.sales)}
           </div>
           <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-purple">Left Revenue</span>
-            <span className="sub-text">Left branch total sales</span>
+            <span className="sub-stat-pill pill-purple">Left PV: {formatPv(root?.leftLegPv ?? leftStats.pv)}</span>
+            <span className="sub-text">Left branch total sales &amp; PV</span>
           </div>
         </div>
 
@@ -989,8 +1181,8 @@ export default function DistributorReferPage({
             {formatInr(rightStats.sales)}
           </div>
           <div className="finance-kpi-sub">
-            <span className="sub-stat-pill pill-amber">Right Revenue</span>
-            <span className="sub-text">Right branch total sales</span>
+            <span className="sub-stat-pill pill-amber">Right PV: {formatPv(root?.rightLegPv ?? rightStats.pv)}</span>
+            <span className="sub-text">Right branch total sales &amp; PV</span>
           </div>
         </div>
       </div>
@@ -1115,10 +1307,11 @@ export default function DistributorReferPage({
                 if (!dragStartRef.current) return;
                 const rawX = e.clientX - dragStartRef.current.x;
                 const rawY = e.clientY - dragStartRef.current.y;
-                const minY = hasDeeperBranches ? -180 : -220;
-                const maxY = isAtTop ? 0 : 140;
+                const minY = hasDeeperBranches ? -280 : -240;
+                const maxY = isAtTop ? 0 : Math.max(140, Math.ceil(-autoMapPan.y) + 40);
+                const maxX = Math.max(260, Math.ceil(Math.abs(autoMapPan.x)) + 180);
                 setMapDragOffset({
-                  x: Math.max(-260, Math.min(260, rawX)),
+                  x: Math.max(-maxX, Math.min(maxX, rawX)),
                   y: Math.max(minY, Math.min(maxY, rawY)),
                 });
               }}
@@ -1128,7 +1321,7 @@ export default function DistributorReferPage({
               <div
                 className="dr-tree-stage dr-map-canvas"
                 style={{
-                  transform: `translate(${autoMapPan.x + mapDragOffset.x}px, ${autoMapPan.y + mapDragOffset.y}px) scale(${mobileZoom})`,
+                  transform: `translate(${autoMapPan.x + mapDragOffset.x}px, ${autoMapPan.y + mapDragOffset.y}px) scale(${fitScale})`,
                   transformOrigin: 'top center',
                 }}
               >
@@ -1152,6 +1345,11 @@ export default function DistributorReferPage({
                 </div>
                 <h3>{root.businessName}</h3>
                 <p>{root.contactPerson} • PIN {root.primaryPincode}</p>
+                <div className="dr-root-mini-stats">
+                  <span>Personal: {formatPv(root.personalPv)}</span>
+                  <span>L Leg: {formatPv(root.leftLegPv ?? leftStats.pv)}</span>
+                  <span>R Leg: {formatPv(root.rightLegPv ?? rightStats.pv)}</span>
+                </div>
               </div>
 
               {/* Tapered Curved Wooden Branch Connectors from Root (Node 1) to Node 2 & Node 3 */}

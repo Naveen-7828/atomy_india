@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Pressable,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
@@ -18,7 +18,6 @@ import {
 } from '../../data/mockData';
 import { onCatalogUpdate, resolveTargetCategoryKey } from '../../services/catalogSyncService';
 import LandingProductCard from '../Products/LandingProductCard';
-import { useResponsiveLayout } from '../../utils/responsive';
 
 // Authentic Website Filter Tabs (ALL, BEST, NEW, RECOMMENDATION)
 const TABS = ['ALL', 'BEST', 'NEW', 'RECOMMENDATION'];
@@ -32,11 +31,15 @@ function BestProductsSection({
   isMember = false,
   onJoinMemberPress,
 }) {
-  const { gridColumns, gridItemWidth } = useResponsiveLayout();
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.max(162, Math.floor((Math.min(screenWidth, 640) - 44) / 2));
+  const itemCardOffset = cardWidth + 12;
+
   const [activeTab, setActiveTab] = useState('ALL');
-  const [visibleLimit, setVisibleLimit] = useState(10); // 5 rows x 2 products = 10 limit
+  const [activeIndex, setActiveIndex] = useState(0);
   const [catalogTick, setCatalogTick] = useState(0);
   const tabsScrollRef = useRef(null);
+  const productsScrollRef = useRef(null);
 
   // Subscribe to live catalog synchronization
   useEffect(() => {
@@ -222,7 +225,8 @@ function BestProductsSection({
       setShuffledBestProducts(getShuffledBest());
     }
     setActiveTab(tab);
-    setVisibleLimit(10); // Reset to first 5 rows (10 products)
+    setActiveIndex(0);
+    productsScrollRef.current?.scrollTo({ x: 0, animated: false });
 
     // Smooth scroll tab into view if needed
     if (tabsScrollRef.current && typeof index === 'number') {
@@ -232,16 +236,24 @@ function BestProductsSection({
   };
 
   const targetList = activeTab === 'BEST' ? shuffledBestProducts : filteredProducts;
-  const displayedProducts = targetList.slice(0, visibleLimit);
-  const hasMore = targetList.length > visibleLimit;
-  const isExpanded = visibleLimit > 10;
+
+  const scrollToIndex = (idx) => {
+    const clamped = Math.max(0, Math.min(targetList.length - 1, idx));
+    setActiveIndex(clamped);
+    productsScrollRef.current?.scrollTo({
+      x: clamped * itemCardOffset,
+      animated: true,
+    });
+  };
+
+  const scrollNext = () => scrollToIndex(activeIndex + 1);
+  const scrollPrev = () => scrollToIndex(activeIndex - 1);
 
   return (
     <View style={styles.sectionContainer}>
       {/* Section Header */}
       <View style={styles.headerBlock}>
-        <Text style={styles.mainTitle}>{'Shopping Mall\nBEST'}</Text>
-        <Text style={styles.subTitle}>Absolute Quality Absolute Price</Text>
+        <Text style={styles.mainTitle}>Bestsellers</Text>
       </View>
 
       {/* Compact Filter Tabs matching website (ALL, BEST, NEW, RECOMMENDATION) */}
@@ -265,117 +277,68 @@ function BestProductsSection({
         </View>
       </View>
 
-      {/* Responsive Product Grid (2 cols phone, 3 cols tablet, 4 cols desktop) */}
-      <View style={styles.productsGrid}>
-        {Array.from({ length: Math.ceil(displayedProducts.length / gridColumns) }, (_, rowIdx) => {
-          const rowItems = displayedProducts.slice(rowIdx * gridColumns, rowIdx * gridColumns + gridColumns);
-          const emptySlots = gridColumns - rowItems.length;
-          return (
-            <View key={`row-${rowIdx}`} style={styles.gridRow}>
-              {rowItems.map((product) => {
-                const isFav = favorites.includes(product.id);
-                const isInCart = cartItems.some((c) => c.id === product.id);
-                return (
-                  <View key={product.id} style={[styles.gridItem, { width: gridItemWidth }]}>
-                    <LandingProductCard
-                      product={product}
-                      isInCart={isInCart}
-                      isFavorite={isFav}
-                      onToggleFavorite={onToggleFavorite}
-                      onAddToCart={onAddToCart}
-                      onPress={onProductClick}
-                      isMember={isMember}
-                      onJoinMemberPress={onJoinMemberPress}
-                      cardWidth="100%"
-                    />
-                  </View>
-                );
-              })}
-              {Array.from({ length: emptySlots }, (_, emptyIdx) => (
-                <View key={`empty-${rowIdx}-${emptyIdx}`} style={[styles.gridItem, { width: gridItemWidth }]} />
-              ))}
-            </View>
-          );
-        })}
+      {/* Horizontal Side-Scrolling Product Carousel (All Products) */}
+      <View style={styles.sliderWrapper}>
+        <ScrollView
+          ref={productsScrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.productsScroll}
+          onScroll={(e) => {
+            const offsetX = e.nativeEvent.contentOffset.x;
+            const idx = Math.min(
+              Math.max(0, targetList.length - 1),
+              Math.max(0, Math.round(offsetX / itemCardOffset))
+            );
+            if (idx !== activeIndex) {
+              setActiveIndex(idx);
+            }
+          }}
+          scrollEventThrottle={16}
+        >
+          {targetList.map((product) => {
+            const isFav = favorites.includes(product.id);
+            const isInCart = cartItems.some((c) => c.id === product.id);
+            return (
+              <LandingProductCard
+                key={product.id}
+                product={product}
+                isInCart={isInCart}
+                isFavorite={isFav}
+                onToggleFavorite={onToggleFavorite}
+                onAddToCart={onAddToCart}
+                onPress={onProductClick}
+                isMember={isMember}
+                onJoinMemberPress={onJoinMemberPress}
+                cardWidth={cardWidth}
+              />
+            );
+          })}
+        </ScrollView>
+
+        {activeIndex < targetList.length - 1 && (
+          <TouchableOpacity
+            style={styles.floatingRightArrow}
+            onPress={scrollNext}
+            activeOpacity={0.85}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Scroll next"
+          >
+            <Ionicons name="chevron-forward" size={18} color="#08267E" />
+          </TouchableOpacity>
+        )}
+        {activeIndex > 0 && (
+          <TouchableOpacity
+            style={styles.floatingLeftArrow}
+            onPress={scrollPrev}
+            activeOpacity={0.85}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Scroll previous"
+          >
+            <Ionicons name="chevron-back" size={18} color="#08267E" />
+          </TouchableOpacity>
+        )}
       </View>
-
-      {/* "More" / "Less" Buttons for extra rows */}
-      {hasMore && !isExpanded && (
-        <Pressable
-          style={({ pressed, hovered }) => [
-            styles.moreBtn,
-            (pressed || hovered) && styles.moreBtnActive,
-            pressed && styles.moreBtnPressed,
-          ]}
-          onPress={() => setVisibleLimit((prev) => prev + 10)}
-          accessibilityRole="button"
-          accessibilityLabel="Show more products"
-        >
-          {({ pressed, hovered }) => (
-            <Text style={[styles.moreBtnText, (pressed || hovered) && styles.moreBtnTextActive]}>
-              More
-            </Text>
-          )}
-        </Pressable>
-      )}
-
-      {hasMore && isExpanded && (
-        <View style={styles.moreLessBtnRow}>
-          <Pressable
-            style={({ pressed, hovered }) => [
-              styles.moreBtn,
-              styles.halfBtn,
-              (pressed || hovered) && styles.moreBtnActive,
-              pressed && styles.moreBtnPressed,
-            ]}
-            onPress={() => setVisibleLimit((prev) => prev + 10)}
-            accessibilityRole="button"
-            accessibilityLabel="Show more products"
-          >
-            {({ pressed, hovered }) => (
-              <Text style={[styles.moreBtnText, (pressed || hovered) && styles.moreBtnTextActive]}>
-                More
-              </Text>
-            )}
-          </Pressable>
-          <Pressable
-            style={({ pressed, hovered }) => [
-              styles.moreBtn,
-              styles.halfBtn,
-              (pressed || hovered) && styles.moreBtnActive,
-              pressed && styles.moreBtnPressed,
-            ]}
-            onPress={() => setVisibleLimit(10)}
-            accessibilityRole="button"
-            accessibilityLabel="Show less products"
-          >
-            {({ pressed, hovered }) => (
-              <Text style={[styles.moreBtnText, (pressed || hovered) && styles.moreBtnTextActive]}>
-                Less
-              </Text>
-            )}
-          </Pressable>
-        </View>
-      )}
-
-      {!hasMore && isExpanded && (
-        <Pressable
-          style={({ pressed, hovered }) => [
-            styles.moreBtn,
-            (pressed || hovered) && styles.moreBtnActive,
-            pressed && styles.moreBtnPressed,
-          ]}
-          onPress={() => setVisibleLimit(10)}
-          accessibilityRole="button"
-          accessibilityLabel="Show less products"
-        >
-          {({ pressed, hovered }) => (
-            <Text style={[styles.moreBtnText, (pressed || hovered) && styles.moreBtnTextActive]}>
-              Less
-            </Text>
-          )}
-        </Pressable>
-      )}
     </View>
   );
 }
@@ -444,56 +407,52 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '800',
   },
-  productsGrid: {
-    paddingHorizontal: 14,
-    rowGap: 14,
+  sliderWrapper: {
+    position: 'relative',
   },
-  gridRow: {
-    flexDirection: 'row',
+  productsScroll: {
+    paddingHorizontal: 16,
+    paddingBottom: 4,
+    gap: 12,
     alignItems: 'stretch',
-    justifyContent: 'space-between',
   },
-  gridItem: {
-    width: '48.5%',
-  },
-  moreBtn: {
-    marginHorizontal: 14,
-    marginTop: 18,
-    paddingVertical: 12,
-    borderRadius: 8,
-    borderWidth: 1.2,
-    borderColor: '#08267E',
-    backgroundColor: '#FFFFFF',
+  floatingRightArrow: {
+    position: 'absolute',
+    right: 6,
+    top: 72,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.18,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 5,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    zIndex: 10,
   },
-  moreBtnActive: {
-    backgroundColor: '#08267E',
-    borderColor: '#08267E',
-  },
-  moreBtnPressed: {
-    transform: [{ scale: 0.985 }],
-  },
-  moreBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#08267E',
-    letterSpacing: 0.3,
-  },
-  moreBtnTextActive: {
-    color: '#FFFFFF',
-  },
-  moreLessBtnRow: {
-    flexDirection: 'row',
+  floatingLeftArrow: {
+    position: 'absolute',
+    left: 6,
+    top: 72,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     alignItems: 'center',
-    marginHorizontal: 14,
-    marginTop: 18,
-    gap: 12,
-  },
-  halfBtn: {
-    flex: 1,
-    marginHorizontal: 0,
-    marginTop: 0,
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.18,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 5,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    zIndex: 10,
   },
 });
 

@@ -386,6 +386,18 @@ export default function DistributorReferScreen({
             <Text style={styles.kpiLabel}>Current Hub Stock</Text>
             <Text style={[styles.kpiValue, { color: COLORS.primary }]}>{hub?.currentStockUnits || 0} units</Text>
           </View>
+          <View style={styles.kpiCard}>
+            <Text style={styles.kpiLabel}>Personal PV ({hub?.dealershipRank || 'Member'})</Text>
+            <Text style={[styles.kpiValue, { color: '#08267E' }]}>{Number(hub?.personalPv || 0).toLocaleString('en-IN')} PV</Text>
+          </View>
+          <View style={styles.kpiCard}>
+            <Text style={styles.kpiLabel}>
+              {hub?.mastershipQualified ? `${hub.mastershipStage} ${hub.mastershipRank}` : 'Binary Leg PV'}
+            </Text>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginTop: 2 }}>
+              L: {Number(hub?.leftLegPv || 0).toLocaleString('en-IN')} • R: {Number(hub?.rightLegPv || 0).toLocaleString('en-IN')}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.detailSectionCard}>
@@ -601,7 +613,7 @@ export default function DistributorReferScreen({
                           activeOpacity={0.85}
                         >
                           <Text style={styles.bossPillText}>
-                            ROOT (YOU)  {topBoss.businessName}  PIN {topBoss.primaryPincode}
+                            ROOT (YOU)  {topBoss.businessName}  PIN {topBoss.primaryPincode}  •  {Number(topBoss.personalPv || 0).toLocaleString('en-IN')} PV
                           </Text>
                         </TouchableOpacity>
                       </View>
@@ -667,6 +679,9 @@ export default function DistributorReferScreen({
                               </Text>
                               <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }} numberOfLines={1}>
                                 Sales: {formatINR(sib.totalSales)} • Stock: {formatINR(sib.totalStockPurchased)}
+                              </Text>
+                              <Text style={{ fontSize: 11, color: '#08267E', fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
+                                PV: {Number(sib.personalPv || 0).toLocaleString('en-IN')} • L: {Number(sib.leftLegPv || 0).toLocaleString('en-IN')} • R: {Number(sib.rightLegPv || 0).toLocaleString('en-IN')}
                               </Text>
                             </TouchableOpacity>
                           );
