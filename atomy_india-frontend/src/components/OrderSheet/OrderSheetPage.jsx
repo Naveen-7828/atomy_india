@@ -99,13 +99,12 @@ export const getProductGstRate = (item) => {
   return isProductGstReduced(item) ? 5 : 18;
 };
 
-// Helper: Calculate fast delivery timeline (within 2 days from nearby regional hubs; 3 days for remote mountain/forest terrains)
+// Helper: Calculate fast delivery timeline (within 48 hours / 2 days from nearby PIN code hub across all areas)
 export const getEstimatedDeliveryRange = (baseDate = new Date(), addressText = '') => {
   const currentOrderDate = new Date(baseDate);
-  const isRemote = /forest|mountain|hills?|ghat|ooty|nilgiris|kodaikanal|yercaud|munnar|wayanad|valparai|coonoor|shimla|manali|kullu|leh|ladakh|jammu|kashmir|uttarkashi|chamoli|nainital|mussoorie|arunachal|sikkim|meghalaya|nagaland|mizoram|manipur/i.test(String(addressText || ''));
-  const days = isRemote ? 3 : 2;
+  const days = 2;
 
-  // Delivery within 2 days (dispatched from nearby hub) or 3 days for remote terrains
+  // Delivery within 48 hours (2 days) via nearby PIN code hub
   const deliveryTargetDate = new Date(baseDate);
   deliveryTargetDate.setDate(deliveryTargetDate.getDate() + days);
 
@@ -116,7 +115,7 @@ export const getEstimatedDeliveryRange = (baseDate = new Date(), addressText = '
     dateRange: `${startStr} – ${endStr}`,
     startDateFormatted: startStr,
     endDateFormatted: endStr,
-    timeFrame: isRemote ? 'Within 3 Days (Remote Mountain/Forest Area)' : 'Within 2 Days (Dispatched via Nearby Hub)',
+    timeFrame: 'Within 48 Hours (2 Days • Nearby PIN Code Hub)',
     carrier: 'Blue Dart Express',
     dispatchTime: 'Dispatched within 24 hours from Nearby Hub'
   };

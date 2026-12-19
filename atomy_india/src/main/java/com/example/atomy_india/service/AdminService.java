@@ -134,12 +134,10 @@ public class AdminService {
                     } catch (Exception ignored) {
                     }
                 }
-                boolean isRemote = isRemoteTerrain(o);
-                int sla = isRemote ? 3 : 2;
+                int sla = 2;
                 LocalDateTime target = base.plusDays(sla);
                 String dateStr = target.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy"));
-                String timeFrame = isRemote ? "Within 3 Days (Remote Mountain/Forest Area)"
-                        : "Within 2 Days (Nearby Hub)";
+                String timeFrame = "Within 48 Hours (2 Days)";
                 o.setEstimatedDeliveryDate(dateStr);
                 o.setEstimatedDelivery(timeFrame);
                 try {
@@ -577,19 +575,6 @@ public class AdminService {
         return java.util.Map.of("beforeCount", beforeCount, "afterCount", afterCount, "status", "SUCCESS");
     }
 
-    // Remote terrain detection helper: forest, mountain, ghats, or hill areas where
-    // transportation is limited
-    private boolean isRemoteTerrain(CustomerOrder order) {
-        if (order == null)
-            return false;
-        String text = (String.valueOf(order.getShippingAddress()) + " "
-                + String.valueOf(order.getCity()) + " "
-                + String.valueOf(order.getState()) + " "
-                + String.valueOf(order.getPincode())).toLowerCase();
-        return text.matches(
-                ".*(forest|mountain|hill|ghat|ooty|nilgiris|kodaikanal|yercaud|munnar|wayanad|valparai|coonoor|shimla|manali|kullu|leh|ladakh|jammu|kashmir|uttarkashi|chamoli|nainital|mussoorie|arunachal|sikkim|meghalaya|nagaland|mizoram|manipur).*");
-    }
-
     @Transactional
     public CustomerOrder sendDelayApologyEmail(String orderId) {
         CustomerOrder order = orderRepository.findById(orderId)
@@ -600,10 +585,8 @@ public class AdminService {
         String awb = trackingOpt.map(OrderTracking::getTrackingNumber).orElse("AWB-IN-" + order.getOrderId());
         String estDelivery = trackingOpt.map(OrderTracking::getEstimatedDelivery).orElse(null);
 
-        // Nearby hub delivery: 2 business days across all standard regions
-        // Remote mountain / forest areas with limited transportation: 3 days
-        boolean isRemote = isRemoteTerrain(order);
-        int slaDays = isRemote ? 3 : 2;
+        // Nearby PIN code hub delivery: 2 days (48 hours) across all regions
+        int slaDays = 2;
 
         LocalDateTime base = (order.getCreatedAt() != null) ? order.getCreatedAt() : LocalDateTime.now();
         LocalDateTime deadline = base.plusDays(slaDays);
@@ -627,8 +610,7 @@ public class AdminService {
                         && o.getOrderStatus() != CustomerOrder.OrderStatus.CANCELLED)
                 .filter(o -> o.getDelayEmailSent() == null || !o.getDelayEmailSent())
                 .filter(o -> {
-                    boolean isRemote = isRemoteTerrain(o);
-                    int slaDays = isRemote ? 3 : 2;
+                    int slaDays = 2;
                     LocalDateTime base = (o.getCreatedAt() != null) ? o.getCreatedAt() : LocalDateTime.now();
                     return LocalDateTime.now().isAfter(base.plusDays(slaDays));
                 })

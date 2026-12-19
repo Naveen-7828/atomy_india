@@ -2272,7 +2272,7 @@ export default function ProfilePage({
         title: 'Nationwide Delivery Policy & SLA',
         icon: 'cube-outline',
         content:
-          'Orders across all Indian states and pin codes are fulfilled through nearby regional hubs within 2 business days. Remote mountain and forest areas with restricted transport facilities are delivered within 3 business days via Blue Dart Express. Free doorstep delivery applies to orders above ₹4,500.',
+          'Orders across all Indian states and pin codes are fulfilled through nearby regional hubs within the delivery PIN code for delivery within 48 hours (2 days). Free doorstep delivery applies to orders above ₹4,500.',
       },
       {
         id: 'grievance',

@@ -24,7 +24,7 @@ const TOP_5_FAQS = [
   {
     id: 'faq-1',
     q: "Why I still didn't receive the delivery?",
-    a: "Orders in India are dispatched through our certified courier logistics partners (BlueDart / Delhivery / XpressBees). Standard delivery takes 3-7 business days depending on state and PIN code. You can check real-time courier tracking through 'Order / Delivery' in your account or Contact Us."
+    a: "Orders in India are fulfilled through our nearby PIN code hubs and certified courier logistics partners (BlueDart / Delhivery / XpressBees). Delivery takes within 48 hours (2 days) across all areas. You can check real-time courier tracking through 'Order / Delivery' in your account or Contact Us."
   },
   {
     id: 'faq-2',

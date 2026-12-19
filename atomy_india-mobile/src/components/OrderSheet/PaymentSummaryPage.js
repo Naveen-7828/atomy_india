@@ -227,18 +227,17 @@ function formatInr(val) {
 }
 
 function getEstimatedDelivery(addressText = '') {
-  const isRemote = /forest|mountain|hills?|ghat|ooty|nilgiris|kodaikanal|yercaud|munnar|wayanad|valparai|coonoor|shimla|manali|kullu|leh|ladakh|jammu|kashmir|uttarkashi|chamoli|nainital|mussoorie|arunachal|sikkim|meghalaya|nagaland|mizoram|manipur/i.test(addressText);
-  const slaDays = isRemote ? 3 : 2;
+  const slaDays = 2;
   const now = new Date();
   const delivery = new Date(now);
   delivery.setDate(delivery.getDate() + slaDays);
   const endStr = delivery.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   return {
     date: endStr,
-    range: `${endStr} (${isRemote ? 'Within 3 Days • Mountain/Forest Area' : 'Within 2 Days • Nearby Hub Fulfillment'})`,
+    range: `${endStr} (Within 48 Hours • 2 Days)`,
     carrier: 'Blue Dart Express (Standard)',
-    timeFrame: isRemote ? 'Within 3 Days (Mountain/Forest Area)' : 'Within 2 Days (Nearby Hub)',
-    isRemote,
+    timeFrame: 'Within 48 Hours (2 Days)',
+    isRemote: false,
     slaDays,
   };
 }

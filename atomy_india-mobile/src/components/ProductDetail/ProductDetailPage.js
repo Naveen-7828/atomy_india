@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Pressable,
   Image,
   useWindowDimensions,
   Share,
@@ -13,6 +14,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { WebView } from 'react-native-webview';
 import { COLORS } from '../../constants/theme';
 import { ALL_PRODUCTS } from '../../data/mockData';
 import { OFFICIAL_DISTRIBUTOR_PRICES } from '../../data/officialDistributorPrices';
@@ -26,6 +28,7 @@ import { getProductYoutubeVideo } from '../../data/productYoutubeVideos';
 import { getHighResImageUrl } from '../../utils/imageUtils';
 import { fetchProductReviewsApi } from '../../services/api';
 import { getProductStats } from '../../services/productStatsService';
+import { resolveTargetCategoryKey } from '../../services/catalogSyncService';
 
 function formatInr(val) {
   return Number(val || 0).toLocaleString('en-IN', {
@@ -33,6 +36,76 @@ function formatInr(val) {
     maximumFractionDigits: 2,
   });
 }
+
+function extractHtmlVideoUrls(html) {
+  if (!html || typeof html !== 'string') return [];
+  const urls = new Set();
+  const srcRegex = /<(?:video|source)[^>]+src=["']([^"']+)["']/gi;
+  let m;
+  while ((m = srcRegex.exec(html)) !== null) {
+    if (m[1]) urls.add(m[1]);
+  }
+  return Array.from(urls);
+}
+
+const NativeHtmlBrochure = React.memo(({ html }) => {
+  const [webHeight, setWebHeight] = useState(420);
+  const wrappedHtml = useMemo(() => {
+    const clean = String(html || '');
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; overflow-x: hidden; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13.5px; line-height: 1.55; color: #1e293b; }
+  *, *::before, *::after { max-width: 100% !important; box-sizing: border-box !important; }
+  .pdp-mobile-html-brochure { width: 100%; padding: 8px; word-break: break-word; overflow-wrap: anywhere; }
+  img { width: 100% !important; height: auto !important; display: block !important; margin: 0 auto; }
+  video, iframe { width: 100% !important; max-width: 100% !important; height: auto !important; border-radius: 8px; display: block !important; margin: 12px auto; }
+  table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse; }
+  td, th { word-break: break-word !important; overflow-wrap: anywhere !important; }
+</style>
+</head>
+<body>
+  <div class="pdp-mobile-html-brochure">${clean}</div>
+  <script>
+    function reportHeight() {
+      var h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+      if (window.ReactNativeWebView && h > 0) {
+        window.ReactNativeWebView.postMessage(String(h));
+      }
+    }
+    window.addEventListener('load', reportHeight);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(reportHeight).observe(document.body);
+    }
+    setTimeout(reportHeight, 400);
+    setTimeout(reportHeight, 1200);
+  </script>
+</body>
+</html>`;
+  }, [html]);
+
+  return (
+    <View style={{ width: '100%', height: webHeight, backgroundColor: '#FFFFFF' }}>
+      <WebView
+        originWhitelist={['*']}
+        source={{ html: wrappedHtml }}
+        style={{ width: '100%', height: webHeight, backgroundColor: '#FFFFFF' }}
+        scrollEnabled={false}
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        javaScriptEnabled
+        onMessage={(e) => {
+          const parsed = Number(e?.nativeEvent?.data);
+          if (parsed > 80 && parsed !== webHeight) {
+            setWebHeight(parsed + 16);
+          }
+        }}
+      />
+    </View>
+  );
+});
 
 function formatInrWhole(val) {
   return Number(val || 0).toLocaleString('en-IN', {
@@ -145,16 +218,18 @@ export default function ProductDetailPage({
   onToggleFavorite,
   onJoinMemberPress,
   onSelectRelatedProduct,
+  onViewAllCategory,
   initialTab = 'details',
 }) {
   if (!product) return null;
 
   const [currentImgIdx, setCurrentImgIdx] = useState(0);
-  const [qty, setQty] = useState(1);
   const [activeTab, setActiveTab] = useState(initialTab || 'details'); // 'details' | 'review' | 'payment' | 'return'
   const [isProductInfoOpen, setIsProductInfoOpen] = useState(true);
+  const [expandedSpecRows, setExpandedSpecRows] = useState({});
   const [isExpandedBrochure, setIsExpandedBrochure] = useState(false);
   const [isImgModalOpen, setIsImgModalOpen] = useState(false);
+  const [modalImgIdx, setModalImgIdx] = useState(0);
   const [zoomBrochureSource, setZoomBrochureSource] = useState(null);
   const [isTaxModalOpen, setIsTaxModalOpen] = useState(false);
   const [isEducationCentreOpen, setIsEducationCentreOpen] = useState(false);
@@ -167,6 +242,7 @@ export default function ProductDetailPage({
 
   useEffect(() => {
     setCurrentImgIdx(0);
+    setExpandedSpecRows({});
     setActiveTab(initialTab || 'details');
     if (initialTab === 'review') {
       setTimeout(() => {
@@ -181,6 +257,43 @@ export default function ProductDetailPage({
   const genericName = useMemo(() => getGenericName(product), [product]);
   const priceData = OFFICIAL_DISTRIBUTOR_PRICES[product.id] || null;
   const videoInfo = useMemo(() => getProductYoutubeVideo(product), [product]);
+
+  const toggleSpecRow = (rowKey) => {
+    setExpandedSpecRows((prev) => ({
+      ...prev,
+      [rowKey]: !prev[rowKey],
+    }));
+  };
+
+  const renderSpecRow = (rowKey, label, value, isLast = false) => {
+    if (!value) return null;
+    const isRowExpanded = !!expandedSpecRows[rowKey];
+    const displayValue = Array.isArray(value)
+      ? value.map((item) => `• ${String(item).replace(/^-\s*/, '')}`).join('\n')
+      : String(value);
+
+    return (
+      <TouchableOpacity
+        key={rowKey}
+        activeOpacity={0.85}
+        onPress={() => toggleSpecRow(rowKey)}
+        style={[styles.specTableRow, isLast && { borderBottomWidth: 0 }]}
+      >
+        <View style={styles.specTableTh}>
+          <Text style={styles.specThText}>{label}</Text>
+        </View>
+        <View style={styles.specTableTd}>
+          <Text
+            style={styles.specTdText}
+            numberOfLines={isRowExpanded ? undefined : 6}
+            ellipsizeMode="tail"
+          >
+            {displayValue}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   // Prices and PV
   const rawPrice = Number(product.price) || (priceData ? priceData.dpPrice : 1000);
@@ -231,10 +344,6 @@ export default function ProductDetailPage({
   const gstRate = isReducedGst ? 5 : 18;
   const unitGstBase = activePrice / (1 + gstRate / 100);
   const unitGst = activePrice - unitGstBase;
-
-  // Total calculations for selected quantity
-  const totalPrice = activePrice * qty;
-  const totalPv = pv * qty;
 
   // Real dynamic reviews & live rating calculation from backend
   const [liveReviews, setLiveReviews] = useState(Array.isArray(product?.reviews) ? product.reviews : []);
@@ -336,21 +445,27 @@ export default function ProductDetailPage({
 
   const activeMainImg = getHighResImageUrl(galleryImages[currentImgIdx] || galleryImages[0]);
 
-  // Related products list
-  const relatedProducts = useMemo(() => {
-    const currentCat = (product.category || '').toLowerCase();
-    const currentId = String(product.id || '');
-    let matches = ALL_PRODUCTS.filter(
-      (p) => String(p.id) !== currentId && p.category && p.category.toLowerCase() === currentCat
-    );
-    if (matches.length < 5) {
-      const others = ALL_PRODUCTS.filter(
-        (p) => String(p.id) !== currentId && !matches.some((m) => m.id === p.id)
-      );
-      matches = [...matches, ...others];
-    }
-    return matches.slice(0, 6);
+  const [isViewAllHovered, setIsViewAllHovered] = useState(false);
+  const [isExpandHovered, setIsExpandHovered] = useState(false);
+
+  const productCategoryKey = useMemo(() => {
+    return resolveTargetCategoryKey(product) || (product?.category || '').toLowerCase() || 'all_products';
   }, [product]);
+
+  // Related products list strictly matching the selected product's category
+  const relatedProducts = useMemo(() => {
+    const currentId = String(product.id || '');
+    const getCat = (p) => resolveTargetCategoryKey(p) || (p?.category || '').toLowerCase();
+    let matches = ALL_PRODUCTS.filter(
+      (p) => String(p.id) !== currentId && getCat(p) === productCategoryKey
+    );
+    if (matches.length === 0 && productCategoryKey === 'hemohim') {
+      matches = ALL_PRODUCTS.filter(
+        (p) => String(p.id) !== currentId && getCat(p) === 'health'
+      );
+    }
+    return matches.slice(0, 8);
+  }, [product, productCategoryKey]);
 
   const handlePrevImage = () => {
     setCurrentImgIdx((prev) => (prev > 0 ? prev - 1 : 0));
@@ -442,19 +557,15 @@ export default function ProductDetailPage({
             </TouchableOpacity>
           )}
 
-          {/* Hero Image */}
-          <TouchableOpacity
-            activeOpacity={0.95}
-            onPress={() => setIsImgModalOpen(true)}
-            style={styles.heroImageTouchable}
-          >
+          {/* Hero Image (view modal opens only via the expand button) */}
+          <View style={styles.heroImageTouchable}>
             <Image
               key={`hero-${currentImgIdx}-${activeMainImg}`}
               source={{ uri: activeMainImg }}
               style={styles.heroImage}
               resizeMode="contain"
             />
-          </TouchableOpacity>
+          </View>
 
           {/* Next Arrow Overlay */}
           {currentImgIdx < galleryImages.length - 1 && (
@@ -473,7 +584,10 @@ export default function ProductDetailPage({
           {/* Fullscreen Expand Button */}
           <TouchableOpacity
             style={styles.imgExpandBtn}
-            onPress={() => setIsImgModalOpen(true)}
+            onPress={() => {
+              setModalImgIdx(currentImgIdx);
+              setIsImgModalOpen(true);
+            }}
             activeOpacity={0.8}
           >
             <Ionicons name="expand-outline" size={17} color="#475569" />
@@ -628,21 +742,14 @@ export default function ProductDetailPage({
               </View>
             )}
 
-            {isMember && (
-              <View style={styles.dpPricePill}>
-                <Ionicons name="pricetag" size={13} color="#059669" />
-                <Text style={styles.dpPricePillText}>Distributor Price</Text>
-              </View>
-            )}
-          </View>
-
-          {/* 5. PV Value & Membership DP Hint right below the price row */}
-          <View style={styles.pvAndMemberSection}>
             <View style={styles.pvBadgePill}>
               <Ionicons name="sparkles" size={13} color="#08267E" />
               <Text style={styles.pvBadgePillText}>{pv.toLocaleString('en-IN')} PV</Text>
             </View>
+          </View>
 
+          {/* 5. Membership DP Hint right below the price row */}
+          <View style={styles.pvAndMemberSection}>
             {!isMember ? (
               <TouchableOpacity
                 onPress={onJoinMemberPress}
@@ -674,19 +781,6 @@ export default function ProductDetailPage({
               <View style={styles.verticalStatsList}>
                 <View style={styles.verticalStatRow}>
                   <View style={styles.statIconWrap}>
-                    <Ionicons
-                      name={isFavorite ? 'heart' : 'heart-outline'}
-                      size={17}
-                      color={isFavorite ? '#EF4444' : '#08267E'}
-                    />
-                  </View>
-                  <Text style={styles.verticalStatLabel}>
-                    {isFavorite ? 'In Your Wishlist' : 'Add to Wishlist'}
-                  </Text>
-                </View>
-
-                <View style={styles.verticalStatRow}>
-                  <View style={styles.statIconWrap}>
                     <Ionicons name="document-text" size={17} color="#08267E" />
                   </View>
                   <Text style={styles.verticalStatLabel}>
@@ -705,12 +799,6 @@ export default function ProductDetailPage({
               </View>
             );
           })()}
-
-          {/* Shipping Details Row */}
-          <View style={styles.shippingDetailsRow}>
-            <Text style={styles.shipLabel}>Shipping details:</Text>
-            <Text style={styles.shipVal}>Free delivery for orders above ₹ 4,500.00</Text>
-          </View>
 
           {/* Regional Delivery Hub & Inventory Status */}
           <View style={[styles.regionalStockBanner, isOutOfDelivery ? styles.regionalStockOut : styles.regionalStockIn]}>
@@ -780,214 +868,98 @@ export default function ProductDetailPage({
                 <View style={styles.specsTableContainer}>
                   <View style={styles.specsTable}>
                     {/* Generic Name (Rendered first for Beauty / Cosmetics / Skincare) */}
-                    {isGenericNameFirst && (
-                      <View style={styles.specTableRow}>
-                        <View style={styles.specTableTh}>
-                          <Text style={styles.specThText}>Generic Name</Text>
-                        </View>
-                        <View style={styles.specTableTd}>
-                          <Text style={styles.specTdText}>
-                            {config.specs?.genericName || genericName}
-                          </Text>
-                        </View>
-                      </View>
-                    )}
+                    {isGenericNameFirst &&
+                      renderSpecRow('generic_name', 'Generic Name', config.specs?.genericName || genericName)}
 
                     {/* Brand Exported By */}
-                    <View style={styles.specTableRow}>
-                      <View style={styles.specTableTh}>
-                        <Text style={styles.specThText}>Brand Exported By</Text>
-                      </View>
-                      <View style={styles.specTableTd}>
-                        <Text style={styles.specTdText}>
-                          {config.specs?.brandExportedBy ||
-                            'Atomy Co., Ltd., 2148-21, Baekjemunhwa-ro, Gongju-si, Chungcheongnam-do (South Korea)'}
-                        </Text>
-                      </View>
-                    </View>
+                    {renderSpecRow(
+                      'brand',
+                      'Brand Exported By',
+                      config.specs?.brandExportedBy ||
+                        'Atomy Co., Ltd., 2148-21, Baekjemunhwa-ro, Gongju-si, Chungcheongnam-do (South Korea)'
+                    )}
 
                     {/* Manufacturer Name & Address */}
-                    <View style={styles.specTableRow}>
-                      <View style={styles.specTableTh}>
-                        <Text style={styles.specThText}>Manufacturer Name and address</Text>
-                      </View>
-                      <View style={styles.specTableTd}>
-                        <Text style={styles.specTdText}>
-                          {config.specs?.manufacturer ||
-                            'Kolmar Korea Co., Ltd., 12-11, Deokgogae-gil, Jeonui-myeon, Sejong-si, Republic of Korea'}
-                        </Text>
-                      </View>
-                    </View>
+                    {renderSpecRow(
+                      'manufacturer',
+                      'Manufacturer Name and address',
+                      config.specs?.manufacturer ||
+                        'Kolmar Korea Co., Ltd., 12-11, Deokgogae-gil, Jeonui-myeon, Sejong-si, Republic of Korea'
+                    )}
 
                     {/* Imported & Marketed by */}
-                    <View style={styles.specTableRow}>
-                      <View style={styles.specTableTh}>
-                        <Text style={styles.specThText}>Imported and Marketed by</Text>
-                      </View>
-                      <View style={styles.specTableTd}>
-                        <Text style={styles.specTdText}>
-                          {config.specs?.importedMarketedBy ||
-                            'Atomy Enterprise India Pvt. Ltd.\nL-19, LGF, Kalkaji, New Delhi-110 019, India'}
-                        </Text>
-                      </View>
-                    </View>
+                    {renderSpecRow(
+                      'imported',
+                      'Imported and Marketed by',
+                      config.specs?.importedMarketedBy ||
+                        'Atomy Enterprise India Pvt. Ltd.\nL-19, LGF, Kalkaji, New Delhi-110 019, India'
+                    )}
 
                     {/* Country of origin */}
-                    <View style={styles.specTableRow}>
-                      <View style={styles.specTableTh}>
-                        <Text style={styles.specThText}>Country of origin</Text>
-                      </View>
-                      <View style={styles.specTableTd}>
-                        <Text style={styles.specTdText}>
-                          {config.specs?.countryOfOrigin || 'Republic of Korea'}
-                        </Text>
-                      </View>
-                    </View>
+                    {renderSpecRow(
+                      'origin',
+                      'Country of origin',
+                      config.specs?.countryOfOrigin || 'Republic of Korea'
+                    )}
 
                     {/* Generic Name (Rendered after Country of Origin for Non-Beauty) */}
-                    {!isGenericNameFirst && (
-                      <View style={styles.specTableRow}>
-                        <View style={styles.specTableTh}>
-                          <Text style={styles.specThText}>Generic Name</Text>
-                        </View>
-                        <View style={styles.specTableTd}>
-                          <Text style={styles.specTdText}>
-                            {config.specs?.genericName || genericName}
-                          </Text>
-                        </View>
-                      </View>
-                    )}
+                    {!isGenericNameFirst &&
+                      renderSpecRow('generic_name', 'Generic Name', config.specs?.genericName || genericName)}
 
                     {/* Directions / How to use */}
-                    {config.specs?.directions && (
-                      <View style={styles.specTableRow}>
-                        <View style={styles.specTableTh}>
-                          <Text style={styles.specThText}>Directions</Text>
-                        </View>
-                        <View style={styles.specTableTd}>
-                          <Text style={styles.specDirectionsItem}>
-                            {config.specs.directions}
-                          </Text>
-                        </View>
-                      </View>
-                    )}
+                    {renderSpecRow('directions', 'Directions', config.specs?.directions)}
 
                     {/* Net Volume / Quantity */}
-                    <View style={styles.specTableRow}>
-                      <View style={styles.specTableTh}>
-                        <Text style={styles.specThText}>Net Volume / Quantity</Text>
-                      </View>
-                      <View style={styles.specTableTd}>
-                        <Text style={styles.specTdText}>
-                          {config.specs?.netVolume ||
-                            officialData?.volumeDesc ||
-                            'Standard Factory Sealed Retail Pack'}
-                        </Text>
-                      </View>
-                    </View>
+                    {renderSpecRow(
+                      'net_volume',
+                      'Net Volume / Quantity',
+                      config.specs?.netVolume ||
+                        officialData?.volumeDesc ||
+                        'Standard Factory Sealed Retail Pack'
+                    )}
 
                     {/* Product Type */}
-                    <View style={styles.specTableRow}>
-                      <View style={styles.specTableTh}>
-                        <Text style={styles.specThText}>Product Type</Text>
-                      </View>
-                      <View style={styles.specTableTd}>
-                        <Text style={styles.specTdText}>
-                          {config.specs?.productType || 'Consumer Daily Essential'}
-                        </Text>
-                      </View>
-                    </View>
+                    {renderSpecRow(
+                      'product_type',
+                      'Product Type',
+                      config.specs?.productType || 'Consumer Daily Essential'
+                    )}
 
                     {/* Storage Advice */}
-                    <View style={styles.specTableRow}>
-                      <View style={styles.specTableTh}>
-                        <Text style={styles.specThText}>Storage Advice</Text>
-                      </View>
-                      <View style={styles.specTableTd}>
-                        <Text style={styles.specTdText}>
-                          {config.specs?.storage ||
-                            'Store in a cool, dry place away from direct sunlight.'}
-                        </Text>
-                      </View>
-                    </View>
+                    {renderSpecRow(
+                      'storage',
+                      'Storage Advice',
+                      config.specs?.storage ||
+                        'Store in a cool, dry place away from direct sunlight.'
+                    )}
 
                     {/* Caution */}
-                    {config.specs?.cautions && (
-                      <View style={styles.specTableRow}>
-                        <View style={styles.specTableTh}>
-                          <Text style={styles.specThText}>Caution</Text>
-                        </View>
-                        <View style={styles.specTableTd}>
-                          {Array.isArray(config.specs.cautions) ? (
-                            config.specs.cautions.map((c, i) => (
-                              <Text key={`c-${i}`} style={styles.specCautionItem}>
-                                • {c.replace(/^-\s*/, '')}
-                              </Text>
-                            ))
-                          ) : (
-                            <Text style={styles.specTdText}>{config.specs.cautions}</Text>
-                          )}
-                        </View>
-                      </View>
-                    )}
+                    {renderSpecRow('cautions', 'Caution', config.specs?.cautions)}
 
                     {/* Expiration */}
-                    {config.specs?.expiration && (
-                      <View style={styles.specTableRow}>
-                        <View style={styles.specTableTh}>
-                          <Text style={styles.specThText}>Expiration</Text>
-                        </View>
-                        <View style={styles.specTableTd}>
-                          <Text style={styles.specTdText}>{config.specs.expiration}</Text>
-                        </View>
-                      </View>
-                    )}
+                    {renderSpecRow('expiration', 'Expiration', config.specs?.expiration)}
 
                     {/* License Number / FSSAI / CDSCO */}
-                    {config.specs?.licenseNumber && (
-                      <View style={styles.specTableRow}>
-                        <View style={styles.specTableTh}>
-                          <Text style={styles.specThText}>
-                            {config.specs?.licenseLabel ||
-                              (config.specs?.licenseNumber?.startsWith('FSSAI')
-                                ? 'FSSAI Lic. No.'
-                                : 'License / Reg. No.')}
-                          </Text>
-                        </View>
-                        <View style={styles.specTableTd}>
-                          <Text style={styles.specTdText}>{config.specs.licenseNumber}</Text>
-                        </View>
-                      </View>
+                    {renderSpecRow(
+                      'license',
+                      config.specs?.licenseLabel ||
+                        (config.specs?.licenseNumber?.startsWith('FSSAI')
+                          ? 'FSSAI Lic. No.'
+                          : 'License / Reg. No.'),
+                      config.specs?.licenseNumber
                     )}
 
                     {/* Ingredients */}
-                    {config.specs?.ingredients && (
-                      <View style={styles.specTableRow}>
-                        <View style={styles.specTableTh}>
-                          <Text style={styles.specThText}>Ingredients</Text>
-                        </View>
-                        <View style={styles.specTableTd}>
-                          <Text style={styles.specIngredientsText}>
-                            {config.specs.ingredients}
-                          </Text>
-                        </View>
-                      </View>
-                    )}
+                    {renderSpecRow('ingredients', 'Ingredients', config.specs?.ingredients)}
 
                     {/* Contact Us */}
-                    <View style={[styles.specTableRow, !videoInfo?.youtubeUrl && { borderBottomWidth: 0 }]}>
-                      <View style={styles.specTableTh}>
-                        <Text style={styles.specThText}>
-                          For feedback or complaints, Contact us at
-                        </Text>
-                      </View>
-                      <View style={styles.specTableTd}>
-                        <Text style={styles.specTdText}>
-                          {config.specs?.contact ||
-                            'Atomy Enterprise India Pvt. Ltd.\nAddress: 801-802, 8th floor, Magnum Tower – 2, Sector – 58, Golf Course Ext. Road, Gurgaon 122 011, Haryana, India\nEmail us at: atomy_in@atomypark.com\nTel.No.: +91-124- 695-9000'}
-                        </Text>
-                      </View>
-                    </View>
+                    {renderSpecRow(
+                      'contact',
+                      'For feedback or complaints, Contact us at',
+                      config.specs?.contact ||
+                        'Atomy Enterprise India Pvt. Ltd.\nAddress: 801-802, 8th floor, Magnum Tower – 2, Sector – 58, Golf Course Ext. Road, Gurgaon 122 011, Haryana, India\nEmail us at: atomy_in@atomypark.com\nTel.No.: +91-124- 695-9000',
+                      !videoInfo?.youtubeUrl
+                    )}
 
                     {/* Video link */}
                     {videoInfo?.youtubeUrl && (
@@ -1001,31 +973,93 @@ export default function ProductDetailPage({
                             onPress={() => Linking.openURL(videoInfo.youtubeUrl)}
                             style={styles.specVideoLinkBtn}
                           >
-                            <Ionicons name="logo-youtube" size={18} color="#FF0000" style={{ marginRight: 6 }} />
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.specVideoLinkUrl} numberOfLines={1}>
+                            <Ionicons name="logo-youtube" size={18} color="#FF0000" style={{ marginRight: 6, flexShrink: 0 }} />
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={styles.specVideoLinkUrl}>
                                 {videoInfo.youtubeUrl}
                               </Text>
                               {videoInfo.videoTitle && (
-                                <Text style={styles.specVideoLinkSub} numberOfLines={1}>
+                                <Text style={styles.specVideoLinkSub}>
                                   {videoInfo.videoTitle}
                                 </Text>
                               )}
                             </View>
-                            <Ionicons name="open-outline" size={14} color="#08267E" style={{ marginLeft: 6 }} />
+                            <Ionicons name="open-outline" size={14} color="#08267E" style={{ marginLeft: 6, flexShrink: 0 }} />
                           </TouchableOpacity>
                         </View>
                       </View>
                     )}
                   </View>
 
-                  {/* Expanded Brochure Images */}
+                  {/* Expanded Brochure / Website Official HTML + Video Content */}
                   {isExpandedBrochure && (() => {
+                    if (officialData?.goodsDescHtml) {
+                      if (Platform.OS === 'web') {
+                        return (
+                          <View style={styles.brochureImagesContainer}>
+                            <style>{`
+                              .pdp-mobile-html-brochure,
+                              .pdp-mobile-html-brochure * {
+                                max-width: 100% !important;
+                                box-sizing: border-box !important;
+                              }
+                              .pdp-mobile-html-brochure {
+                                width: 100%;
+                                overflow-x: hidden;
+                                padding: 8px;
+                                background: #ffffff;
+                                font-family: inherit;
+                                font-size: 13.5px;
+                                line-height: 1.55;
+                                color: #1e293b;
+                                word-break: break-word;
+                                overflow-wrap: anywhere;
+                              }
+                              .pdp-mobile-html-brochure img {
+                                width: 100% !important;
+                                height: auto !important;
+                                display: block !important;
+                                margin: 0 auto;
+                              }
+                              .pdp-mobile-html-brochure video,
+                              .pdp-mobile-html-brochure iframe {
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                height: auto !important;
+                                border-radius: 8px;
+                                display: block !important;
+                                margin: 12px auto;
+                              }
+                              .pdp-mobile-html-brochure table {
+                                width: 100% !important;
+                                table-layout: fixed !important;
+                                border-collapse: collapse;
+                              }
+                              .pdp-mobile-html-brochure td,
+                              .pdp-mobile-html-brochure th {
+                                word-break: break-word !important;
+                                overflow-wrap: anywhere !important;
+                              }
+                            `}</style>
+                            <div
+                              className="pdp-mobile-html-brochure"
+                              dangerouslySetInnerHTML={{ __html: officialData.goodsDescHtml }}
+                            />
+                          </View>
+                        );
+                      }
+                      return (
+                        <View style={styles.brochureImagesContainer}>
+                          <NativeHtmlBrochure html={officialData.goodsDescHtml} />
+                        </View>
+                      );
+                    }
+
+                    const embeddedVideoUrls = extractHtmlVideoUrls(officialData?.goodsDescHtml);
                     const validBrochures = (officialData?.brochureImages || [])
                       .filter((bUri) => {
                         const lower = (bUri || '').toLowerCase();
                         if (lower.endsWith('.mp4') || lower.endsWith('.webm')) return false;
-                        if (/_000[12349]\.gif/i.test(lower)) return false;
                         if (lower.includes('dc-alogo1-blue.png') || lower.includes('dc-quality-seal.png')) return false;
                         if (lower.includes('detail_d00217_0001.png')) return false;
                         if (lower.includes('detail_d01513_0001.jpg')) return false;
@@ -1036,14 +1070,31 @@ export default function ProductDetailPage({
 
                     const displayImages = validBrochures.length > 0 ? validBrochures : galleryImages;
 
-                    return displayImages && displayImages.length > 0 ? (
+                    return (displayImages && displayImages.length > 0) || embeddedVideoUrls.length > 0 ? (
                       <View style={styles.brochureImagesContainer}>
-                        <View style={styles.brochureZoomHint}>
-                          <Ionicons name="search-outline" size={14} color="#08267E" />
-                          <Text style={styles.brochureZoomHintText}>
-                            Tap any brochure section to view in High-Definition Zoom
-                          </Text>
-                        </View>
+                        {embeddedVideoUrls.map((vUrl, vIdx) => (
+                          <TouchableOpacity
+                            key={`embedded-vid-${vIdx}`}
+                            activeOpacity={0.85}
+                            onPress={() => Linking.openURL(vUrl)}
+                            style={styles.nativeVideoLinkCard}
+                          >
+                            <Ionicons name="play-circle" size={24} color="#08267E" />
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={styles.nativeVideoTitle}>Watch Product Video {embeddedVideoUrls.length > 1 ? vIdx + 1 : ''}</Text>
+                              <Text style={styles.nativeVideoSub} numberOfLines={1}>{vUrl}</Text>
+                            </View>
+                            <Ionicons name="open-outline" size={16} color="#08267E" />
+                          </TouchableOpacity>
+                        ))}
+                        {displayImages.length > 0 && (
+                          <View style={styles.brochureZoomHint}>
+                            <Ionicons name="search-outline" size={14} color="#08267E" />
+                            <Text style={styles.brochureZoomHintText}>
+                              Tap any brochure section to view in High-Definition Zoom
+                            </Text>
+                          </View>
+                        )}
                         {displayImages.map((bUri, bIdx) => (
                           <AutoHeightBrochureImage
                             key={`brochure-${bIdx}`}
@@ -1055,15 +1106,42 @@ export default function ProductDetailPage({
                     ) : null;
                   })()}
 
-                  <TouchableOpacity
-                    style={styles.expandDetailsBtn}
+                  <Pressable
+                    onHoverIn={() => setIsExpandHovered(true)}
+                    onHoverOut={() => setIsExpandHovered(false)}
                     onPress={() => setIsExpandedBrochure(!isExpandedBrochure)}
-                    activeOpacity={0.8}
+                    style={({ pressed, hovered }) => {
+                      const active = hovered || isExpandHovered || pressed;
+                      return [
+                        styles.expandDetailsBtn,
+                        Platform.OS === 'web' && { transition: 'all 0.2s ease', cursor: 'pointer' },
+                        active && styles.expandDetailsBtnActive,
+                      ];
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={isExpandedBrochure ? 'Collapse product details' : 'Expand product details'}
                   >
-                    <Text style={styles.expandDetailsBtnText}>
-                      {isExpandedBrochure ? 'Fold product details ∧' : 'Expand product details ∨'}
-                    </Text>
-                  </TouchableOpacity>
+                    {({ pressed, hovered }) => {
+                      const active = hovered || isExpandHovered || pressed;
+                      return (
+                        <View style={styles.expandDetailsBtnInner}>
+                          <Text
+                            style={[
+                              styles.expandDetailsBtnText,
+                              active && styles.expandDetailsBtnTextActive,
+                            ]}
+                          >
+                            {isExpandedBrochure ? 'Show Less Details' : 'Expand Product Details'}
+                          </Text>
+                          <Ionicons
+                            name={isExpandedBrochure ? 'chevron-up' : 'chevron-down'}
+                            size={16}
+                            color={active ? '#FFFFFF' : '#08267E'}
+                          />
+                        </View>
+                      );
+                    }}
+                  </Pressable>
                 </View>
               )}
             </View>
@@ -1147,87 +1225,69 @@ export default function ProductDetailPage({
           {/* TAB 3: PAYMENT / DELIVERY */}
           {activeTab === 'payment' && (
             <View style={styles.tabPane}>
-              <View style={styles.atomyBlock}>
-                <Text style={styles.atomyTitle}>Delivery Period</Text>
-                <Text style={styles.atomyListItem}>
-                  • Depending on destination, Delivery takes 0-2 working days after payment.
-                </Text>
-                <Text style={styles.atomyListItem}>
-                  • Delivery time may vary depending on location and courier serviceability.
-                </Text>
-                <Text style={styles.atomyListItem}>
-                  • Weekends and public holidays are exempt from the Delivery period.
-                </Text>
-              </View>
-
-              <View style={styles.atomyBlock}>
-                <Text style={styles.atomyTitle}>Delivery Fee Zone Charges</Text>
-                <View style={styles.zoneTableContainer}>
-                  <View style={styles.zoneTableRowHeader}>
-                    <Text style={[styles.zoneTableCell, { flex: 2, fontWeight: '800' }]}>Region</Text>
-                    <Text style={[styles.zoneTableCell, { flex: 1, fontWeight: '800' }]}>Zone</Text>
-                    <Text style={[styles.zoneTableCell, { flex: 1, fontWeight: '800' }]}>≤ 500g</Text>
-                    <Text style={[styles.zoneTableCell, { flex: 1.2, fontWeight: '800' }]}>+500g</Text>
+              {/* 1. Standard Doorstep Delivery (Within 48 Hours / 2 Days) */}
+              <View style={styles.deliveryInfoCard}>
+                <View style={styles.deliveryCardHeader}>
+                  <View style={styles.deliveryIconBadge}>
+                    <Ionicons name="bicycle-outline" size={20} color="#08267E" />
                   </View>
-                  {[
-                    { region: 'Intra-city', code: 'A', base: '₹ 40', add: '₹ 28' },
-                    { region: 'Intra-Region', code: 'B', base: '₹ 46', add: '₹ 40' },
-                    { region: 'Metro', code: 'C', base: '₹ 48', add: '₹ 44' },
-                    { region: 'Rest of India', code: 'D', base: '₹ 69', add: '₹ 52' },
-                    { region: 'J&K / NE', code: 'E/F', base: '₹ 75', add: '₹ 58' },
-                  ].map((z, idx) => (
-                    <View key={`z-${idx}`} style={styles.zoneTableRow}>
-                      <Text style={[styles.zoneTableCell, { flex: 2 }]}>{z.region}</Text>
-                      <Text style={[styles.zoneTableCell, { flex: 1 }]}>{z.code}</Text>
-                      <Text style={[styles.zoneTableCell, { flex: 1 }]}>{z.base}</Text>
-                      <Text style={[styles.zoneTableCell, { flex: 1.2 }]}>{z.add}</Text>
+                  <View style={styles.deliveryHeaderTextWrap}>
+                    <Text style={styles.deliveryCardTitle}>PIN Code Doorstep Delivery</Text>
+                    <View style={styles.deliveryTimePill}>
+                      <Ionicons name="time-outline" size={13} color="#08267E" />
+                      <Text style={styles.deliveryTimePillText}>Within 48 Hours (2 Days)</Text>
                     </View>
-                  ))}
+                  </View>
                 </View>
-                <Text style={styles.zoneTableNote}>* Free delivery for orders above ₹ 4,500.00</Text>
+
+                <View style={styles.deliveryBullets}>
+                  <View style={styles.deliveryBulletRow}>
+                    <Ionicons name="checkmark-circle" size={16} color="#08267E" style={styles.deliveryBulletIcon} />
+                    <Text style={styles.deliveryBulletText}>
+                      Delivered directly within <Text style={styles.deliveryBold}>48 hours (within 2 days)</Text> across all serviceable PIN codes from your nearest regional hub.
+                    </Text>
+                  </View>
+                  <View style={styles.deliveryBulletRow}>
+                    <Ionicons name="checkmark-circle" size={16} color="#08267E" style={styles.deliveryBulletIcon} />
+                    <Text style={styles.deliveryBulletText}>
+                      Free doorstep delivery on orders above <Text style={styles.deliveryBold}>₹ 4,500.00</Text>.
+                    </Text>
+                  </View>
+                </View>
               </View>
 
-              <TouchableOpacity
-                style={styles.policyAccordionBtn}
-                onPress={() => setIsEducationCentreOpen(!isEducationCentreOpen)}
-              >
-                <Text style={styles.policyAccordionTitle}>Education Centre Delivery</Text>
-                <Ionicons
-                  name={isEducationCentreOpen ? 'chevron-up' : 'chevron-down'}
-                  size={16}
-                  color="#64748B"
-                />
-              </TouchableOpacity>
-              {isEducationCentreOpen && (
-                <View style={styles.policyAccordionBody}>
-                  <Text style={styles.atomyListItem}>
-                    • Free delivery for orders delivered to the designated affiliated Education
-                    Centre regardless of purchase amount.
-                  </Text>
-                  <Text style={styles.atomyListItem}>
-                    • Members can collect orders during centre working hours with Photo ID.
-                  </Text>
+              {/* 2. Direct Hub Pickup (No Delivery Fee • Collect Within 1 Day) */}
+              <View style={[styles.deliveryInfoCard, styles.pickupInfoCard]}>
+                <View style={styles.deliveryCardHeader}>
+                  <View style={[styles.deliveryIconBadge, styles.pickupIconBadge]}>
+                    <Ionicons name="storefront-outline" size={20} color="#047857" />
+                  </View>
+                  <View style={styles.deliveryHeaderTextWrap}>
+                    <Text style={styles.deliveryCardTitle}>Direct Hub Pickup</Text>
+                    <View style={[styles.deliveryTimePill, styles.pickupBadgePill]}>
+                      <Ionicons name="pricetag-outline" size={13} color="#047857" />
+                      <Text style={[styles.deliveryTimePillText, styles.pickupBadgeText]}>
+                        No Delivery Fee • Collect in 1 Day
+                      </Text>
+                    </View>
+                  </View>
                 </View>
-              )}
 
-              <TouchableOpacity
-                style={styles.policyAccordionBtn}
-                onPress={() => setIsSelfPickUpOpen(!isSelfPickUpOpen)}
-              >
-                <Text style={styles.policyAccordionTitle}>Self Pick Up</Text>
-                <Ionicons
-                  name={isSelfPickUpOpen ? 'chevron-up' : 'chevron-down'}
-                  size={16}
-                  color="#64748B"
-                />
-              </TouchableOpacity>
-              {isSelfPickUpOpen && (
-                <View style={styles.policyAccordionBody}>
-                  <Text style={styles.atomyListItem}>
-                    • Available at designated Atomy India Main Hubs (Monday–Friday, 10am–5pm).
-                  </Text>
+                <View style={styles.deliveryBullets}>
+                  <View style={styles.deliveryBulletRow}>
+                    <Ionicons name="checkmark-circle" size={16} color="#059669" style={styles.deliveryBulletIcon} />
+                    <Text style={styles.deliveryBulletText}>
+                      <Text style={styles.deliveryBold}>₹ 0 Delivery Fee</Text> regardless of order value when you choose Direct Hub Pickup.
+                    </Text>
+                  </View>
+                  <View style={styles.deliveryBulletRow}>
+                    <Ionicons name="checkmark-circle" size={16} color="#059669" style={styles.deliveryBulletIcon} />
+                    <Text style={styles.deliveryBulletText}>
+                      Orders are packed and ready for collection <Text style={styles.deliveryBold}>within 1 day (24 hours)</Text> — please visit your assigned hub directly to pick up your order.
+                    </Text>
+                  </View>
                 </View>
-              )}
+              </View>
             </View>
           )}
 
@@ -1252,10 +1312,43 @@ export default function ProductDetailPage({
         {relatedProducts.length > 0 && (
           <View style={styles.relatedSection}>
             <View style={styles.relatedHeaderRow}>
-              <Text style={styles.relatedSectionTitle}>Related Products</Text>
-              <Text style={styles.relatedSectionSubtitle}>
-                Customers who viewed this item also explored
-              </Text>
+              <View style={styles.relatedHeaderTextCol}>
+                <Text style={styles.relatedSectionTitle}>Related Products</Text>
+                <Text style={styles.relatedSectionSubtitle}>
+                  Customers who viewed this item also explored
+                </Text>
+              </View>
+              {onViewAllCategory && (
+                <Pressable
+                  onHoverIn={() => setIsViewAllHovered(true)}
+                  onHoverOut={() => setIsViewAllHovered(false)}
+                  onPress={() => onViewAllCategory(productCategoryKey)}
+                  style={({ pressed, hovered }) => {
+                    const active = hovered || isViewAllHovered || pressed;
+                    return [
+                      styles.relatedViewAllBtn,
+                      Platform.OS === 'web' && { transition: 'all 0.2s ease', cursor: 'pointer' },
+                      active && styles.relatedViewAllBtnActive,
+                    ];
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="View all products in this category"
+                >
+                  {({ pressed, hovered }) => {
+                    const active = hovered || isViewAllHovered || pressed;
+                    return (
+                      <Text
+                        style={[
+                          styles.relatedViewAllText,
+                          active && styles.relatedViewAllTextActive,
+                        ]}
+                      >
+                        View All
+                      </Text>
+                    );
+                  }}
+                </Pressable>
+              )}
             </View>
 
             <ScrollView
@@ -1294,41 +1387,13 @@ export default function ProductDetailPage({
       {/* 10. Official Sticky Bottom Purchase Bar */}
       <View style={styles.stickyBottomBar}>
         <View style={styles.bottomPriceCol}>
-          <View style={[styles.bottomQtyStepper, qty > 1 && styles.bottomQtyStepperActive]}>
-            <TouchableOpacity
-              style={styles.bottomStepperBtn}
-              onPress={() => setQty((prev) => Math.max(1, prev - 1))}
-              disabled={qty <= 1}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 4 }}
-              accessibilityLabel="Decrease quantity"
-            >
-              <Ionicons
-                name="remove"
-                size={14}
-                color={qty <= 1 ? '#CBD5E1' : '#08267E'}
-              />
-            </TouchableOpacity>
-
-            <Text style={[styles.bottomQtyText, qty > 1 && styles.bottomQtyTextActive]}>
-              {qty} {qty === 1 ? 'Unit' : 'Units'}
-            </Text>
-
-            <TouchableOpacity
-              style={styles.bottomStepperBtn}
-              onPress={() => setQty((prev) => prev + 1)}
-              hitSlop={{ top: 6, bottom: 6, left: 4, right: 6 }}
-              accessibilityLabel="Increase quantity"
-            >
-              <Ionicons name="add" size={14} color="#08267E" />
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.bottomPriceVal}>₹ {formatInr(totalPrice)}</Text>
-          <Text style={styles.bottomPvVal}>+{totalPv.toLocaleString('en-IN')} PV</Text>
+          <Text style={styles.bottomPriceVal}>₹ {formatInr(activePrice)}</Text>
+          <Text style={styles.bottomPvVal}>+{pv.toLocaleString('en-IN')} PV</Text>
         </View>
 
         <View style={styles.bottomBtnsRow}>
           <TouchableOpacity
-            style={[styles.bottomCartBtn, isOutOfDelivery && styles.bottomBtnDisabled]}
+            style={[styles.bottomCartBtn, isOutOfDelivery ? styles.bottomBtnDisabled : null]}
             onPress={() => {
               if (isOutOfDelivery) {
                 Alert.alert(
@@ -1337,7 +1402,7 @@ export default function ProductDetailPage({
                 );
                 return;
               }
-              onAddToCart && onAddToCart(product, qty);
+              onAddToCart && onAddToCart(product, 1);
             }}
             activeOpacity={0.85}
           >
@@ -1356,7 +1421,7 @@ export default function ProductDetailPage({
                 return;
               }
               try {
-                if (onBuyNow) onBuyNow(product, qty);
+                if (onBuyNow) onBuyNow(product, 1);
               } catch (err) {
                 console.warn('Buy now navigation error:', err);
               }
@@ -1455,71 +1520,48 @@ export default function ProductDetailPage({
         <View style={styles.imageModalBackdrop}>
           <View style={styles.imageModalHeader}>
             <Text style={styles.imageModalTitle}>
-              {currentImgIdx + 1} / {galleryImages.length}
+              {modalImgIdx + 1} / {galleryImages.length}
             </Text>
             <TouchableOpacity
+              style={styles.imageModalCloseBtn}
               onPress={() => setIsImgModalOpen(false)}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              activeOpacity={0.8}
             >
-              <Ionicons name="close" size={28} color="#FFFFFF" />
+              <Ionicons name="close" size={22} color="#0F172A" />
             </TouchableOpacity>
           </View>
 
           <View style={styles.imageModalCenter}>
-            {currentImgIdx > 0 && (
+            {modalImgIdx > 0 && (
               <TouchableOpacity
                 style={styles.modalNavBtnPrev}
-                onPress={() => setCurrentImgIdx((prev) => Math.max(0, prev - 1))}
+                onPress={() => setModalImgIdx((prev) => Math.max(0, prev - 1))}
                 hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+                <Ionicons name="chevron-back" size={24} color="#08267E" />
               </TouchableOpacity>
             )}
 
             <Image
-              key={`modal-img-${currentImgIdx}-${activeMainImg}`}
-              source={{ uri: activeMainImg }}
+              key={`modal-img-${modalImgIdx}-${galleryImages[modalImgIdx] || activeMainImg}`}
+              source={{ uri: galleryImages[modalImgIdx] || activeMainImg }}
               style={[styles.imageModalMainImg, { width: modalImgSize, height: modalImgSize }]}
               resizeMode="contain"
             />
 
-            {currentImgIdx < galleryImages.length - 1 && (
+            {modalImgIdx < galleryImages.length - 1 && (
               <TouchableOpacity
                 style={styles.modalNavBtnNext}
-                onPress={() => setCurrentImgIdx((prev) => Math.min(galleryImages.length - 1, prev + 1))}
+                onPress={() => setModalImgIdx((prev) => Math.min(galleryImages.length - 1, prev + 1))}
                 hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="chevron-forward" size={26} color="#FFFFFF" />
+                <Ionicons name="chevron-forward" size={24} color="#08267E" />
               </TouchableOpacity>
             )}
           </View>
-
-          {/* Bottom Thumbnails Strip for direct tap-to-switch */}
-          {galleryImages.length > 1 && (
-            <View style={styles.modalThumbStripWrap}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.modalThumbStrip}
-              >
-                {galleryImages.map((uri, idx) => {
-                  const isSelected = idx === currentImgIdx;
-                  return (
-                    <TouchableOpacity
-                      key={`modal-thumb-${idx}-${uri}`}
-                      style={[styles.modalThumbItem, isSelected && styles.modalThumbItemActive]}
-                      onPress={() => setCurrentImgIdx(idx)}
-                      activeOpacity={0.8}
-                    >
-                      <Image source={{ uri }} style={styles.modalThumbImg} resizeMode="contain" />
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          )}
         </View>
       </Modal>
 
@@ -2010,13 +2052,13 @@ const styles = StyleSheet.create({
   verticalStatsList: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     flexWrap: 'wrap',
     paddingVertical: 10,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: '#F1F5F9',
-    columnGap: 10,
+    columnGap: 20,
     rowGap: 6,
     marginBottom: 12,
   },
@@ -2161,45 +2203,58 @@ const styles = StyleSheet.create({
     borderBottomColor: '#E2E8F0',
   },
   specTableTh: {
-    width: '38%',
+    width: '35%',
+    minWidth: 0,
     backgroundColor: '#F8FAFC',
-    padding: 12,
+    padding: 10,
     borderRightWidth: 1,
     borderRightColor: '#E2E8F0',
     justifyContent: 'center',
   },
   specThText: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
     color: '#475569',
     lineHeight: 19,
+    flexShrink: 1,
+    ...(Platform.OS === 'web' ? { overflowWrap: 'anywhere', wordBreak: 'break-word' } : {}),
   },
   specTableTd: {
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     backgroundColor: '#FFFFFF',
-    padding: 12,
+    padding: 10,
     justifyContent: 'center',
   },
   specTdText: {
-    fontSize: 13.5,
-    color: '#0F172A',
-    lineHeight: 20,
+    fontSize: 13,
+    fontWeight: '400',
+    color: '#1E293B',
+    lineHeight: 19,
+    flexShrink: 1,
+    ...(Platform.OS === 'web' ? { overflowWrap: 'anywhere', wordBreak: 'break-word' } : {}),
   },
-  specDirectionsItem: {
-    fontSize: 13.5,
-    color: '#0F172A',
-    lineHeight: 20,
+  nativeVideoLinkCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    margin: 10,
+    borderRadius: 10,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
   },
-  specIngredientsText: {
+  nativeVideoTitle: {
     fontSize: 13.5,
+    fontWeight: '700',
+    color: '#08267E',
+  },
+  nativeVideoSub: {
+    fontSize: 11.5,
     color: '#475569',
-    lineHeight: 20,
-  },
-  specCautionItem: {
-    fontSize: 13.5,
-    color: '#334155',
-    lineHeight: 20,
-    marginBottom: 4,
+    marginTop: 2,
   },
   brochureImagesContainer: {
     width: '100%',
@@ -2293,19 +2348,33 @@ const styles = StyleSheet.create({
   },
   expandDetailsBtn: {
     marginTop: 12,
-    paddingVertical: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 6,
-    backgroundColor: '#F8FAFC',
+    borderWidth: 1.5,
+    borderColor: '#08267E',
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+  },
+  expandDetailsBtnActive: {
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
+  },
+  expandDetailsBtnInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   expandDetailsBtnText: {
-    fontSize: 12.5,
-    fontStyle: 'italic',
+    fontSize: 13.5,
     fontWeight: '700',
     color: '#08267E',
+    letterSpacing: 0.2,
+  },
+  expandDetailsBtnTextActive: {
+    color: '#FFFFFF',
   },
   // Video Link in Product Information
   specVideoTh: {
@@ -2319,13 +2388,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   specVideoLinkUrl: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontSize: 12.5,
+    fontWeight: '600',
     color: '#08267E',
     textDecorationLine: 'underline',
   },
   specVideoLinkSub: {
-    fontSize: 10.5,
+    fontSize: 11.5,
     color: '#64748B',
     marginTop: 2,
   },
@@ -2496,6 +2565,97 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     marginBottom: 6,
   },
+  deliveryInfoCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+    shadowColor: '#08267E',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  pickupInfoCard: {
+    borderColor: '#A7F3D0',
+    backgroundColor: '#F8FFFC',
+    shadowColor: '#059669',
+  },
+  deliveryCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
+  },
+  deliveryIconBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickupIconBadge: {
+    backgroundColor: '#ECFDF5',
+  },
+  deliveryHeaderTextWrap: {
+    flex: 1,
+    gap: 5,
+  },
+  deliveryCardTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+    letterSpacing: -0.2,
+  },
+  deliveryTimePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  deliveryTimePillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#08267E',
+  },
+  pickupBadgePill: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
+  pickupBadgeText: {
+    color: '#047857',
+  },
+  deliveryBullets: {
+    gap: 9,
+  },
+  deliveryBulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  deliveryBulletIcon: {
+    marginTop: 2,
+  },
+  deliveryBulletText: {
+    flex: 1,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: '#334155',
+    fontWeight: '500',
+  },
+  deliveryBold: {
+    fontWeight: '800',
+    color: '#0F172A',
+  },
   atomyListItem: {
     fontSize: 11.5,
     color: '#475569',
@@ -2566,8 +2726,37 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   relatedHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: 16,
     marginBottom: 12,
+  },
+  relatedHeaderTextCol: {
+    flex: 1,
+  },
+  relatedViewAllBtn: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#08267E',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  relatedViewAllBtnActive: {
+    backgroundColor: '#08267E',
+    borderColor: '#08267E',
+  },
+  relatedViewAllText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#08267E',
+  },
+  relatedViewAllTextActive: {
+    color: '#FFFFFF',
   },
   relatedSectionTitle: {
     fontSize: 17,
@@ -2611,43 +2800,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 1,
     marginRight: 8,
-  },
-  bottomQtyStepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 6,
-    marginBottom: 4,
-    overflow: 'hidden',
-  },
-  bottomQtyStepperActive: {
-    borderColor: COLORS.primary,
-  },
-  bottomStepperBtn: {
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bottomQtyText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0F172A',
-    paddingHorizontal: 6,
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 2,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  bottomQtyTextActive: {
-    backgroundColor: COLORS.primary,
-    color: '#FFFFFF',
-    borderLeftColor: COLORS.primary,
-    borderRightColor: COLORS.primary,
   },
   bottomPriceVal: {
     fontSize: 17,
@@ -2816,10 +2968,10 @@ const styles = StyleSheet.create({
   // Fullscreen Modal
   imageModalBackdrop: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
     justifyContent: 'space-between',
-    paddingTop: 40,
-    paddingBottom: 30,
+    paddingTop: 32,
+    paddingBottom: 20,
   },
   imageModalHeader: {
     flexDirection: 'row',
@@ -2828,44 +2980,92 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   imageModalTitle: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    color: '#0F172A',
+    fontSize: 15,
+    fontWeight: '800',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    overflow: 'hidden',
+  },
+  imageModalCloseBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
   imageModalCenter: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 12,
   },
   imageModalMainImg: {
-    width: '94%',
+    width: '92%',
     aspectRatio: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 0, 0, 0.25)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 6,
   },
   modalNavBtnPrev: {
     position: 'absolute',
-    left: 12,
+    left: 14,
     zIndex: 10,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(30, 41, 59, 0.75)',
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 5,
+    elevation: 3,
   },
   modalNavBtnNext: {
     position: 'absolute',
-    right: 12,
+    right: 14,
     zIndex: 10,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(30, 41, 59, 0.75)',
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 5,
+    elevation: 3,
   },
   modalThumbStripWrap: {
     paddingVertical: 12,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
   },
   modalThumbStrip: {
     flexDirection: 'row',
@@ -2876,11 +3076,11 @@ const styles = StyleSheet.create({
   modalThumbItem: {
     width: 52,
     height: 52,
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: '#475569',
+    borderColor: '#E2E8F0',
     padding: 2,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -2888,7 +3088,7 @@ const styles = StyleSheet.create({
   modalThumbItemActive: {
     borderColor: '#08267E',
     borderWidth: 2,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#FFFFFF',
   },
   modalThumbImg: {
     width: 44,

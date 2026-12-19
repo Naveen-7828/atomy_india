@@ -1364,6 +1364,11 @@ export default function App() {
               onSelectRelatedProduct={(prod) =>
                 navigateTo('product_detail', { product: prod })
               }
+              onViewAllCategory={(catId) => {
+                const target = catId || 'all_products';
+                setSelectedCategory(target);
+                navigateTo('home', { category: target });
+              }}
             />
           ) : currentScreen === 'payment_summary' ? (
             /* PAYMENT SUMMARY & ORDER SHEET (Matching Authentic Website View) */

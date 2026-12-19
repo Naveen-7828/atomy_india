@@ -21,7 +21,7 @@ const FAQ_DATA = [
     id: 'faq-1',
     category: 'Delivery',
     question: "Why haven't I received my delivery yet?",
-    answer: "Orders across India are dispatched via certified logistics partners (Blue Dart Express). Standard delivery takes within 2 days dispatched from nearby regional fulfillment hubs (within 3 days for remote mountain or forest areas with limited transportation). You can check live tracking from 'Order/Delivery' in your profile or contact our helpdesk."
+    answer: "Orders across India are fulfilled via our nearby PIN code hubs and certified logistics partners (Blue Dart Express). Delivery takes within 48 hours (2 days) across all areas. You can check live tracking from 'Order/Delivery' in your profile or contact our helpdesk."
   },
   {
     id: 'faq-2',

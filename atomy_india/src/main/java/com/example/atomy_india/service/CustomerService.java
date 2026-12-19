@@ -203,22 +203,9 @@ public class CustomerService {
                 ? req.getPaymentMethod()
                 : CustomerOrder.PaymentMethod.ONLINE_UPI;
 
-        // Calculate Guaranteed SLA Dates (Standard: 2 Days; High Terrain/J&K/NE: 3 Days)
-        boolean isRemote = state != null && (state.equalsIgnoreCase("Jammu & Kashmir") ||
-                state.equalsIgnoreCase("Ladakh") ||
-                state.equalsIgnoreCase("Assam") ||
-                state.equalsIgnoreCase("Meghalaya") ||
-                state.equalsIgnoreCase("Arunachal Pradesh") ||
-                state.equalsIgnoreCase("Nagaland") ||
-                state.equalsIgnoreCase("Manipur") ||
-                state.equalsIgnoreCase("Mizoram") ||
-                state.equalsIgnoreCase("Tripura") ||
-                state.equalsIgnoreCase("Sikkim") ||
-                state.equalsIgnoreCase("Himachal Pradesh") ||
-                state.equalsIgnoreCase("Uttarakhand"));
-
+        // Calculate Guaranteed SLA Date (Nearby PIN code hub delivery: 2 Days / 48 Hours)
         LocalDateTime baseDate = LocalDateTime.now();
-        LocalDateTime deliveryDate = isRemote ? baseDate.plusDays(3) : baseDate.plusDays(2);
+        LocalDateTime deliveryDate = baseDate.plusDays(2);
         String staticDeliveryTimeFrame = deliveryDate.format(DateTimeFormatter.ofPattern("dd MMM yyyy"));
 
         CustomerOrder order = new CustomerOrder(
@@ -238,7 +225,7 @@ public class CustomerService {
                 paymentMethod == CustomerOrder.PaymentMethod.CASH_ON_DELIVERY
                         ? CustomerOrder.PaymentStatus.PENDING
                         : CustomerOrder.PaymentStatus.PAID);
-        order.setEstimatedDelivery(isRemote ? "Within 3 Days (High Terrain Guaranteed)" : "Within 2 Days");
+        order.setEstimatedDelivery("Within 48 Hours (2 Days)");
         order.setEstimatedDeliveryDate(staticDeliveryTimeFrame);
         order.setCreatedAt(LocalDateTime.now());
         order.setOrderSource(req.getOrderSource() != null ? req.getOrderSource() : "WEB_BROWSER");
@@ -457,7 +444,7 @@ public class CustomerService {
             String awb = "BD" + (100000000 + Math.abs(order.getOrderId().hashCode() % 900000000)) + "IN";
             String estDelivery = order.getEstimatedDeliveryDate() != null
                     ? order.getEstimatedDeliveryDate()
-                    : "Within 2 - 3 business days";
+                    : "Within 48 Hours (2 Days)";
             String initialStatus = order.getOrderStatus() != null ? order.getOrderStatus().name() : "PLACED";
 
             String initCheckpoints = "[]";
