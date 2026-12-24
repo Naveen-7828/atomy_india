@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './FloatingToolbar.css';
 
 // Exact menu toggle icon matching user's Image (3 horizontal bars with top-right chevron arrow)
@@ -65,12 +65,35 @@ export function MenuToggleIcon({ isOpen = false, size = 24 }) {
 }
 
 export default function FloatingToolbar() {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const [pointUp, setPointUp] = useState(false);
+  const lastYRef = useRef(0);
 
-  const scrollToBottom = () => {
-    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY || window.pageYOffset || 0;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+      if (y <= 120) {
+        setPointUp(false);
+      } else if (maxScroll > 0 && y >= maxScroll - 120) {
+        setPointUp(true);
+      } else if (Math.abs(y - lastYRef.current) > 8) {
+        // Flip arrow to match scroll direction (scrolling down -> down arrow, scrolling up -> up arrow)
+        setPointUp(y < lastYRef.current);
+      }
+      lastYRef.current = y;
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleClick = () => {
+    if (pointUp) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
   };
 
   return (
@@ -80,37 +103,27 @@ export default function FloatingToolbar() {
     >
       <h3 className="ir">Scroll Navigation</h3>
 
-      {/* 1. Top Scroll Button */}
-      <div className="floating-item-row top-row">
+      <div className="floating-item-row">
         <button
           type="button"
-          onClick={scrollToTop}
-          className="floating-btn btn-top"
-          aria-label="Scroll to Top"
+          onClick={handleClick}
+          className="floating-btn"
+          aria-label={pointUp ? 'Scroll to Top' : 'Scroll to Bottom'}
+          title={pointUp ? 'Scroll to Top' : 'Scroll to Bottom'}
         >
-          <svg className="arrow-icon" width="16" height="16" viewBox="0 0 14 14" fill="none">
+          <svg
+            className="arrow-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 14 14"
+            fill="none"
+            style={{
+              transform: pointUp ? 'rotate(0deg)' : 'rotate(180deg)',
+              transition: 'transform 0.2s ease',
+            }}
+          >
             <path
               d="M2.5 9L7 4.5L11.5 9"
-              stroke="#222"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-      </div>
-
-      {/* 2. Bottom Scroll Button */}
-      <div className="floating-item-row bottom-row">
-        <button
-          type="button"
-          onClick={scrollToBottom}
-          className="floating-btn btn-bottom"
-          aria-label="Scroll to Bottom"
-        >
-          <svg className="arrow-icon" width="16" height="16" viewBox="0 0 14 14" fill="none">
-            <path
-              d="M2.5 5L7 9.5L11.5 5"
               stroke="#222"
               strokeWidth="2"
               strokeLinecap="round"

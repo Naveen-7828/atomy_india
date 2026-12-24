@@ -76,6 +76,7 @@ import FloatingAdModal from './src/components/Promotions/FloatingAdModal';
 import SignInPage from './src/components/Auth/SignInPage';
 import SearchPage from './src/components/Search/SearchPage';
 import RecentlyViewedModal from './src/components/RecentlyViewed/RecentlyViewedModal';
+import ReviewVideosPage from './src/components/Reviews/ReviewVideosPage';
 import {
   registerForPushNotificationsAsync,
   setupNotificationListeners,
@@ -858,6 +859,7 @@ export default function App() {
   const PUBLIC_ALLOWED_SCREENS = [
     'home',
     'product_detail',
+    'review_videos',
     'search',
     'notice',
     'compensation',
@@ -1271,6 +1273,10 @@ export default function App() {
       setIsCategoryModalOpen(true);
     } else if (tabId === 'recent') {
       setIsRecentlyViewedModalOpen(true);
+    } else if (tabId === 'review_videos') {
+      navigateTo('review_videos');
+      setActiveBottomTab('review_videos');
+      setSelectedCategory(null);
     } else if (tabId === 'favorites') {
       if (!isUserLoggedIn) {
         showToast('Please sign in to access your Favorites');
@@ -1663,6 +1669,28 @@ export default function App() {
                 onNavigateNotice={() => navigateTo('notice')}
                 onCartPress={() => navigateTo('cart')}
                 cartCount={totalCartCount}
+              />
+              <BottomNavBar
+                activeTab={activeBottomTab}
+                onTabPress={handleTabPress}
+                favoritesCount={favorites.length}
+              />
+              <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
+            </>
+          ) : currentScreen === 'review_videos' ? (
+            /* DEDICATED REVIEW VIDEOS PAGE */
+            <>
+              <ReviewVideosPage
+                catalog={ALL_PRODUCTS}
+                user={currentUser}
+                isUserLoggedIn={isUserLoggedIn}
+                onProductClick={handleOpenProductDetail}
+                onSignInPress={() => {
+                  setAuthInitialMode('signin');
+                  navigateTo('profile');
+                  setActiveBottomTab('profile');
+                }}
+                onToast={showToast}
               />
               <BottomNavBar
                 activeTab={activeBottomTab}

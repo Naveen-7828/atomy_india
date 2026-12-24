@@ -274,32 +274,131 @@
 }
 
 @media (max-width: 860px) {
+  .atomy-signin-wrapper {
+    padding: 16px 12px;
+  }
+
   .signin-split-shell {
     grid-template-columns: 1fr;
-    max-width: 480px;
-    min-height: auto;
+    max-width: 440px;
+    height: auto;
+    min-height: 560px;
     max-height: none;
-    padding: 12px;
-    gap: 12px;
+    padding: 20px 14px;
+    gap: 0;
     border-width: 8px;
-    border-radius: 26px;
+    border-radius: 28px;
+    align-items: center;
   }
 
   .signin-illustration-pane {
-    position: relative;
-    inset: auto;
-    height: 210px;
-    border-radius: 18px;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    z-index: 0;
+    overflow: hidden;
   }
 
   .signin-illustration-img {
     width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    filter: blur(6px);
+    transform: scale(1.08);
   }
 
+  /* Shared mobile card base (blurred glass over background) */
   .signin-card {
     grid-column: 1;
-    padding: 24px 20px 20px;
+    position: relative;
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.93);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 22px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
     overflow-y: visible;
+  }
+
+  .signin-top-return-btn {
+    position: static;
+    top: auto;
+    left: auto;
+    align-self: flex-start;
+  }
+
+  /* 1. Sign In Card (separate spacious layout) */
+  .signin-card:not(.signin-card--signup) {
+    padding: 22px 20px 26px;
+  }
+
+  .signin-card:not(.signin-card--signup) .signin-top-return-btn {
+    margin-bottom: 16px;
+  }
+
+  .signin-card:not(.signin-card--signup) .signin-brand-header {
+    margin-bottom: 14px;
+  }
+
+  .signin-card:not(.signin-card--signup) .auth-card-header {
+    margin-bottom: 18px;
+    gap: 6px;
+  }
+
+  .signin-card:not(.signin-card--signup) .signin-form {
+    gap: 14px;
+  }
+
+  .signin-card:not(.signin-card--signup) .signin-submit-btn {
+    margin-top: 4px;
+  }
+
+  .signin-card:not(.signin-card--signup) .customer-mode-prompt {
+    margin-top: 14px !important;
+  }
+
+  /* 2. Create Account / Sign Up Card (separate compact-balanced layout) */
+  .signin-card.signin-card--signup {
+    padding: 18px 16px 20px;
+  }
+
+  .signin-card.signin-card--signup .signin-top-return-btn {
+    position: static;
+    margin-bottom: 12px;
+  }
+
+  .signin-card.signin-card--signup .signin-brand-header {
+    margin-bottom: 10px;
+  }
+
+  .signin-card.signin-card--signup .auth-card-header {
+    margin-bottom: 12px;
+    gap: 4px;
+  }
+
+  .signin-card.signin-card--signup .signin-form {
+    gap: 10px;
+  }
+
+  .signin-card.signin-card--signup .signin-input,
+  .signin-card.signin-card--signup .phone-input-group {
+    height: 40px;
+  }
+
+  .signin-card.signin-card--signup .signin-submit-btn,
+  .signin-card.signin-card--signup .google-signin-prominent-btn {
+    height: 40px;
+  }
+
+  .signin-card.signin-card--signup .customer-mode-prompt {
+    margin-top: 10px !important;
+  }
+
+  .signin-card.signin-card--signup .signin-terms-note {
+    margin-top: 8px;
   }
 }
 
@@ -798,8 +897,12 @@
 }
 
 @media (max-width: 520px) {
-  .signin-card {
-    padding: 30px 20px 32px;
+  .signin-card:not(.signin-card--signup) {
+    padding: 20px 18px 24px;
+  }
+
+  .signin-card.signin-card--signup {
+    padding: 16px 14px 18px;
   }
 
   .customer-auth-tabs {

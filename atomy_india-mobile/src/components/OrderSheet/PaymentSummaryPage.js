@@ -2064,58 +2064,6 @@ export default function PaymentSummaryPage({
             )}
           </View>
 
-          {/* CARD 5: HAVE A GIFT CARD / VOUCHER? (Matching Screenshot) */}
-          <View style={styles.accordionCard}>
-            <TouchableOpacity
-              style={styles.accordionHeader}
-              onPress={() => setIsVoucherOpen(!isVoucherOpen)}
-              activeOpacity={0.8}
-            >
-              <View style={styles.accordionIconBox}>
-                <Ionicons name="gift-outline" size={20} color="#0F172A" />
-              </View>
-              <View style={styles.accordionInfoCol}>
-                <Text style={styles.accordionTitle}>Have an Atomy Gift Card / Voucher?</Text>
-              </View>
-              <Ionicons
-                name={isVoucherOpen ? 'remove-circle-outline' : 'add-circle-outline'}
-                size={22}
-                color="#2563EB"
-              />
-            </TouchableOpacity>
-
-            {isVoucherOpen && (
-              <View style={styles.accordionBody}>
-                <View style={styles.vpaInputBox}>
-                  <TextInput
-                    style={styles.vpaInput}
-                    placeholder="Enter 16-digit Gift Voucher Code"
-                    placeholderTextColor="#94A3B8"
-                    value={voucherCode}
-                    onChangeText={setVoucherCode}
-                    autoCapitalize="characters"
-                  />
-                  <TouchableOpacity
-                    style={[styles.vpaPayBtn, !voucherCode.trim() && { opacity: 0.6 }]}
-                    onPress={() => {
-                      if (!voucherCode.trim()) return;
-                      setIsVoucherApplied(true);
-                      Alert.alert('Gift Voucher', 'Atomy Voucher applied successfully! Discount adjusted in total.');
-                    }}
-                    disabled={!voucherCode.trim()}
-                  >
-                    <Text style={styles.vpaPayBtnText}>Apply</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-          </View>
-
-          {/* 4. FOOTER: 35 CRORE HAPPY CUSTOMERS AND COUNTING! (Matching Screenshot) */}
-          <View style={styles.fkTrustFooter}>
-            <Text style={styles.fkTrustFooterText}>35 Crore happy customers and counting!</Text>
-          </View>
-
           {/* Destination Snapshot Box */}
           <View style={styles.miniDestinationCard}>
             <View style={styles.miniDestHeader}>
@@ -2200,10 +2148,7 @@ export default function PaymentSummaryPage({
               <Ionicons name="bag-check-outline" size={20} color="#08267E" />
               <Text style={styles.sectionCardTitle}>Ordered Items ({checkoutItems.length})</Text>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={styles.headerPvPreview}>+{totalPV.toLocaleString('en-IN')} PV</Text>
-              <Ionicons name={isItemsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color="#64748B" />
-            </View>
+            <Ionicons name={isItemsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color="#64748B" />
           </TouchableOpacity>
 
           {isItemsExpanded && (
@@ -2985,22 +2930,24 @@ export default function PaymentSummaryPage({
 
       {/* Sticky Bottom Pay & Add More Bar */}
       <View style={styles.stickyPayBar}>
-        {/* Row 1: Heading & Amount */}
+        {/* Row 1: Section Heading */}
+        <View style={styles.stickyPayHeadingRow}>
+          <Text style={styles.stickyPayTotalLabel}>Total Payable</Text>
+        </View>
+
+        {/* Row 2: Amount & PV */}
         <View style={styles.stickyPayTopRow}>
-          <View style={styles.stickyPayHeadingCol}>
-            <Text style={styles.stickyPayTotalLabel}>Total Payable</Text>
-            <View style={styles.stickyPayPvBadge}>
-              <Text style={styles.stickyPayPvValue}>
-                {`+${totalPV.toLocaleString('en-IN')} PV`}
-              </Text>
-            </View>
-          </View>
           <Text style={styles.stickyPayTotalValue} numberOfLines={1}>
             {`₹\u00A0${formatInr(grandTotal)}`}
           </Text>
+          <View style={styles.stickyPayPvBadge}>
+            <Text style={styles.stickyPayPvValue}>
+              {`+${totalPV.toLocaleString('en-IN')} PV`}
+            </Text>
+          </View>
         </View>
 
-        {/* Row 2: Add More & Proceed to Pay in same bottom row */}
+        {/* Row 3: Add More & Proceed to Pay in same bottom row */}
         <View style={styles.stickyPayBottomRow}>
           <TouchableOpacity
             style={styles.stickyAddMoreBtn}
@@ -3297,33 +3244,30 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingHorizontal: 18,
+    paddingTop: 15,
+    paddingBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 14,
   },
+  stickyPayHeadingRow: {
+    marginBottom: 6,
+  },
   stickyPayTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  stickyPayHeadingCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
+    justifyContent: 'flex-start',
+    gap: 12,
+    marginBottom: 12,
   },
   stickyPayTotalLabel: {
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '800',
-    color: '#64748B',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    color: '#0F172A',
+    letterSpacing: 0.2,
   },
   stickyPayPvBadge: {
     backgroundColor: '#EEF2FF',

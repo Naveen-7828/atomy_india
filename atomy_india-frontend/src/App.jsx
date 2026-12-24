@@ -28,6 +28,7 @@ import OrderSheetPage from './components/OrderSheet/OrderSheetPage';
 import RecentlyViewedDrawer from './components/RecentlyViewed/RecentlyViewedDrawer';
 import QuickOrderPage from './components/QuickOrder/QuickOrderPage';
 import NewLaunchBadge from './components/Promotions/NewLaunchBadge';
+import FloatingReviewVideos from './components/Reviews/FloatingReviewVideos';
 import { clearAdSuppressionForLogin } from './services/adPromotionService';
 import NoticePage from './components/Notice/NoticePage';
 import CompensationPlanPage from './components/Compensation/CompensationPlanPage';
@@ -2195,6 +2196,16 @@ export default function App() {
         onAddToCart={handleAddToCart}
         onBuyNow={handleBuyNow}
         currentView={currentView}
+      />
+
+      {/* Floating Review Vdo's pill & Reels modal on Home Page */}
+      <FloatingReviewVideos
+        products={ALL_CATALOG_PRODUCTS}
+        currentUser={currentUser}
+        currentView={currentView}
+        onProductClick={handleSelectProduct}
+        onSignInRequired={() => navigateTo('signin')}
+        onToast={(msg, type) => showToast({ message: msg, type })}
       />
 
       {/* Universal Sign Out Confirmation Modal (Desktop & Mobile View) */}

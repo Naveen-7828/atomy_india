@@ -15,6 +15,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS, formatInr } from '../../constants/theme';
 import { fetchDistributorNotices } from '../../services/distributorApi';
 
+let dismissedNoticeSessionDistId = null;
+
 export default function DistributorHomeScreen({
   distributor,
   stats = {},
@@ -34,9 +36,10 @@ export default function DistributorHomeScreen({
 }) {
   const distributorId = distributor?.distributorId || distributor?.id || '';
   const dismissKey = `atomy_dismissed_home_orders_${distributorId || 'default'}`;
-  const noticeDismissKey = `atomy_dist_notice_dismissed_${distributorId || 'default'}`;
   const [dismissedOrderIds, setDismissedOrderIds] = useState([]);
-  const [noticeDismissed, setNoticeDismissed] = useState(false);
+  const [noticeDismissed, setNoticeDismissed] = useState(
+    () => dismissedNoticeSessionDistId === (distributorId || 'default')
+  );
   const [lateAlertDismissed, setLateAlertDismissed] = useState(false);
   const [publishedNotices, setPublishedNotices] = useState([]);
   const [activeNoticeSlide, setActiveNoticeSlide] = useState(0);
@@ -67,7 +70,15 @@ export default function DistributorHomeScreen({
     return () => { active = false; };
   }, [refreshing]);
 
+  useEffect(() => {
+    if (refreshing) {
+      dismissedNoticeSessionDistId = null;
+      setNoticeDismissed(false);
+    }
+  }, [refreshing]);
+
   const handleDismissNoticeBanner = () => {
+    dismissedNoticeSessionDistId = distributorId || 'default';
     setNoticeDismissed(true);
   };
 
@@ -179,7 +190,8 @@ export default function DistributorHomeScreen({
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
       >
-      {/* 1. Duty & Delegation Status Banner */}
+      {/* 1. Duty & Delegation Status Banner (hidden for now) */}
+      {false && (
       <View
         style={[
           styles.dutyBanner,
@@ -224,6 +236,7 @@ export default function DistributorHomeScreen({
           </Text>
         </View>
       </View>
+      )}
 
       {/* Notice & Monthly Privileges / Foreign Trips Banner */}
       {!noticeDismissed && (
@@ -459,7 +472,11 @@ export default function DistributorHomeScreen({
       {/* 4. Needs Action Priority Orders */}
       <View style={styles.sectionHeaderRow}>
         <Text style={styles.sectionTitle}>Needs Action</Text>
-        <TouchableOpacity onPress={() => onNavigate && onNavigate('orders')}>
+        <TouchableOpacity
+          style={styles.viewAllBtn}
+          onPress={() => onNavigate && onNavigate('orders')}
+          activeOpacity={0.8}
+        >
           <Text style={styles.viewAllLink}>View All →</Text>
         </TouchableOpacity>
       </View>
@@ -849,11 +866,19 @@ const styles = StyleSheet.create({
     color: COLORS.textDark,
     marginBottom: 10,
   },
-  viewAllLink: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: COLORS.primary,
+  viewAllBtn: {
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     marginBottom: 10,
+  },
+  viewAllLink: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
   quickActionsRow: {
     flexDirection: 'row',

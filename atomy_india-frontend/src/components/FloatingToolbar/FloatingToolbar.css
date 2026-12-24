@@ -69,13 +69,14 @@
   position: relative;
   overflow: visible;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+  animation: floatBtnIdle 2.8s ease-in-out infinite;
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
               box-shadow 0.25s ease,
               border-color 0.25s ease,
               background-color 0.25s ease;
 }
 
-/* Glowing pulse ring on hover */
+/* Glowing pulse ring (subtle idle + stronger on hover) */
 .floating-btn::after {
   content: "";
   position: absolute;
@@ -83,7 +84,8 @@
   border-radius: 14px;
   border: 2px solid #08267e;
   opacity: 0;
-  transform: scale(0.92);
+  transform: scale(0.95);
+  animation: pulseRing 2.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
   transition: opacity 0.25s ease, transform 0.25s ease;
   pointer-events: none;
 }
@@ -91,13 +93,14 @@
 .floating-btn:hover {
   background-color: #ffffff !important;
   border-color: #08267e !important;
+  animation-play-state: paused;
   transform: translateY(-3px) scale(1.08);
-  box-shadow: 0 8px 24px rgba(0, 163, 224, 0.32), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+  box-shadow: 0 8px 24px rgba(8, 38, 126, 0.26), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
 }
 
 .floating-btn:hover::after {
-  opacity: 0.55;
-  animation: pulseRing 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  opacity: 0.65;
+  animation: pulseRing 1.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
 /* Active click feedback */
@@ -121,8 +124,8 @@
   stroke: #08267e !important;
 }
 
-/* Up Arrow Animation Effect */
-@keyframes arrowBounceUp {
+/* Smooth Idle Float Animation */
+@keyframes floatBtnIdle {
   0%, 100% {
     transform: translateY(0);
   }
@@ -131,28 +134,38 @@
   }
 }
 
+/* Up Arrow Animation Effect */
+@keyframes arrowBounceUp {
+  0%, 100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+
 /* Down Arrow Animation Effect */
 @keyframes arrowBounceDown {
   0%, 100% {
-    transform: translateY(0);
+    translate: 0 0;
   }
   50% {
-    transform: translateY(4px);
+    translate: 0 4px;
   }
 }
 
 /* Pulse Ring Animation */
 @keyframes pulseRing {
   0% {
-    transform: scale(0.98);
-    opacity: 0.7;
+    transform: scale(0.96);
+    opacity: 0.45;
   }
   70% {
-    transform: scale(1.22);
+    transform: scale(1.24);
     opacity: 0;
   }
   100% {
-    transform: scale(1.22);
+    transform: scale(1.24);
     opacity: 0;
   }
 }

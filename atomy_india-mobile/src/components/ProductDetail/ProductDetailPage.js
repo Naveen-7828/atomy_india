@@ -728,8 +728,9 @@ export default function ProductDetailPage({
                   onPress={() => setIsTaxModalOpen(true)}
                   activeOpacity={0.7}
                   hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                  accessibilityLabel="View price and tax breakdown"
                 >
-                  <Text style={styles.infoIconChar}>ⓘ</Text>
+                  <Ionicons name="information-circle-outline" size={18} color="#64748B" />
                 </TouchableOpacity>
               </View>
             )}
@@ -743,7 +744,6 @@ export default function ProductDetailPage({
             )}
 
             <View style={styles.pvBadgePill}>
-              <Ionicons name="sparkles" size={13} color="#08267E" />
               <Text style={styles.pvBadgePillText}>{pv.toLocaleString('en-IN')} PV</Text>
             </View>
           </View>
@@ -1948,20 +1948,9 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   infoIconCircleBtn: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.2,
-    borderColor: '#94A3B8',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  infoIconChar: {
-    fontSize: 12.5,
-    fontWeight: '800',
-    color: '#64748B',
-    marginTop: -1,
+    padding: 2,
   },
   slantedDiscountTag: {
     backgroundColor: '#15803D', // Green offer badge matching mobile theme

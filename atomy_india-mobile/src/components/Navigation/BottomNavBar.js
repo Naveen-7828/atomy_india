@@ -26,10 +26,10 @@ export default function BottomNavBar({
   // 1. Order for Home Page (original featured home layout)
   const HOME_TABS = [
     {
-      id: 'recent',
-      label: 'Recently View',
-      icon: 'time-outline',
-      activeIcon: 'time',
+      id: 'review_videos',
+      label: "Review Vdo's",
+      icon: 'play-circle-outline',
+      activeIcon: 'play-circle',
     },
     {
       id: 'menu',
@@ -86,10 +86,10 @@ export default function BottomNavBar({
       badge: favoritesCount,
     },
     {
-      id: 'recent',
-      label: 'Recently View',
-      icon: 'time-outline',
-      activeIcon: 'time',
+      id: 'review_videos',
+      label: "Review Vdo's",
+      icon: 'play-circle-outline',
+      activeIcon: 'play-circle',
     },
   ];
 

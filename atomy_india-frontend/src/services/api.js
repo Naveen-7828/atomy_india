@@ -649,3 +649,85 @@ export async function fetchCustomerStockInterests(email) {
 
 
 
+
+// =========================================================================
+// SHARED CUSTOMER + PARTNER REVIEW VIDEOS APIs
+// =========================================================================
+export function resolveReviewVideoUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (s.startsWith('http://') || s.startsWith('https://')) return s;
+  const root = API_BASE.endsWith('/api') ? API_BASE.slice(0, -4) : API_BASE;
+  return s.startsWith('/') ? `${root}${s}` : `${root}/${s}`;
+}
+
+export async function fetchReviewVideos({ productId = '', category = '', q = '' } = {}) {
+  const params = new URLSearchParams();
+  if (productId) params.set('productId', productId);
+  if (category && category !== 'ALL') params.set('category', category);
+  if (q) params.set('q', q);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  const urls = [`${API_BASE}/review-videos${qs}`];
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) return data;
+      }
+    } catch {}
+  }
+  return [];
+}
+
+export async function uploadReviewVideo({
+  file,
+  title,
+  description = '',
+  productId = '',
+  productName = '',
+  productImage = '',
+  category = 'Health Care',
+  authorId = '',
+  authorName = 'Verified Customer',
+  authorRole = 'CUSTOMER',
+}) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('title', String(title || '').trim());
+  formData.append('description', String(description || '').trim());
+  formData.append('productId', String(productId || '').trim());
+  formData.append('productName', String(productName || '').trim());
+  formData.append('productImage', String(productImage || '').trim());
+  formData.append('category', String(category || 'Atomy').trim());
+  formData.append('authorId', String(authorId || '').trim());
+  formData.append('authorName', String(authorName || 'Verified Customer').trim());
+  formData.append('authorRole', String(authorRole || 'CUSTOMER').toUpperCase());
+
+  const urls = [`${API_BASE}/review-videos/upload`];
+  let lastError = null;
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { method: 'POST', body: formData });
+      if (res.ok) return await res.json();
+      const errData = await res.json().catch(() => ({}));
+      lastError = new Error(errData.error || errData.message || `Upload failed (${res.status})`);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError || new Error('Could not upload review video');
+}
+
+export async function toggleLikeReviewVideo(id, increment = true) {
+  const urls = [
+    `${API_BASE}/review-videos/${encodeURIComponent(id)}/like?increment=${increment}`,
+  ];
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { method: 'POST' });
+      if (res.ok) return await res.json();
+    } catch {}
+  }
+  return null;
+}

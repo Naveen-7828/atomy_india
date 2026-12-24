@@ -5,11 +5,28 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  Modal,
   StyleSheet,
   RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, formatInr } from '../../constants/theme';
+
+const getOrderTimestamp = (order) => {
+  if (!order) return Date.now();
+  const raw = order.createdAt || order.date || order.orderDate;
+  if (raw) {
+    const d = new Date(raw);
+    if (!isNaN(d.getTime())) return d.getTime();
+  }
+  if (order.orderId && /^ORD-(\d{4})(\d{2})(\d{2})/i.test(order.orderId)) {
+    const m = order.orderId.match(/^ORD-(\d{4})(\d{2})(\d{2})/i);
+    if (m) {
+      return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 12, 0).getTime();
+    }
+  }
+  return Date.now();
+};
 
 export default function DistributorFinanceScreen({
   distributor,
@@ -17,76 +34,277 @@ export default function DistributorFinanceScreen({
   refreshing = false,
   onRefresh,
 }) {
-  const [subTab, setSubTab] = useState('overview'); // overview | queue | rules
-  const [timeRange, setTimeRange] = useState('ALL'); // ALL | TODAY | WEEK | MONTH
-  const [search, setSearch] = useState('');
+  const [activeSubTab, setActiveSubTab] = useState('overview'); // 'overview' | 'payouts'
+  const [payoutCycle, setPayoutCycle] = useState('WEEKLY'); // 'WEEKLY' | 'MONTHLY'
+  const [timeRange, setTimeRange] = useState('ALL'); // 'ALL' | 'TODAY' | 'WEEK' | 'MONTH' | 'CUSTOM'
+  const [customFromDate, setCustomFromDate] = useState('');
+  const [customToDate, setCustomToDate] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'PAID' | 'REFUNDED' | 'CANCELLED'
+  const [openDropdown, setOpenDropdown] = useState(null); // null | 'TIME' | 'STATUS'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [inspectedOrder, setInspectedOrder] = useState(null);
 
-  const commRate = Number(distributor?.commissionRate ?? distributor?.commissionPercent ?? 8);
+  const commRate = Number(distributor?.commissionRate ?? distributor?.commissionPercent ?? 8.0);
 
-  const rangedOrders = useMemo(() => {
-    const now = new Date();
-    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const weekAgo = startToday - 7 * 86400000;
-    const monthAgo = startToday - 30 * 86400000;
+  const validPins = useMemo(() => {
+    const s = new Set(Array.isArray(distributor?.assignedPincodes) ? distributor.assignedPincodes.map(String) : []);
+    if (distributor?.primaryPincode) s.add(String(distributor.primaryPincode).trim());
+    return s;
+  }, [distributor]);
 
+  const territoryOrders = useMemo(() => {
+    if (validPins.size === 0) return orders || [];
     return (orders || []).filter((o) => {
-      if (timeRange !== 'ALL') {
-        const ts = o.createdAt ? new Date(o.createdAt).getTime() : Date.now();
-        if (timeRange === 'TODAY' && ts < startToday) return false;
-        if (timeRange === 'WEEK' && ts < weekAgo) return false;
-        if (timeRange === 'MONTH' && ts < monthAgo) return false;
+      const p = String(o.pincode || o.shippingAddress?.pincode || '').trim();
+      return p ? validPins.has(p) : true;
+    });
+  }, [orders, validPins]);
+
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const sevenDaysAgo = startOfToday - 7 * 86400000;
+  const thirtyDaysAgo = startOfToday - 30 * 86400000;
+
+  // Master Financial Computations matching website DistributorFinancePage.jsx
+  const financeStats = useMemo(() => {
+    let todayGrossSales = 0;
+    let todayOrdersCount = 0;
+    let overallGrossSales = 0;
+    let totalRefundedAmount = 0;
+    let centralPayoutReceived = 0;
+    let settledPayoutCount = 0;
+    let pendingCentralPayout = 0;
+    let pendingPayoutCount = 0;
+
+    const methodTotals = {
+      ONLINE_UPI: 0,
+      CREDIT_DEBIT_CARD: 0,
+      NET_BANKING: 0,
+      CASH_ON_DELIVERY: 0,
+    };
+
+    territoryOrders.forEach((order) => {
+      const amt = Number(order.totalAmount) || 0;
+      const orderTs = getOrderTimestamp(order);
+      const isToday = orderTs >= startOfToday;
+      const st = String(order.orderStatus || '').toUpperCase();
+      const retSt = String(order.returnStatus || '').toUpperCase();
+      const isCancelledOrRefunded =
+        st === 'CANCELLED' ||
+        st === 'REFUNDED' ||
+        retSt === 'REFUNDED' ||
+        String(order.paymentStatus || '').toUpperCase() === 'REFUNDED';
+
+      if (!isCancelledOrRefunded) {
+        overallGrossSales += amt;
+        const deliveryFee = Number(order.shippingFee) || 0;
+        const productAmt = Math.max(0, amt - deliveryFee);
+        const dpAmt = Math.round(productAmt * 0.8 * 100) / 100;
+        const profitAmt = Math.max(0, productAmt - dpAmt);
+        const orderComm = Math.round(((amt * commRate) / 100) * 100) / 100;
+        const orderPayout = dpAmt + profitAmt + orderComm + deliveryFee;
+
+        const isSettled =
+          st === 'DELIVERED' ||
+          st === 'COLLECTED' ||
+          String(order.pickupStatus || '').toUpperCase() === 'COLLECTED' ||
+          String(order.payoutStatus || '').toUpperCase() === 'SETTLED';
+
+        if (isSettled) {
+          centralPayoutReceived += orderPayout;
+          settledPayoutCount += 1;
+        } else {
+          pendingCentralPayout += orderPayout;
+          pendingPayoutCount += 1;
+        }
+
+        if (isToday) {
+          todayGrossSales += amt;
+          todayOrdersCount += 1;
+        }
+
+        const m = String(order.paymentMethod || 'ONLINE_UPI').toUpperCase();
+        if (methodTotals[m] !== undefined) methodTotals[m] += amt;
+        else methodTotals.ONLINE_UPI += amt;
+      } else {
+        totalRefundedAmount += amt;
       }
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const hay = `${o.orderId || ''} ${o.customerName || ''} ${o.customerEmail || ''}`.toLowerCase();
+    });
+
+    const netRealizedRevenue = Math.max(0, overallGrossSales - totalRefundedAmount);
+    const partnerCommissionEarned = (netRealizedRevenue * commRate) / 100;
+
+    return {
+      todayGrossSales,
+      todayOrdersCount,
+      overallOrdersCount: territoryOrders.length,
+      overallGrossSales,
+      centralPayoutReceived,
+      settledPayoutCount,
+      pendingCentralPayout,
+      pendingPayoutCount,
+      netRealizedRevenue,
+      partnerCommissionEarned,
+      methodTotals,
+    };
+  }, [territoryOrders, startOfToday, commRate]);
+
+  // Weekly / Monthly Central Payout Periods
+  const payoutPeriods = useMemo(() => {
+    const groups = new Map();
+    territoryOrders.forEach((order) => {
+      const st = String(order.orderStatus || '').toUpperCase();
+      const retSt = String(order.returnStatus || '').toUpperCase();
+      const isRefunded =
+        st === 'REFUNDED' ||
+        retSt === 'REFUNDED' ||
+        st === 'CANCELLED' ||
+        String(order.paymentStatus || '').toUpperCase() === 'REFUNDED';
+      if (isRefunded) return;
+
+      const ts = getOrderTimestamp(order);
+      const d = new Date(ts);
+      let key = '';
+      let label = '';
+      let sortTs = 0;
+
+      if (payoutCycle === 'MONTHLY') {
+        key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        label = d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        sortTs = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+      } else {
+        const day = d.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const weekStart = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMonday);
+        const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+        key = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
+        const fmt = (dt) => dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+        label = `${fmt(weekStart)} – ${fmt(weekEnd)} ${weekEnd.getFullYear()}`;
+        sortTs = weekStart.getTime();
+      }
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          label,
+          sortTs,
+          ordersCount: 0,
+          settledCount: 0,
+          dpTotal: 0,
+          profitTotal: 0,
+          commissionTotal: 0,
+          deliveryFeeTotal: 0,
+          totalPayout: 0,
+        });
+      }
+
+      const g = groups.get(key);
+      const deliveryFee = Number(order.shippingFee) || 0;
+      const grossAmt = Number(order.totalAmount) || 0;
+      const productAmt = Math.max(0, grossAmt - deliveryFee);
+      const dpAmt = Math.round(productAmt * 0.8 * 100) / 100;
+      const profitAmt = Math.max(0, productAmt - dpAmt);
+      const commAmt = Math.round(((grossAmt * commRate) / 100) * 100) / 100;
+      const orderPayout = dpAmt + profitAmt + commAmt + deliveryFee;
+
+      const isSettled =
+        st === 'DELIVERED' ||
+        st === 'COLLECTED' ||
+        String(order.pickupStatus || '').toUpperCase() === 'COLLECTED' ||
+        String(order.payoutStatus || '').toUpperCase() === 'SETTLED';
+
+      g.ordersCount += 1;
+      if (isSettled) g.settledCount += 1;
+      g.dpTotal += dpAmt;
+      g.profitTotal += profitAmt;
+      g.commissionTotal += commAmt;
+      g.deliveryFeeTotal += deliveryFee;
+      g.totalPayout += orderPayout;
+    });
+
+    return Array.from(groups.values()).sort((a, b) => b.sortTs - a.sortTs);
+  }, [territoryOrders, payoutCycle, commRate]);
+
+  // Filtered Ledger Orders
+  const filteredLedgerOrders = useMemo(() => {
+    return territoryOrders.filter((order) => {
+      const ts = getOrderTimestamp(order);
+      if (timeRange === 'TODAY' && ts < startOfToday) return false;
+      if (timeRange === 'WEEK' && ts < sevenDaysAgo) return false;
+      if (timeRange === 'MONTH' && ts < thirtyDaysAgo) return false;
+      if (timeRange === 'CUSTOM') {
+        if (customFromDate.trim()) {
+          const fromMs = new Date(`${customFromDate.trim()}T00:00:00`).getTime();
+          if (!isNaN(fromMs) && ts < fromMs) return false;
+        }
+        if (customToDate.trim()) {
+          const toMs = new Date(`${customToDate.trim()}T23:59:59`).getTime();
+          if (!isNaN(toMs) && ts > toMs) return false;
+        }
+      }
+
+      const st = String(order.orderStatus || '').toUpperCase();
+      const retSt = String(order.returnStatus || '').toUpperCase();
+      const isRef =
+        st === 'REFUNDED' ||
+        retSt === 'REFUNDED' ||
+        st === 'CANCELLED' ||
+        String(order.paymentStatus || '').toUpperCase() === 'REFUNDED';
+
+      if (statusFilter === 'PAID' && isRef) return false;
+      if (statusFilter === 'REFUNDED' && !isRef) return false;
+      if (statusFilter === 'CANCELLED' && st !== 'CANCELLED') return false;
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const hay = `${order.orderId || ''} ${order.customerName || ''} ${order.customerEmail || ''} ${order.customerPhone || ''} ${order.pincode || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
+
       return true;
     });
-  }, [orders, timeRange, search]);
-
-  const financeStats = useMemo(() => {
-    let gross = 0;
-    let netCommission = 0;
-    let refunded = 0;
-    let deliveredCount = 0;
-    let pendingCount = 0;
-
-    rangedOrders.forEach((o) => {
-      const amt = Number(o.totalAmount || 0);
-      const st = String(o.orderStatus || '').toUpperCase();
-      if (st.includes('CANCEL') || st.includes('REFUND')) {
-        refunded += amt;
-      } else {
-        gross += amt;
-        netCommission += Number(o.distributorCommission ?? (amt * commRate) / 100);
-        if (st === 'DELIVERED' || st === 'COLLECTED' || String(o.pickupStatus || '').toUpperCase() === 'COLLECTED') deliveredCount++;
-        else pendingCount++;
-      }
-    });
-    return { gross, netCommission, refunded, deliveredCount, pendingCount };
-  }, [rangedOrders, commRate]);
+  }, [territoryOrders, timeRange, customFromDate, customToDate, statusFilter, searchQuery, startOfToday, sevenDaysAgo, thirtyDaysAgo]);
 
   return (
     <View style={styles.container}>
-      {/* Website Sub-Tabs */}
+      {/* Sub-Tabs Matching Website */}
       <View style={styles.subTabsBar}>
-        {[
-          { id: 'overview', label: 'Overview' },
-          { id: 'queue', label: 'Settlement Queue' },
-          { id: 'rules', label: 'Commission Rules' },
-        ].map((t) => {
-          const active = subTab === t.id;
-          return (
-            <TouchableOpacity
-              key={t.id}
-              style={[styles.subTabBtn, active && styles.subTabBtnActive]}
-              onPress={() => setSubTab(t.id)}
-            >
-              <Text style={[styles.subTabText, active && { color: '#FFFFFF' }]}>{t.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
+        <TouchableOpacity
+          style={[styles.subTabBtn, activeSubTab === 'overview' && styles.subTabBtnActive]}
+          onPress={() => setActiveSubTab('overview')}
+          activeOpacity={0.85}
+        >
+          <Ionicons
+            name="document-text-outline"
+            size={15}
+            color={activeSubTab === 'overview' ? '#FFFFFF' : COLORS.textBody}
+          />
+          <Text style={[styles.subTabText, activeSubTab === 'overview' && { color: '#FFFFFF' }]}>
+            Ledger &amp; Audit
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.subTabBtn, activeSubTab === 'payouts' && styles.subTabBtnActive]}
+          onPress={() => setActiveSubTab('payouts')}
+          activeOpacity={0.85}
+        >
+          <Ionicons
+            name="cash-outline"
+            size={15}
+            color={activeSubTab === 'payouts' ? '#FFFFFF' : COLORS.textBody}
+          />
+          <Text style={[styles.subTabText, activeSubTab === 'payouts' && { color: '#FFFFFF' }]}>
+            Payouts
+          </Text>
+          {financeStats.pendingPayoutCount > 0 && (
+            <View style={[styles.subTabBadge, activeSubTab === 'payouts' && { backgroundColor: '#FFFFFF' }]}>
+              <Text style={[styles.subTabBadgeText, activeSubTab === 'payouts' && { color: COLORS.primary }]}>
+                {financeStats.pendingPayoutCount}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -94,146 +312,434 @@ export default function DistributorFinanceScreen({
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
       >
-        {subTab === 'rules' ? (
-          <View style={styles.card}>
-            <Text style={styles.sectionHeading}>Territory Commission &amp; Settlement Rules</Text>
-            <Text style={styles.ruleLine}>
-              • Regional Hub Margin: <Text style={styles.bold}>{commRate}%</Text> on non-cancelled orders in PIN {distributor?.primaryPincode || 'Territory'}.
-            </Text>
-            <Text style={styles.ruleLine}>
-              • Store Pickup &amp; Courier orders earn identical territory commission upon completion.
-            </Text>
-            <Text style={styles.ruleLine}>
-              • Cancelled or refunded orders reconcile hub commission to ₹ 0.00 automatically.
-            </Text>
-            <Text style={styles.ruleLine}>
-              • Weekly settlements are remitted directly to the verified hub bank account.
-            </Text>
+        {/* 6 Website KPI Cards */}
+        <View style={styles.kpiGrid}>
+          <View style={[styles.kpiCard, { borderTopColor: '#2563EB' }]}>
+            <Text style={styles.kpiTitle}>TODAY'S SALE</Text>
+            <Text style={styles.kpiVal} numberOfLines={1}>₹{formatInr(financeStats.todayGrossSales)}</Text>
+            <Text style={styles.kpiSub}>{financeStats.todayOrdersCount} order(s) today</Text>
           </View>
-        ) : (
+
+          <View style={[styles.kpiCard, { borderTopColor: '#7C3AED' }]}>
+            <Text style={styles.kpiTitle}>TERRITORY ORDERS</Text>
+            <Text style={styles.kpiVal}>{financeStats.overallOrdersCount}</Text>
+            <Text style={styles.kpiSub}>PIN {distributor?.primaryPincode || 'Hub'}</Text>
+          </View>
+
+          <View style={[styles.kpiCard, { borderTopColor: '#059669' }]}>
+            <Text style={styles.kpiTitle}>OVERALL SALE (GROSS)</Text>
+            <Text style={styles.kpiVal} numberOfLines={1}>₹{formatInr(financeStats.overallGrossSales)}</Text>
+            <Text style={styles.kpiSub}>Cumulative volume</Text>
+          </View>
+
+          <View style={[styles.kpiCard, { borderTopColor: '#10B981' }]}>
+            <Text style={styles.kpiTitle}>CENTRAL PAYOUT RECEIVED</Text>
+            <Text style={[styles.kpiVal, { color: '#059669' }]} numberOfLines={1}>
+              ₹{formatInr(financeStats.centralPayoutReceived)}
+            </Text>
+            <Text style={styles.kpiSub}>{financeStats.settledPayoutCount} settled</Text>
+          </View>
+
+          <View style={[styles.kpiCard, { borderTopColor: '#D97706' }]}>
+            <Text style={styles.kpiTitle}>PARTNER COMMISSION ({commRate}%)</Text>
+            <Text style={[styles.kpiVal, { color: '#059669' }]} numberOfLines={1}>
+              ₹{formatInr(financeStats.partnerCommissionEarned)}
+            </Text>
+            <Text style={styles.kpiSub}>On net realized sales</Text>
+          </View>
+
+          <View style={[styles.kpiCard, { borderTopColor: '#4F46E5' }]}>
+            <Text style={styles.kpiTitle}>PENDING CENTRAL PAYOUT</Text>
+            <Text style={[styles.kpiVal, { color: '#4F46E5' }]} numberOfLines={1}>
+              ₹{formatInr(financeStats.pendingCentralPayout)}
+            </Text>
+            <Text style={styles.kpiSub}>{financeStats.pendingPayoutCount} in pipeline</Text>
+          </View>
+        </View>
+
+        {activeSubTab === 'payouts' ? (
           <>
-            {/* 2x2 KPI Gradient Cards */}
-            <View style={styles.kpiGrid}>
-              <View style={[styles.kpiCard, { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' }]}>
-                <Text style={[styles.kpiTitle, { color: COLORS.primary }]}>Gross Territory Sales</Text>
-                <Text style={styles.kpiVal}>₹ {formatInr(financeStats.gross)}</Text>
-                <Text style={styles.kpiSub}>{rangedOrders.length} orders</Text>
-              </View>
-              <View style={[styles.kpiCard, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
-                <Text style={[styles.kpiTitle, { color: '#15803D' }]}>Net Hub Commission</Text>
-                <Text style={[styles.kpiVal, { color: '#15803D' }]}>₹ {formatInr(financeStats.netCommission)}</Text>
-                <Text style={styles.kpiSub}>{commRate}% Hub Margin</Text>
-              </View>
-              <View style={[styles.kpiCard, { backgroundColor: '#FEFCE8', borderColor: '#FDE047' }]}>
-                <Text style={[styles.kpiTitle, { color: '#A16207' }]}>Settled / In Transit</Text>
-                <Text style={[styles.kpiVal, { color: '#B45309' }]}>
-                  {financeStats.deliveredCount} / {financeStats.pendingCount}
-                </Text>
-                <Text style={styles.kpiSub}>Completed vs Active</Text>
-              </View>
-              <View style={[styles.kpiCard, { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' }]}>
-                <Text style={[styles.kpiTitle, { color: '#B91C1C' }]}>Refunded / Cancelled</Text>
-                <Text style={[styles.kpiVal, { color: COLORS.rose }]}>₹ {formatInr(financeStats.refunded)}</Text>
-                <Text style={styles.kpiSub}>Reconciled</Text>
+            {/* Weekly / Monthly Toggle */}
+            <View style={styles.payoutHeaderCard}>
+              <Text style={styles.sectionHeading}>Central Payout Cycles</Text>
+              <View style={styles.cycleToggle}>
+                {['WEEKLY', 'MONTHLY'].map((c) => {
+                  const active = payoutCycle === c;
+                  return (
+                    <TouchableOpacity
+                      key={c}
+                      style={[styles.cycleBtn, active && styles.cycleBtnActive]}
+                      onPress={() => setPayoutCycle(c)}
+                    >
+                      <Text style={[styles.cycleBtnText, active && { color: '#FFFFFF' }]}>
+                        {c === 'WEEKLY' ? 'Weekly' : 'Monthly'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             </View>
 
-            {/* Time Range Pills + Search */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0, flexShrink: 0 }}
-              contentContainerStyle={styles.chipsRow}
-            >
-              {[
-                { id: 'ALL', label: 'All Time' },
+            {payoutPeriods.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Ionicons name="wallet-outline" size={34} color={COLORS.textLight} />
+                <Text style={styles.emptyText}>No payout periods recorded yet.</Text>
+              </View>
+            ) : (
+              payoutPeriods.map((p) => (
+                <View key={p.key} style={styles.payoutPeriodCard}>
+                  <View style={styles.payoutPeriodTop}>
+                    <Text style={styles.payoutPeriodLabel}>{p.label}</Text>
+                    <View style={styles.payoutStatusBadge}>
+                      <Text style={styles.payoutStatusText}>
+                        {p.settledCount}/{p.ordersCount} settled
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.payoutBreakdownGrid}>
+                    <View style={styles.payoutBreakItem}>
+                      <Text style={styles.payoutBreakLabel}>DP Cost (80%)</Text>
+                      <Text style={styles.payoutBreakVal}>₹{formatInr(p.dpTotal)}</Text>
+                    </View>
+                    <View style={styles.payoutBreakItem}>
+                      <Text style={styles.payoutBreakLabel}>Retail Profit</Text>
+                      <Text style={styles.payoutBreakVal}>₹{formatInr(p.profitTotal)}</Text>
+                    </View>
+                    <View style={styles.payoutBreakItem}>
+                      <Text style={styles.payoutBreakLabel}>Commission ({commRate}%)</Text>
+                      <Text style={[styles.payoutBreakVal, { color: '#059669' }]}>+₹{formatInr(p.commissionTotal)}</Text>
+                    </View>
+                    <View style={styles.payoutBreakItem}>
+                      <Text style={styles.payoutBreakLabel}>Delivery Fee</Text>
+                      <Text style={styles.payoutBreakVal}>₹{formatInr(p.deliveryFeeTotal)}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.payoutTotalRow}>
+                    <Text style={styles.payoutTotalLabel}>Total Central Payout</Text>
+                    <Text style={styles.payoutTotalVal}>₹{formatInr(p.totalPayout)}</Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </>
+        ) : (
+          <>
+            {/* Payment Method Distribution Strip */}
+            <View style={styles.distCard}>
+              <Text style={styles.distHeading}>Payment Channel Settlement</Text>
+              <View style={styles.distGrid}>
+                {[
+                  { label: 'UPI / QR', val: financeStats.methodTotals.ONLINE_UPI, color: '#2563EB' },
+                  { label: 'Cards', val: financeStats.methodTotals.CREDIT_DEBIT_CARD, color: '#7C3AED' },
+                  { label: 'Net Banking', val: financeStats.methodTotals.NET_BANKING, color: '#059669' },
+                  { label: 'COD / Hub', val: financeStats.methodTotals.CASH_ON_DELIVERY, color: '#D97706' },
+                ].map((m) => (
+                  <View key={m.label} style={styles.distItem}>
+                    <Text style={[styles.distLabel, { color: m.color }]}>{m.label}</Text>
+                    <Text style={styles.distVal}>₹{formatInr(m.val)}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            {/* Time Range & Status Dropdowns in Same Row */}
+            {(() => {
+              const TIME_OPTIONS = [
                 { id: 'TODAY', label: 'Today' },
                 { id: 'WEEK', label: 'Last 7 Days' },
                 { id: 'MONTH', label: 'Last 30 Days' },
-              ].map((r) => {
-                const active = timeRange === r.id;
-                return (
-                  <TouchableOpacity
-                    key={r.id}
-                    style={[styles.chip, active && styles.chipActive]}
-                    onPress={() => setTimeRange(r.id)}
-                  >
-                    <Text style={[styles.chipText, active && { color: '#FFFFFF' }]}>{r.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+              ];
+              const STATUS_OPTIONS = [
+                { id: 'PAID', label: 'Paid / Settled' },
+                { id: 'REFUNDED', label: 'Refunded' },
+                { id: 'CANCELLED', label: 'Cancelled' },
+              ];
+              const periodDisplay =
+                timeRange === 'ALL'
+                  ? 'Period'
+                  : timeRange === 'CUSTOM'
+                    ? `${customFromDate || '...'} to ${customToDate || '...'}`
+                    : TIME_OPTIONS.find((t) => t.id === timeRange)?.label || 'Period';
+              const statusDisplay =
+                statusFilter === 'ALL'
+                  ? 'Status'
+                  : STATUS_OPTIONS.find((s) => s.id === statusFilter)?.label || 'Status';
 
+              return (
+                <>
+                  <View style={styles.dropdownsRow}>
+                    <TouchableOpacity
+                      style={[styles.dropdownBtn, timeRange !== 'ALL' && styles.dropdownBtnActive]}
+                      onPress={() => setOpenDropdown('TIME')}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[styles.dropdownVal, timeRange !== 'ALL' && { color: COLORS.primary }]}
+                        numberOfLines={1}
+                      >
+                        {periodDisplay}
+                      </Text>
+                      <Ionicons name="chevron-down" size={16} color={COLORS.primary} />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.dropdownBtn, statusFilter !== 'ALL' && styles.dropdownBtnActive]}
+                      onPress={() => setOpenDropdown('STATUS')}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[styles.dropdownVal, statusFilter !== 'ALL' && { color: COLORS.primary }]}
+                        numberOfLines={1}
+                      >
+                        {statusDisplay}
+                      </Text>
+                      <Ionicons name="chevron-down" size={16} color={COLORS.primary} />
+                    </TouchableOpacity>
+                  </View>
+
+                  <Modal
+                    visible={Boolean(openDropdown)}
+                    transparent
+                    animationType="none"
+                    onRequestClose={() => setOpenDropdown(null)}
+                  >
+                    {Boolean(openDropdown) && (
+                    <TouchableOpacity
+                      style={styles.modalBackdrop}
+                      activeOpacity={1}
+                      onPress={() => setOpenDropdown(null)}
+                    >
+                      <TouchableOpacity activeOpacity={1} style={styles.dropdownModalCard} onPress={() => {}}>
+                        <View style={styles.dropdownModalHeader}>
+                          <Text style={styles.dropdownModalTitle}>
+                            {openDropdown === 'TIME' ? 'Select Period' : 'Select Order Status'}
+                          </Text>
+                          {((openDropdown === 'TIME' && timeRange !== 'ALL') ||
+                            (openDropdown === 'STATUS' && statusFilter !== 'ALL')) && (
+                            <TouchableOpacity
+                              onPress={() => {
+                                if (openDropdown === 'TIME') {
+                                  setTimeRange('ALL');
+                                  setCustomFromDate('');
+                                  setCustomToDate('');
+                                } else {
+                                  setStatusFilter('ALL');
+                                }
+                                setOpenDropdown(null);
+                              }}
+                            >
+                              <Text style={styles.dropdownResetText}>Reset</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+
+                        {(openDropdown === 'TIME' ? TIME_OPTIONS : STATUS_OPTIONS).map((opt) => {
+                          const isSelected = openDropdown === 'TIME' ? timeRange === opt.id : statusFilter === opt.id;
+                          return (
+                            <TouchableOpacity
+                              key={opt.id}
+                              style={[styles.dropdownOptRow, isSelected && styles.dropdownOptRowActive]}
+                              onPress={() => {
+                                if (openDropdown === 'TIME') setTimeRange(opt.id);
+                                else setStatusFilter(opt.id);
+                                setOpenDropdown(null);
+                              }}
+                            >
+                              <Text style={[styles.dropdownOptText, isSelected && styles.dropdownOptTextActive]}>
+                                {opt.label}
+                              </Text>
+                              {isSelected && <Ionicons name="checkmark" size={17} color={COLORS.primary} />}
+                            </TouchableOpacity>
+                          );
+                        })}
+
+                        {openDropdown === 'TIME' && (
+                          <View style={styles.manualPeriodBox}>
+                            <Text style={styles.manualPeriodTitle}>Manual Period (This to That)</Text>
+                            <View style={styles.manualInputsRow}>
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.manualInputLabel}>From</Text>
+                                <TextInput
+                                  style={styles.manualInput}
+                                  placeholder="YYYY-MM-DD"
+                                  placeholderTextColor="#94A3B8"
+                                  value={customFromDate}
+                                  onChangeText={setCustomFromDate}
+                                />
+                              </View>
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.manualInputLabel}>To</Text>
+                                <TextInput
+                                  style={styles.manualInput}
+                                  placeholder="YYYY-MM-DD"
+                                  placeholderTextColor="#94A3B8"
+                                  value={customToDate}
+                                  onChangeText={setCustomToDate}
+                                />
+                              </View>
+                            </View>
+                            <TouchableOpacity
+                              style={styles.manualApplyBtn}
+                              onPress={() => {
+                                if (customFromDate.trim() || customToDate.trim()) {
+                                  setTimeRange('CUSTOM');
+                                }
+                                setOpenDropdown(null);
+                              }}
+                            >
+                              <Text style={styles.manualApplyText}>Apply Manual Period</Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                      </TouchableOpacity>
+                    </TouchableOpacity>
+                    )}
+                  </Modal>
+                </>
+              );
+            })()}
+
+            {/* Search Bar */}
             <View style={styles.searchBar}>
               <Ionicons name="search-outline" size={17} color={COLORS.textMuted} />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Search Order ID or customer..."
+                placeholder="Search Order ID, customer, phone, or PIN..."
                 placeholderTextColor={COLORS.textLight}
-                value={search}
-                onChangeText={setSearch}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
               />
             </View>
 
-            {/* Website Mobile Horizontal Ledger Table */}
+            {/* Transaction Ledger Table */}
             <View style={styles.tableCard}>
-              <ScrollView horizontal showsHorizontalScrollIndicator style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1 }}>
                 <View style={{ flex: 1 }}>
                   <View style={styles.tableHeaderRow}>
                     <Text style={[styles.thCell, { width: 150 }]}>ORDER ID</Text>
-                    <Text style={[styles.thCell, { width: 140 }]}>CUSTOMER</Text>
-                    <Text style={[styles.thCell, { width: 105, textAlign: 'right' }]}>AMOUNT</Text>
-                    <Text style={[styles.thCell, { width: 105, textAlign: 'right' }]}>COMMISSION</Text>
-                    <Text style={[styles.thCell, { width: 145, textAlign: 'center' }]}>STATUS</Text>
+                    <Text style={[styles.thCell, { width: 135 }]}>CUSTOMER</Text>
+                    <Text style={[styles.thCell, { width: 100, textAlign: 'right' }]}>AMOUNT</Text>
+                    <Text style={[styles.thCell, { width: 100, textAlign: 'right' }]}>COMMISSION</Text>
+                    <Text style={[styles.thCell, { width: 135, textAlign: 'center' }]}>STATUS</Text>
                   </View>
 
-                  <ScrollView style={styles.tableBodyScroll} nestedScrollEnabled showsVerticalScrollIndicator>
-                  {rangedOrders.map((ord) => {
-                    const st = String(ord.orderStatus || 'PLACED').toUpperCase();
-                    const isCancelled = st.includes('CANCEL') || st.includes('REFUND');
-                    const amt = Number(ord.totalAmount || 0);
-                    const comm = isCancelled ? 0 : Number(ord.distributorCommission ?? (amt * commRate) / 100);
-                    return (
-                      <View key={ord.orderId} style={styles.tableRow}>
-                        <View style={[styles.tdCell, { width: 150 }]}>
-                          <Text style={styles.ordId}>#{ord.orderId}</Text>
-                          <Text style={styles.ordSub}>
-                            {ord.createdAt ? String(ord.createdAt).split('T')[0] : 'Recent'}
-                          </Text>
-                        </View>
-                        <View style={[styles.tdCell, { width: 140 }]}>
-                          <Text style={styles.ordId} numberOfLines={1}>
-                            {ord.customerName || ord.customerEmail || 'Customer'}
-                          </Text>
-                        </View>
-                        <View style={[styles.tdCell, { width: 105, alignItems: 'flex-end' }]}>
-                          <Text style={styles.ordId}>₹ {formatInr(amt)}</Text>
-                        </View>
-                        <View style={[styles.tdCell, { width: 105, alignItems: 'flex-end' }]}>
-                          <Text style={[styles.ordId, { color: isCancelled ? COLORS.rose : COLORS.emeraldDark }]}>
-                            {isCancelled ? '₹ 0.00' : `+ ₹ ${formatInr(comm)}`}
-                          </Text>
-                        </View>
-                        <View style={[styles.tdCell, { width: 145, alignItems: 'center' }]}>
-                          <View style={[styles.statusPill, isCancelled ? styles.pillRose : styles.pillGreen]}>
-                            <Text
-                              style={[styles.statusPillText, { color: isCancelled ? COLORS.rose : COLORS.emeraldDark }]}
-                              numberOfLines={1}
-                            >
-                              {st}
+                  {filteredLedgerOrders.length === 0 ? (
+                    <View style={styles.emptyBox}>
+                      <Text style={styles.emptyText}>No transactions match your filters.</Text>
+                    </View>
+                  ) : (
+                    filteredLedgerOrders.map((ord) => {
+                      const st = String(ord.orderStatus || 'PLACED').toUpperCase();
+                      const isCancelled = st.includes('CANCEL') || st.includes('REFUND');
+                      const amt = Number(ord.totalAmount || 0);
+                      const comm = isCancelled ? 0 : Math.round(((amt * commRate) / 100) * 100) / 100;
+                      return (
+                        <TouchableOpacity
+                          key={ord.orderId}
+                          style={styles.tableRow}
+                          activeOpacity={0.75}
+                          onPress={() => setInspectedOrder(ord)}
+                        >
+                          <View style={[styles.tdCell, { width: 150 }]}>
+                            <Text style={styles.ordId}>#{ord.orderId}</Text>
+                            <Text style={styles.ordSub}>
+                              {ord.createdAt ? String(ord.createdAt).split('T')[0] : 'Recent'}
                             </Text>
                           </View>
-                        </View>
-                      </View>
-                    );
-                  })}
-                  </ScrollView>
+                          <View style={[styles.tdCell, { width: 135 }]}>
+                            <Text style={styles.ordId} numberOfLines={1}>
+                              {ord.customerName || ord.customerEmail || 'Customer'}
+                            </Text>
+                          </View>
+                          <View style={[styles.tdCell, { width: 100, alignItems: 'flex-end' }]}>
+                            <Text style={styles.ordId}>₹{formatInr(amt)}</Text>
+                          </View>
+                          <View style={[styles.tdCell, { width: 100, alignItems: 'flex-end' }]}>
+                            <Text style={[styles.ordId, { color: isCancelled ? COLORS.rose : COLORS.emeraldDark }]}>
+                              {isCancelled ? '₹0.00' : `+₹${formatInr(comm)}`}
+                            </Text>
+                          </View>
+                          <View style={[styles.tdCell, { width: 135, alignItems: 'center' }]}>
+                            <View style={[styles.statusPill, isCancelled ? styles.pillRose : styles.pillGreen]}>
+                              <Text
+                                style={[styles.statusPillText, { color: isCancelled ? COLORS.rose : COLORS.emeraldDark }]}
+                                numberOfLines={1}
+                              >
+                                {st}
+                              </Text>
+                            </View>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })
+                  )}
                 </View>
               </ScrollView>
             </View>
           </>
         )}
       </ScrollView>
+
+      {/* Order Financial Breakdown Modal */}
+      <Modal
+        visible={Boolean(inspectedOrder)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setInspectedOrder(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Settlement Breakdown</Text>
+              <TouchableOpacity onPress={() => setInspectedOrder(null)}>
+                <Ionicons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+            {inspectedOrder && (() => {
+              const amt = Number(inspectedOrder.totalAmount || 0);
+              const fee = Number(inspectedOrder.shippingFee || 0);
+              const prodAmt = Math.max(0, amt - fee);
+              const dp = Math.round(prodAmt * 0.8 * 100) / 100;
+              const profit = Math.max(0, prodAmt - dp);
+              const comm = Math.round(((amt * commRate) / 100) * 100) / 100;
+              const totalPayout = dp + profit + comm + fee;
+              return (
+                <View style={{ gap: 8 }}>
+                  <Text style={styles.modalSub}>
+                    #{inspectedOrder.orderId} • {inspectedOrder.customerName || 'Customer'}
+                  </Text>
+                  <View style={styles.modalRow}>
+                    <Text style={styles.modalLbl}>Gross Order Amount</Text>
+                    <Text style={styles.modalVal}>₹{formatInr(amt)}</Text>
+                  </View>
+                  <View style={styles.modalRow}>
+                    <Text style={styles.modalLbl}>DP Product Cost (80%)</Text>
+                    <Text style={styles.modalVal}>₹{formatInr(dp)}</Text>
+                  </View>
+                  <View style={styles.modalRow}>
+                    <Text style={styles.modalLbl}>Retail Margin</Text>
+                    <Text style={styles.modalVal}>₹{formatInr(profit)}</Text>
+                  </View>
+                  <View style={styles.modalRow}>
+                    <Text style={styles.modalLbl}>Hub Commission ({commRate}%)</Text>
+                    <Text style={[styles.modalVal, { color: '#059669' }]}>+₹{formatInr(comm)}</Text>
+                  </View>
+                  <View style={styles.modalRow}>
+                    <Text style={styles.modalLbl}>Delivery Fee</Text>
+                    <Text style={styles.modalVal}>₹{formatInr(fee)}</Text>
+                  </View>
+                  <View style={[styles.modalRow, styles.modalTotalRow]}>
+                    <Text style={styles.modalTotalLbl}>Total Central Payout</Text>
+                    <Text style={styles.modalTotalVal}>₹{formatInr(totalPayout)}</Text>
+                  </View>
+                </View>
+              );
+            })()}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -251,24 +757,134 @@ const styles = StyleSheet.create({
   },
   subTabBtn: {
     flex: 1,
-    paddingVertical: 8,
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 9,
     borderRadius: 10,
     backgroundColor: COLORS.borderLight,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   subTabBtnActive: { backgroundColor: COLORS.primary },
-  subTabText: { fontSize: 12, fontWeight: '800', color: COLORS.textBody },
+  subTabText: { fontSize: 12.5, fontWeight: '800', color: COLORS.textBody },
+  subTabBadge: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  subTabBadgeText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
   scroll: { flex: 1 },
-  scrollContent: { flexGrow: 1, padding: 14, paddingBottom: 92 },
-  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
-  kpiCard: { width: '48.4%', borderRadius: 14, padding: 12, borderWidth: 1 },
-  kpiTitle: { fontSize: 11.5, fontWeight: '800', marginBottom: 4 },
-  kpiVal: { fontSize: 18, fontWeight: '900', color: COLORS.textDark },
-  kpiSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
-  chipsRow: { gap: 8, marginBottom: 10 },
-  chip: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 20, backgroundColor: COLORS.borderLight },
-  chipActive: { backgroundColor: COLORS.primary },
-  chipText: { fontSize: 12, fontWeight: '700', color: COLORS.textBody },
+  scrollContent: { flexGrow: 1, padding: 14, paddingBottom: 105 },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 12 },
+  kpiCard: {
+    width: '48.4%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderTopWidth: 3,
+  },
+  kpiTitle: { fontSize: 10, fontWeight: '800', color: '#64748B', letterSpacing: 0.3, marginBottom: 4 },
+  kpiVal: { fontSize: 16.5, fontWeight: '900', color: COLORS.textDark },
+  kpiSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 3 },
+  distCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginBottom: 12,
+  },
+  distHeading: { fontSize: 12.5, fontWeight: '800', color: COLORS.primary, marginBottom: 8 },
+  distGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  distItem: {
+    width: '48.4%',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 9,
+    padding: 9,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  distLabel: { fontSize: 10.5, fontWeight: '800' },
+  distVal: { fontSize: 13.5, fontWeight: '800', color: '#0F172A', marginTop: 2 },
+  dropdownsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 10,
+  },
+  dropdownBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 11,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+  },
+  dropdownBtnActive: {
+    borderColor: COLORS.primary,
+    backgroundColor: '#F8FAFF',
+  },
+  dropdownVal: { fontSize: 13, fontWeight: '800', color: '#0F172A', flex: 1 },
+  dropdownModalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  dropdownModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  dropdownModalTitle: { fontSize: 14.5, fontWeight: '800', color: '#0F172A' },
+  dropdownResetText: { fontSize: 12.5, fontWeight: '800', color: COLORS.primary },
+  manualPeriodBox: {
+    marginTop: 10,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  manualPeriodTitle: { fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 8 },
+  manualInputsRow: { flexDirection: 'row', gap: 10 },
+  manualInputLabel: { fontSize: 10.5, fontWeight: '700', color: '#64748B', marginBottom: 4 },
+  manualInput: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    fontSize: 12.5,
+    color: '#0F172A',
+    backgroundColor: '#F8FAFC',
+  },
+  manualApplyBtn: {
+    marginTop: 10,
+    backgroundColor: COLORS.primary,
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  manualApplyText: { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
+  dropdownOptRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+  },
+  dropdownOptRowActive: { backgroundColor: '#EEF2FF' },
+  dropdownOptText: { fontSize: 13.5, fontWeight: '600', color: '#334155' },
+  dropdownOptTextActive: { fontWeight: '800', color: COLORS.primary },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -283,17 +899,11 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 13, color: COLORS.textDark },
   tableCard: {
-    flex: 1,
-    minHeight: 280,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: 'hidden',
-  },
-  tableBodyScroll: {
-    flex: 1,
-    maxHeight: 520,
   },
   tableHeaderRow: {
     flexDirection: 'row',
@@ -319,14 +929,86 @@ const styles = StyleSheet.create({
   pillGreen: { backgroundColor: COLORS.emeraldBg },
   pillRose: { backgroundColor: COLORS.roseBg },
   statusPillText: { fontSize: 10, fontWeight: '800' },
-  card: {
+  payoutHeaderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  sectionHeading: { fontSize: 14.5, fontWeight: '800', color: COLORS.textDark },
+  cycleToggle: { flexDirection: 'row', gap: 6 },
+  cycleBtn: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: COLORS.borderLight,
+  },
+  cycleBtnActive: { backgroundColor: COLORS.primary },
+  cycleBtnText: { fontSize: 11.5, fontWeight: '700', color: COLORS.textBody },
+  payoutPeriodCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginBottom: 10,
+  },
+  payoutPeriodTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  payoutPeriodLabel: { fontSize: 13.5, fontWeight: '800', color: '#0F172A' },
+  payoutStatusBadge: { backgroundColor: '#DCFCE7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  payoutStatusText: { fontSize: 10.5, fontWeight: '800', color: '#15803D' },
+  payoutBreakdownGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  payoutBreakItem: {
+    width: '48.4%',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    padding: 8,
+  },
+  payoutBreakLabel: { fontSize: 10.5, color: '#64748B', fontWeight: '600' },
+  payoutBreakVal: { fontSize: 13, fontWeight: '800', color: '#0F172A', marginTop: 2 },
+  payoutTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  payoutTotalLabel: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  payoutTotalVal: { fontSize: 15, fontWeight: '900', color: COLORS.primary },
+  emptyBox: { padding: 28, alignItems: 'center', gap: 6 },
+  emptyText: { fontSize: 13, color: COLORS.textMuted, fontWeight: '600' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#E2E8F0',
   },
-  sectionHeading: { fontSize: 15, fontWeight: '800', color: COLORS.textDark, marginBottom: 12 },
-  ruleLine: { fontSize: 13, color: COLORS.textBody, lineHeight: 20, marginBottom: 8 },
-  bold: { fontWeight: '800', color: COLORS.primary },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  modalTitle: { fontSize: 15.5, fontWeight: '800', color: '#0F172A' },
+  modalSub: { fontSize: 12.5, fontWeight: '700', color: COLORS.primary, marginBottom: 4 },
+  modalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
+  modalLbl: { fontSize: 12.5, color: '#475569' },
+  modalVal: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  modalTotalRow: {
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    marginTop: 6,
+    paddingTop: 8,
+  },
+  modalTotalLbl: { fontSize: 13.5, fontWeight: '800', color: '#0F172A' },
+  modalTotalVal: { fontSize: 15, fontWeight: '900', color: COLORS.primary },
 });

@@ -33,6 +33,7 @@ export default function DistributorPurchaseScreen({
   isReadOnly = false,
   onInventoryUpdated,
   onToast,
+  registerBackHandler,
 }) {
   const [subTab, setSubTab] = useState('catalog'); // 'catalog' | 'payment' | 'history'
   const [catalog, setCatalog] = useState([]);
@@ -40,6 +41,7 @@ export default function DistributorPurchaseScreen({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [cartQty, setCartQty] = useState({});
+  const [showCartItems, setShowCartItems] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('ONLINE_UPI');
   const [upiId, setUpiId] = useState('');
   const [bankRef, setBankRef] = useState('');
@@ -49,6 +51,19 @@ export default function DistributorPurchaseScreen({
   const [paying, setPaying] = useState(false);
   const [completedOrder, setCompletedOrder] = useState(null);
   const [challanOrder, setChallanOrder] = useState(null);
+
+  useEffect(() => {
+    if (!registerBackHandler) return undefined;
+    registerBackHandler(() => {
+      if (subTab === 'payment') {
+        setCompletedOrder(null);
+        setSubTab('catalog');
+        return true;
+      }
+      return false;
+    });
+    return () => registerBackHandler(null);
+  }, [registerBackHandler, subTab]);
 
   const loadAll = async () => {
     setLoading(true);
@@ -207,7 +222,7 @@ export default function DistributorPurchaseScreen({
           {loading ? (
             <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
           ) : (
-            <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+            <ScrollView contentContainerStyle={{ paddingBottom: cartItems.length > 0 ? 185 : 115 }}>
               {filtered.map((prod) => {
                 const qty = cartQty[prod.id] || 0;
                 const dp = Number(prod.dpPrice || prod.price || 0);
@@ -263,42 +278,84 @@ export default function DistributorPurchaseScreen({
 
           {cartItems.length > 0 && (
             <View style={styles.checkoutBar}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.checkoutLabel}>
-                  {cartItems.length} item(s) • {totalUnits} units (Refundable Deposit)
+              {showCartItems && (
+                <ScrollView style={styles.checkoutItemsList} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                  {cartItems.map((c) => {
+                    const pid = c.product?.id;
+                    const pName = c.product?.name || pid || 'Product';
+                    const pQty = c.quantity || 0;
+                    const pTotal = c.lineTotal ?? Number(c.product?.dpPrice || c.product?.price || 0) * pQty;
+                    return (
+                      <View key={pid} style={styles.checkoutItemRow}>
+                        <Text style={styles.checkoutItemName} numberOfLines={1}>
+                          {pName}
+                        </Text>
+                        <Text style={styles.checkoutItemQty}>×{pQty}</Text>
+                        <Text style={styles.checkoutItemAmt}>₹{formatInr(pTotal)}</Text>
+                        <TouchableOpacity
+                          onPress={() => setQty(pid, 0)}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        >
+                          <Ionicons name="close-circle" size={16} color="#EF4444" />
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+              )}
+
+              <TouchableOpacity
+                style={styles.checkoutPreviewRow}
+                activeOpacity={0.8}
+                onPress={() => setShowCartItems((v) => !v)}
+              >
+                <Text style={styles.checkoutPreviewText} numberOfLines={1}>
+                  Added: {cartItems.map((c) => `${c.product?.name || c.product?.id} (×${c.quantity})`).join(', ')}
                 </Text>
-                <Text style={styles.checkoutTotal}>₹{formatInr(totalCost)}</Text>
+                <View style={styles.checkoutToggleBadge}>
+                  <Text style={styles.checkoutToggleText}>
+                    {showCartItems ? 'Hide' : 'Items'}
+                  </Text>
+                  <Ionicons
+                    name={showCartItems ? 'chevron-down' : 'chevron-up'}
+                    size={13}
+                    color={COLORS.primary}
+                  />
+                </View>
+              </TouchableOpacity>
+
+              <View style={styles.checkoutBottomRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.checkoutLabel} numberOfLines={1}>
+                    {cartItems.length} item(s) • {totalUnits} units
+                  </Text>
+                  <Text style={styles.checkoutTotal}>₹{formatInr(totalCost)}</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    setCartQty({});
+                    setShowCartItems(false);
+                  }}
+                  style={styles.checkoutClearBtn}
+                  accessibilityLabel="Clear cart"
+                >
+                  <Ionicons name="trash-outline" size={17} color="#DC2626" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.payBtn}
+                  disabled={isReadOnly}
+                  onPress={handleProceedToPayment}
+                >
+                  <Text style={styles.payBtnText}>Proceed to Pay →</Text>
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity
-                onPress={() => setCartQty({})}
-                style={{ paddingHorizontal: 8, paddingVertical: 8 }}
-              >
-                <Ionicons name="trash-outline" size={18} color="#fecaca" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.payBtn}
-                disabled={isReadOnly}
-                onPress={handleProceedToPayment}
-              >
-                <Text style={styles.payBtnText}>Proceed to Pay →</Text>
-              </TouchableOpacity>
             </View>
           )}
         </>
       )}
 
       {subTab === 'payment' && (
-        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => {
-              setCompletedOrder(null);
-              setSubTab('catalog');
-            }}
-          >
-            <Ionicons name="arrow-back" size={16} color={COLORS.primary} />
-            <Text style={styles.backBtnText}>Back to Warehouse Catalog</Text>
-          </TouchableOpacity>
+        <ScrollView contentContainerStyle={{ paddingBottom: 105 }}>
 
           {completedOrder ? (
             <View style={styles.successCard}>
@@ -448,6 +505,37 @@ export default function DistributorPurchaseScreen({
                   </Text>
                 </TouchableOpacity>
               </View>
+
+              {/* Basic Hub & Consignment Information Card */}
+              <View style={styles.payCard}>
+                <Text style={styles.sectionTitle}>Basic Information &amp; Policy</Text>
+                <View style={styles.summaryLine}>
+                  <Text style={styles.infoLbl}>Receiving Hub</Text>
+                  <Text style={styles.infoVal}>
+                    {distributor?.businessName || 'Regional Hub'} (PIN {distributor?.primaryPincode || '—'})
+                  </Text>
+                </View>
+                <View style={styles.summaryLine}>
+                  <Text style={styles.infoLbl}>Source Warehouse</Text>
+                  <Text style={styles.infoVal}>Central Warehouse (Bengaluru)</Text>
+                </View>
+                <View style={styles.summaryLine}>
+                  <Text style={styles.infoLbl}>Document Type</Text>
+                  <Text style={styles.infoVal}>Delivery Challan (Consignment)</Text>
+                </View>
+                <View style={styles.summaryLine}>
+                  <Text style={styles.infoLbl}>Stock Credit</Text>
+                  <Text style={[styles.infoVal, { color: '#047857' }]}>Instant upon payment</Text>
+                </View>
+                <View style={styles.bankInfoBox}>
+                  <Text style={styles.bankInfoText}>
+                    • 100% Refundable Security Deposit — no B2B GST is charged on Delivery Challans.
+                  </Text>
+                  <Text style={styles.bankInfoText}>
+                    • Deposit is refunded along with your hub commission &amp; delivery fee when customer orders are completed.
+                  </Text>
+                </View>
+              </View>
             </>
           )}
         </ScrollView>
@@ -558,11 +646,81 @@ const styles = StyleSheet.create({
   stepBtnText: { fontWeight: '800', color: COLORS.primary, fontSize: 15 },
   qtyVal: { paddingHorizontal: 14, fontWeight: '800', color: '#0f172a' },
   trashBtn: { padding: 6, borderRadius: 8, backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca' },
-  checkoutBar: { position: 'absolute', left: 14, right: 14, bottom: 12, backgroundColor: COLORS.primary, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  checkoutLabel: { color: '#dbeafe', fontSize: 11 },
-  checkoutTotal: { color: '#fff', fontSize: 17, fontWeight: '800' },
-  payBtn: { backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 },
-  payBtnText: { color: COLORS.primary, fontWeight: '800', fontSize: 12.5 },
+  checkoutBar: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 84,
+    zIndex: 30,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    gap: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 14,
+  },
+  checkoutItemsList: {
+    maxHeight: 130,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingBottom: 6,
+  },
+  checkoutItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  checkoutItemName: { flex: 1, fontSize: 12, fontWeight: '700', color: '#0F172A' },
+  checkoutItemQty: { fontSize: 11.5, fontWeight: '800', color: COLORS.primary },
+  checkoutItemAmt: { fontSize: 12, fontWeight: '800', color: '#0F172A', minWidth: 68, textAlign: 'right' },
+  checkoutPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  checkoutPreviewText: { flex: 1, fontSize: 11.5, fontWeight: '600', color: '#334155' },
+  checkoutToggleBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#EEF2FF',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
+  },
+  checkoutToggleText: { fontSize: 10.5, fontWeight: '800', color: COLORS.primary },
+  checkoutBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  checkoutLabel: { color: '#64748B', fontSize: 11, fontWeight: '700' },
+  checkoutTotal: { color: '#0F172A', fontSize: 18, fontWeight: '900', marginTop: 1 },
+  checkoutClearBtn: {
+    padding: 8,
+    borderRadius: 9,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  payBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 },
+  payBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12.5 },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, paddingVertical: 6 },
   backBtnText: { color: COLORS.primary, fontWeight: '700', fontSize: 13 },
   payCard: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#e2e8f0', gap: 10 },
@@ -574,7 +732,9 @@ const styles = StyleSheet.create({
   methodChipTextActive: { color: COLORS.primary },
   input: { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13, color: '#0f172a', backgroundColor: '#fff' },
   bankInfoBox: { backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 9, padding: 10 },
-  bankInfoText: { fontSize: 12, color: '#334155', marginTop: 2 },
+  bankInfoText: { fontSize: 12, color: '#334155', marginTop: 2, lineHeight: 17 },
+  infoLbl: { fontSize: 12, color: '#64748B', fontWeight: '600' },
+  infoVal: { fontSize: 12, color: '#0F172A', fontWeight: '700', flexShrink: 1, textAlign: 'right' },
   summaryLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   summaryDivider: { height: 1, backgroundColor: '#e2e8f0', marginVertical: 4 },
   primaryFullBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 10, width: '100%' },

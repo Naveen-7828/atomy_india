@@ -9,6 +9,9 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
+  Platform,
+  PanResponder,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
@@ -19,13 +22,14 @@ const formatINR = (val) =>
   `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function countNetworkStats(node) {
-  if (!node) return { nodes: 0, sales: 0, stock: 0 };
+  if (!node) return { nodes: 0, sales: 0, stock: 0, pv: 0 };
   const l = countNetworkStats(node.left);
   const r = countNetworkStats(node.right);
   return {
     nodes: 1 + l.nodes + r.nodes,
     sales: Number(node.totalSales || 0) + l.sales + r.sales,
     stock: Number(node.totalStockPurchased || 0) + l.stock + r.stock,
+    pv: Number(node.personalPv || 0) + l.pv + r.pv,
   };
 }
 
@@ -52,6 +56,111 @@ function findBranchByDetails(node, nameQuery, pinQuery) {
   return findBranchByDetails(node.left, nameQuery, pinQuery) || findBranchByDetails(node.right, nameQuery, pinQuery);
 }
 
+function attachDemoBranches(rootNode) {
+  if (!rootNode) return rootNode;
+  const makeDemoNode = (id, name, person, pin, city, pos, sales, stock, ordersCount) => ({
+    distributorId: id,
+    businessName: name,
+    contactPerson: person,
+    primaryPincode: pin,
+    city,
+    treePosition: pos,
+    totalSales: sales,
+    totalStockPurchased: stock,
+    ordersCount,
+    stockOrdersCount: 1,
+    downlineCount: 0,
+    recentOrders: [
+      {
+        orderId: `ORD-DEMO-${pin}`,
+        customerName: `${person} Customer`,
+        createdAt: new Date().toISOString(),
+        orderStatus: 'DELIVERED',
+        totalAmount: sales,
+      },
+    ],
+    recentPurchases: [
+      {
+        purchaseOrderId: `PO-${pin}`,
+        purchasedAt: new Date().toISOString(),
+        paymentMethod: 'ONLINE_UPI',
+        itemCount: 5,
+        totalAmount: stock,
+      },
+    ],
+    left: null,
+    right: null,
+  });
+
+  const leftSamples = [
+    ['DEMO-L1', 'Dharmapuri Central Hub', 'Arun Kumar', '635203', 'Dharmapuri', 'LEFT', 42500, 25000, 6],
+    ['DEMO-L2', 'Palacode Atomy Hub', 'Karthik S', '635204', 'Palacode', 'RIGHT', 31800, 25000, 4],
+    ['DEMO-L3', 'Pennagaram Atomy Hub', 'Vignesh R', '635205', 'Pennagaram', 'LEFT', 19400, 25000, 3],
+    ['DEMO-L4', 'Harur Atomy Hub', 'Sathish M', '635206', 'Harur', 'RIGHT', 27600, 25000, 5],
+    ['DEMO-L5', 'Pappireddipatti Hub', 'Prakash V', '635207', 'Pappireddipatti', 'LEFT', 15200, 25000, 2],
+    ['DEMO-L6', 'Karimangalam Hub', 'Deepak N', '635208', 'Karimangalam', 'RIGHT', 22900, 25000, 4],
+    ['DEMO-L7', 'Kaveripattinam Hub', 'Suresh B', '635209', 'Kaveripattinam', 'LEFT', 34100, 25000, 5],
+    ['DEMO-L8', 'Pochampalli Hub', 'Manoj K', '635210', 'Pochampalli', 'RIGHT', 18700, 25000, 3],
+    ['DEMO-L9', 'Uthangarai Hub', 'Ramesh P', '635211', 'Uthangarai', 'LEFT', 26300, 25000, 4],
+    ['DEMO-L10', 'Bargur Atomy Hub', 'Ganesh T', '635212', 'Bargur', 'RIGHT', 14800, 25000, 2],
+  ].map((a) => makeDemoNode(...a));
+
+  const rightSamples = [
+    ['DEMO-R1', 'Vaniyambadi Atomy Hub', 'Imran Khan', '635652', 'Vaniyambadi', 'LEFT', 38400, 25000, 6],
+    ['DEMO-R2', 'Ambur Atomy Hub', 'Senthil R', '635653', 'Ambur', 'RIGHT', 29500, 25000, 5],
+    ['DEMO-R3', 'Jolarpettai Hub', 'Naveen Raj', '635654', 'Jolarpettai', 'LEFT', 21200, 25000, 3],
+    ['DEMO-R4', 'Natrampalli Hub', 'Murugan K', '635655', 'Natrampalli', 'RIGHT', 16900, 25000, 2],
+    ['DEMO-R5', 'Gudiyatham Hub', 'Balaji S', '635656', 'Gudiyatham', 'LEFT', 33200, 25000, 5],
+    ['DEMO-R6', 'Pernambut Hub', 'Saravanan D', '635657', 'Pernambut', 'RIGHT', 18400, 25000, 3],
+    ['DEMO-R7', 'Katpadi Atomy Hub', 'Lokesh M', '635658', 'Katpadi', 'LEFT', 44100, 25000, 7],
+    ['DEMO-R8', 'Vellore Fort Hub', 'Harish V', '635659', 'Vellore', 'RIGHT', 36700, 25000, 6],
+    ['DEMO-R9', 'Ranipet Atomy Hub', 'Dinesh B', '635660', 'Ranipet', 'LEFT', 24800, 25000, 4],
+    ['DEMO-R10', 'Arcot Atomy Hub', 'Yogesh P', '635661', 'Arcot', 'RIGHT', 19300, 25000, 3],
+  ].map((a) => makeDemoNode(...a));
+
+  const buildBinaryFromList = (anchor, list) => {
+    if (!anchor || (anchor.left && anchor.right)) return;
+    const queue = [anchor];
+    let idx = 0;
+    while (queue.length > 0 && idx < list.length) {
+      const curr = queue.shift();
+      if (!curr.left && idx < list.length) {
+        const n = list[idx++];
+        n.treePosition = 'LEFT';
+        curr.left = n;
+        queue.push(n);
+      } else if (curr.left) {
+        queue.push(curr.left);
+      }
+      if (!curr.right && idx < list.length) {
+        const n = list[idx++];
+        n.treePosition = 'RIGHT';
+        curr.right = n;
+        queue.push(n);
+      } else if (curr.right) {
+        queue.push(curr.right);
+      }
+    }
+  };
+
+  const recalcCounts = (n) => {
+    if (!n) return 0;
+    const c = (n.left ? 1 + recalcCounts(n.left) : 0) + (n.right ? 1 + recalcCounts(n.right) : 0);
+    n.downlineCount = c;
+    return c;
+  };
+
+  const cloned = JSON.parse(JSON.stringify(rootNode));
+  if (cloned.left && !cloned.left.left && !cloned.left.right) {
+    buildBinaryFromList(cloned.left, leftSamples);
+  }
+  if (cloned.right && !cloned.right.left && !cloned.right.right) {
+    buildBinaryFromList(cloned.right, rightSamples);
+  }
+  recalcCounts(cloned);
+  return cloned;
+}
+
 export default function DistributorReferScreen({
   distributor,
   isStandby = false,
@@ -65,8 +174,17 @@ export default function DistributorReferScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [focusedId, setFocusedId] = useState(null);
   const [inspectNode, setInspectNode] = useState(null);
+  const [detailPeriod, setDetailPeriod] = useState('ALL');
   const [onboardModal, setOnboardModal] = useState(null);
+  const { width: windowWidth } = useWindowDimensions();
   const [treeZoom, setTreeZoom] = useState(0.68);
+  const [treeContentHeight, setTreeContentHeight] = useState(460);
+  const [viewportWidth, setViewportWidth] = useState(Math.max(300, windowWidth - 28));
+  const [autoPan, setAutoPan] = useState({ x: 0, y: 12 });
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const dragOffsetRef = React.useRef({ x: 0, y: 0 });
+  const dragStartRef = React.useRef({ x: 0, y: 0 });
+  const mapViewportRef = React.useRef(null);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchName, setSearchName] = useState('');
   const [searchPincode, setSearchPincode] = useState('');
@@ -101,6 +219,27 @@ export default function DistributorReferScreen({
   const handleTreeTouchEnd = () => {
     pinchStateRef.current.initialDist = 0;
   };
+
+  const panResponder = React.useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (evt, gs) => {
+        if (evt?.nativeEvent?.touches && evt.nativeEvent.touches.length >= 2) return false;
+        return Math.abs(gs.dx) > 5 || Math.abs(gs.dy) > 5;
+      },
+      onPanResponderGrant: () => {
+        dragStartRef.current = { ...dragOffsetRef.current };
+      },
+      onPanResponderMove: (_, gs) => {
+        const next = {
+          x: Math.max(-420, Math.min(420, dragStartRef.current.x + gs.dx)),
+          y: Math.max(-420, Math.min(320, dragStartRef.current.y + gs.dy)),
+        };
+        dragOffsetRef.current = next;
+        setDragOffset(next);
+      },
+    })
+  ).current;
   const [form, setForm] = useState({
     businessName: '',
     contactPerson: '',
@@ -123,9 +262,10 @@ export default function DistributorReferScreen({
     setTreeError('');
     try {
       const res = await fetchReferralTree(distId);
-      setTreeData(res);
-      if (res?.root?.distributorId) {
-        setFocusedId((prev) => prev || res.root.distributorId);
+      const enriched = res?.root ? { ...res, root: attachDemoBranches(res.root) } : res;
+      setTreeData(enriched);
+      if (enriched?.root?.distributorId) {
+        setFocusedId((prev) => prev || enriched.root.distributorId);
       }
     } catch (err) {
       const msg = err.message || 'Failed to load referral tree';
@@ -186,7 +326,6 @@ export default function DistributorReferScreen({
   }, [root, focusedId]);
 
   const focusedNode = focusedPath[focusedPath.length - 1] || root;
-  const directCount = (root?.left ? 1 : 0) + (root?.right ? 1 : 0);
 
   useEffect(() => {
     if (!registerBackHandler) return undefined;
@@ -208,16 +347,113 @@ export default function DistributorReferScreen({
     return () => registerBackHandler(null);
   }, [registerBackHandler, onboardModal, inspectNode, focusedPath]);
 
-  const downlineStats = useMemo(() => {
-    if (!root) return { nodes: 0, sales: 0, stock: 0 };
-    const l = countNetworkStats(root.left);
-    const r = countNetworkStats(root.right);
-    return {
-      nodes: l.nodes + r.nodes,
-      sales: l.sales + r.sales,
-      stock: l.stock + r.stock,
+  const leftStats = useMemo(() => countNetworkStats(root?.left), [root]);
+  const rightStats = useMemo(() => countNetworkStats(root?.right), [root]);
+
+  const treeLayoutMeta = useMemo(() => {
+    const levelCenters = [0];
+    for (let i = 0; i < focusedPath.length - 1; i++) {
+      const pNode = focusedPath[i];
+      const cNode = focusedPath[i + 1];
+      const isChildLeft = pNode?.left?.distributorId === cNode?.distributorId;
+      levelCenters.push(levelCenters[i] + (isChildLeft ? -140 : 140));
+    }
+    const minX = Math.min(...levelCenters) - 270;
+    const maxX = Math.max(...levelCenters) + 270;
+    const canvasBaseWidth = Math.max(540, maxX - minX);
+    const rootLeftOffset = -270 - minX;
+    return { levelCenters, minX, canvasBaseWidth, rootLeftOffset };
+  }, [focusedPath]);
+
+  const focusBranch = useCallback((targetId) => {
+    if (!targetId) return;
+    dragOffsetRef.current = { x: 0, y: 0 };
+    setDragOffset({ x: 0, y: 0 });
+    setFocusedId(targetId);
+  }, []);
+
+  const currentFocusNode = focusedPath[focusedPath.length - 1] || null;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const el = mapViewportRef.current;
+    if (!el || typeof el.addEventListener !== 'function') return undefined;
+
+    let wheelAccum = 0;
+    let lastStepTs = 0;
+
+    const onTreeWheel = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      let targetId = null;
+      const cardEl = e.target && e.target.closest ? e.target.closest('[data-branch-id]') : null;
+      if (cardEl) {
+        targetId = cardEl.getAttribute('data-branch-id');
+      }
+
+      if (!targetId && currentFocusNode) {
+        const rect = el.getBoundingClientRect();
+        const isLeftHalf = e.clientX < rect.left + rect.width / 2;
+        const sideNode = isLeftHalf ? currentFocusNode?.left : currentFocusNode?.right;
+        if (sideNode?.distributorId) {
+          targetId = sideNode.distributorId;
+        }
+      }
+
+      const targetPath = targetId && root ? findPathToNode(root, targetId) : null;
+      const targetNode = targetPath ? targetPath[targetPath.length - 1] : null;
+      const targetHasChildren = Boolean(targetNode && (targetNode.left || targetNode.right));
+
+      const canStepDown = Boolean(targetId && targetHasChildren);
+      const canStepUp = focusedPath.length > 1;
+
+      if ((e.deltaY < 0 && !canStepUp) || (e.deltaY > 0 && !canStepDown)) {
+        wheelAccum = 0;
+        return;
+      }
+
+      const now = Date.now();
+      if (now - lastStepTs < 380) {
+        wheelAccum = 0;
+        return;
+      }
+
+      if ((e.deltaY > 0 && wheelAccum < 0) || (e.deltaY < 0 && wheelAccum > 0)) {
+        wheelAccum = 0;
+      }
+      wheelAccum += e.deltaY;
+
+      if (wheelAccum >= 45 && canStepDown) {
+        lastStepTs = now;
+        wheelAccum = 0;
+        focusBranch(targetId);
+      } else if (wheelAccum <= -45 && canStepUp) {
+        lastStepTs = now;
+        wheelAccum = 0;
+        const parentId = focusedPath[focusedPath.length - 2].distributorId;
+        focusBranch(parentId);
+      }
     };
-  }, [root]);
+
+    el.addEventListener('wheel', onTreeWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onTreeWheel);
+  }, [focusedPath, focusedId, root, currentFocusNode, focusBranch]);
+
+  useEffect(() => {
+    const { levelCenters, minX, canvasBaseWidth } = treeLayoutMeta;
+    const activeCenterLocal = levelCenters[levelCenters.length - 1] - minX;
+    const targetX =
+      focusedPath.length <= 1
+        ? Math.round((viewportWidth - canvasBaseWidth * treeZoom) / 2)
+        : Math.round(viewportWidth / 2 - activeCenterLocal * treeZoom);
+    const viewportHeight = 500;
+    const targetY =
+      focusedPath.length <= 1
+        ? 12
+        : Math.min(12, Math.round(viewportHeight - treeContentHeight * treeZoom - 16));
+    setAutoPan({ x: targetX, y: targetY });
+  }, [focusedId, focusedPath.length, treeLayoutMeta, viewportWidth, treeZoom, treeContentHeight]);
 
   const openOnboardModal = (targetSponsor, position) => {
     if (isReadOnly) {
@@ -269,12 +505,36 @@ export default function DistributorReferScreen({
     }
   };
 
-  const renderBranchCard = (childNode, position) => {
+  const renderBranchCard = (childNode, position, parentSponsor, activeChild) => {
     const isLeft = position === 'LEFT';
     const accent = isLeft ? '#2563EB' : '#059669';
     const bgTint = isLeft ? '#F8FAFF' : '#F4FBF8';
+    const isActiveBranch = Boolean(childNode && activeChild && childNode.distributorId === activeChild.distributorId);
+    const isCollapsedSibling = Boolean(activeChild && !isActiveBranch);
 
     if (!childNode) {
+      if (isCollapsedSibling) {
+        return (
+          <View style={[styles.collapsedSiblingCard, { borderColor: '#CBD5E1', borderStyle: 'dashed', backgroundColor: '#F8FAFC' }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={[styles.branchTag, { color: accent }]}>{position} • OPEN</Text>
+              <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '700' }}>Vacant</Text>
+            </View>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#475569', marginTop: 4 }}>Open {isLeft ? 'Left' : 'Right'} Slot</Text>
+            {!isReadOnly && (
+              <TouchableOpacity
+                style={[styles.onboardBtn, { backgroundColor: accent, marginTop: 8, alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 12 }]}
+                onPress={() => openOnboardModal(parentSponsor, position)}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="person-add" size={13} color="#FFFFFF" />
+                <Text style={[styles.onboardBtnText, { fontSize: 11.5 }]}>Refer &amp; Onboard</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        );
+      }
+
       return (
         <View style={[styles.branchCard, styles.branchCardOpen, { borderColor: accent, backgroundColor: bgTint }]}>
           <Text style={[styles.branchTag, { color: accent }]}>{position} BRANCH</Text>
@@ -286,7 +546,7 @@ export default function DistributorReferScreen({
           {!isReadOnly && (
             <TouchableOpacity
               style={[styles.onboardBtn, { backgroundColor: accent }]}
-              onPress={() => openOnboardModal(focusedNode, position)}
+              onPress={() => openOnboardModal(parentSponsor, position)}
               activeOpacity={0.85}
             >
               <Ionicons name="person-add" size={14} color="#FFFFFF" />
@@ -298,41 +558,86 @@ export default function DistributorReferScreen({
     }
 
     const childBranches = (childNode.left ? 1 : 0) + (childNode.right ? 1 : 0);
+
+    if (isCollapsedSibling) {
+      return (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => focusBranch(childNode.distributorId)}
+          style={[styles.collapsedSiblingCard, { borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' }]}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={[styles.branchTag, { color: accent }]}>{position}</Text>
+            <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '700' }}>PIN {childNode.primaryPincode}</Text>
+          </View>
+          <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A', marginTop: 4 }} numberOfLines={1}>
+            {childNode.businessName}
+          </Text>
+          <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }} numberOfLines={1}>
+            {childNode.contactPerson} • {childBranches}/2 branches
+          </Text>
+        </TouchableOpacity>
+      );
+    }
+
     return (
-      <View style={[styles.branchCard, { borderColor: accent, backgroundColor: bgTint }]}>
-        <Text style={[styles.branchTag, { color: accent }]}>{position} BRANCH</Text>
+      <View
+        style={[
+          styles.branchCard,
+          {
+            borderColor: accent,
+            borderWidth: isActiveBranch ? 2 : 1.5,
+            backgroundColor: bgTint,
+          },
+        ]}
+      >
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+          <Text style={[styles.branchTag, { color: accent }]}>
+            {position} BRANCH{isActiveBranch ? ' • ACTIVE' : ''}
+          </Text>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B' }}>PIN {childNode.primaryPincode}</Text>
+        </View>
         <Text style={styles.branchHubName}>{childNode.businessName}</Text>
         <Text style={styles.branchMeta}>
-          {childNode.contactPerson} • PIN {childNode.primaryPincode}
+          {childNode.contactPerson} • {childNode.city || 'Regional Hub'}
         </Text>
 
         <View style={styles.branchMetricsRow}>
           <View style={styles.branchMetricBox}>
-            <Text style={styles.branchMetricLabel}>Sales ({childNode.ordersCount ?? childNode.totalOrders ?? 0})</Text>
-            <Text style={styles.branchMetricVal}>{formatINR(childNode.totalSales)}</Text>
+            <Text style={styles.branchMetricLabel}>Hub Sales ({childNode.ordersCount ?? childNode.totalOrders ?? 0})</Text>
+            <Text style={styles.branchMetricVal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {formatINR(childNode.totalSales)}
+            </Text>
           </View>
           <View style={styles.branchMetricBox}>
-            <Text style={styles.branchMetricLabel}>Stock ({childNode.stockOrdersCount || 0})</Text>
-            <Text style={styles.branchMetricVal}>{formatINR(childNode.totalStockPurchased)}</Text>
+            <Text style={styles.branchMetricLabel}>Stock Bought ({childNode.stockOrdersCount || 0})</Text>
+            <Text style={styles.branchMetricVal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {formatINR(childNode.totalStockPurchased)}
+            </Text>
           </View>
         </View>
 
-        <Text style={styles.branchSubMeta}>Direct Branches: {childBranches}/2</Text>
+        <Text style={styles.branchSubMeta}>
+          Personal PV: {Number(childNode.personalPv || 0).toLocaleString('en-IN')} PV • Direct: {childBranches}/2
+        </Text>
 
         <View style={styles.branchActionsRow}>
           <TouchableOpacity
             style={[styles.branchPrimaryBtn, { backgroundColor: accent }]}
-            onPress={() => setFocusedId(childNode.distributorId)}
+            onPress={() => focusBranch(childNode.distributorId)}
             activeOpacity={0.85}
           >
             <Ionicons name="chevron-down" size={14} color="#FFFFFF" />
             <Text style={styles.branchPrimaryBtnText} numberOfLines={1}>
-              Open 2 Branches ({childBranches}/2)
+              {isActiveBranch ? 'Focused Branch' : `Explore 2 Branches (${childBranches}/2)`}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.branchOutlineBtn}
-            onPress={() => setInspectNode({ node: childNode, position })}
+            onPress={() => {
+              setDetailPeriod('ALL');
+              setInspectNode({ node: childNode, position });
+            }}
             activeOpacity={0.85}
           >
             <Ionicons name="eye-outline" size={14} color="#0F172A" />
@@ -347,6 +652,25 @@ export default function DistributorReferScreen({
     const { node: hub, position: branchPos } = inspectNode;
     const recentSales = hub?.recentOrders || hub?.recentCustomerOrders || [];
     const recentStock = hub?.recentPurchases || hub?.recentStockPurchases || [];
+
+    const matchesDetailPeriod = (rawDate) => {
+      if (detailPeriod === 'ALL') return true;
+      if (!rawDate) return true;
+      const d = new Date(rawDate);
+      if (isNaN(d.getTime())) return true;
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (detailPeriod === 'TODAY') return d.getTime() >= startToday;
+      if (detailPeriod === 'WEEK') return d.getTime() >= startToday - 7 * 86400000;
+      if (detailPeriod === 'MONTH') return d.getTime() >= new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      return true;
+    };
+
+    const filteredSales = recentSales.filter((o) => matchesDetailPeriod(o.createdAt));
+    const filteredStock = recentStock.filter((s) => matchesDetailPeriod(s.purchasedAt || s.createdAt));
+    const filteredSalesSum = filteredSales.reduce((acc, o) => acc + Number(o.totalAmount ?? o.amount ?? 0), 0);
+    const filteredStockSum = filteredStock.reduce((acc, s) => acc + Number(s.totalAmount ?? s.amount ?? 0), 0);
+
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <TouchableOpacity
@@ -358,11 +682,12 @@ export default function DistributorReferScreen({
           <Text style={styles.backToTreeText}>Back to Referral Tree</Text>
         </TouchableOpacity>
 
+        {/* Hub & Distributor Details Card Above KPIs */}
         <View style={styles.detailHeaderCard}>
           <Text style={styles.detailBranchTag}>{branchPos || hub?.treePosition || 'DOWNLINE'} BRANCH</Text>
           <Text style={styles.detailHubTitle}>{hub?.businessName}</Text>
           <Text style={styles.detailHubSub}>
-            {hub?.contactPerson} • PIN {hub?.primaryPincode}
+            Hub ID: {hub?.ficdId || hub?.distributorId} • {hub?.contactPerson} • PIN {hub?.primaryPincode}
           </Text>
           {Boolean(hub?.phone || hub?.email || hub?.hubAddress) && (
             <View style={styles.detailContactBox}>
@@ -400,12 +725,48 @@ export default function DistributorReferScreen({
           </View>
         </View>
 
+        {/* Period Filter Above Customer Sales & Stock */}
         <View style={styles.detailSectionCard}>
-          <Text style={styles.inspectSectionTitle}>Recent Customer Sales</Text>
-          {recentSales.length === 0 ? (
-            <Text style={styles.inspectEmpty}>No customer sales recorded yet.</Text>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: '#334155', marginBottom: 8 }}>Filter by Period</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {[
+              { id: 'ALL', label: 'All Time' },
+              { id: 'TODAY', label: 'Today' },
+              { id: 'WEEK', label: 'Last 7 Days' },
+              { id: 'MONTH', label: 'This Month' },
+            ].map((p) => {
+              const active = detailPeriod === p.id;
+              return (
+                <TouchableOpacity
+                  key={p.id}
+                  onPress={() => setDetailPeriod(p.id)}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: active ? COLORS.primary : '#CBD5E1',
+                    backgroundColor: active ? COLORS.primary : '#FFFFFF',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: active ? '#FFFFFF' : '#334155' }}>
+                    {p.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        <View style={styles.detailSectionCard}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <Text style={styles.inspectSectionTitle}>Recent Customer Sales ({filteredSales.length})</Text>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D' }}>{formatINR(filteredSalesSum)}</Text>
+          </View>
+          {filteredSales.length === 0 ? (
+            <Text style={styles.inspectEmpty}>No customer sales recorded for this period.</Text>
           ) : (
-            recentSales.map((o) => {
+            filteredSales.map((o) => {
               const st = String(o.orderStatus || 'PLACED').toUpperCase();
               const stColor =
                 st === 'DELIVERED' || st === 'COLLECTED'
@@ -429,11 +790,14 @@ export default function DistributorReferScreen({
         </View>
 
         <View style={styles.detailSectionCard}>
-          <Text style={styles.inspectSectionTitle}>Recent Warehouse Stock Deposits</Text>
-          {recentStock.length === 0 ? (
-            <Text style={styles.inspectEmpty}>No warehouse stock purchases yet.</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <Text style={styles.inspectSectionTitle}>Recent Warehouse Stock Deposits ({filteredStock.length})</Text>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#047857' }}>{formatINR(filteredStockSum)}</Text>
+          </View>
+          {filteredStock.length === 0 ? (
+            <Text style={styles.inspectEmpty}>No warehouse stock purchases for this period.</Text>
           ) : (
-            recentStock.map((s) => (
+            filteredStock.map((s) => (
               <View key={s.challanId || s.poId} style={styles.inspectListRow}>
                 <View style={{ flex: 1, paddingRight: 8 }}>
                   <Text style={styles.inspectRowLeft}>{s.challanId || s.poId}</Text>
@@ -469,23 +833,39 @@ export default function DistributorReferScreen({
         )}
       </View>
 
-      {/* KPI Summary Grid */}
+      {/* KPI Summary Grid (Matches Website) */}
       <View style={styles.kpiGrid}>
-        <View style={styles.kpiCard}>
-          <Text style={styles.kpiLabel}>Direct Branches</Text>
-          <Text style={styles.kpiValue}>{directCount} / 2</Text>
+        <View style={[styles.kpiCard, { borderTopWidth: 3, borderTopColor: '#2563EB' }]}>
+          <Text style={styles.kpiLabel}>LEFT BRANCH MEMBERS</Text>
+          <Text style={styles.kpiValue}>{leftStats.nodes}</Text>
+          <Text style={styles.kpiSubText} numberOfLines={1}>
+            {root?.left ? root.left.businessName : 'No hub assigned'}
+          </Text>
         </View>
-        <View style={styles.kpiCard}>
-          <Text style={styles.kpiLabel}>Total Network Hubs</Text>
-          <Text style={styles.kpiValue}>{downlineStats.nodes}</Text>
+        <View style={[styles.kpiCard, { borderTopWidth: 3, borderTopColor: '#059669' }]}>
+          <Text style={styles.kpiLabel}>RIGHT BRANCH MEMBERS</Text>
+          <Text style={styles.kpiValue}>{rightStats.nodes}</Text>
+          <Text style={styles.kpiSubText} numberOfLines={1}>
+            {root?.right ? root.right.businessName : 'No hub assigned'}
+          </Text>
         </View>
-        <View style={styles.kpiCard}>
-          <Text style={styles.kpiLabel}>Network Sales</Text>
-          <Text style={[styles.kpiValue, { color: '#15803D' }]}>{formatINR(downlineStats.sales)}</Text>
+        <View style={[styles.kpiCard, { borderTopWidth: 3, borderTopColor: '#7C3AED' }]}>
+          <Text style={styles.kpiLabel}>LEFT BRANCH SALES</Text>
+          <Text style={[styles.kpiValue, { color: '#0F172A' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {formatINR(leftStats.sales)}
+          </Text>
+          <Text style={[styles.kpiSubPill, { color: '#7C3AED', backgroundColor: '#F5F3FF' }]} numberOfLines={1}>
+            Left PV: {Number(root?.leftLegPv ?? leftStats.pv).toLocaleString('en-IN')} PV
+          </Text>
         </View>
-        <View style={styles.kpiCard}>
-          <Text style={styles.kpiLabel}>Network Stock</Text>
-          <Text style={[styles.kpiValue, { color: '#B45309' }]}>{formatINR(downlineStats.stock)}</Text>
+        <View style={[styles.kpiCard, { borderTopWidth: 3, borderTopColor: '#D97706' }]}>
+          <Text style={styles.kpiLabel}>RIGHT BRANCH SALES</Text>
+          <Text style={[styles.kpiValue, { color: '#059669' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {formatINR(rightStats.sales)}
+          </Text>
+          <Text style={[styles.kpiSubPill, { color: '#B45309', backgroundColor: '#FFFBEB' }]} numberOfLines={1}>
+            Right PV: {Number(root?.rightLegPv ?? rightStats.pv).toLocaleString('en-IN')} PV
+          </Text>
         </View>
       </View>
 
@@ -501,7 +881,7 @@ export default function DistributorReferScreen({
               {focusedPath.length > 1 && (
                 <TouchableOpacity
                   style={styles.backRootBtn}
-                  onPress={() => setFocusedId(root.distributorId)}
+                  onPress={() => focusBranch(root.distributorId)}
                   activeOpacity={0.8}
                 >
                   <Ionicons name="arrow-back" size={13} color="#08267E" />
@@ -515,7 +895,7 @@ export default function DistributorReferScreen({
                     {idx > 0 && <Text style={styles.crumbSep}>/</Text>}
                     <TouchableOpacity
                       style={[styles.crumbBtn, isLast && styles.crumbBtnActive]}
-                      onPress={() => setFocusedId(node.distributorId)}
+                      onPress={() => focusBranch(node.distributorId)}
                       activeOpacity={0.8}
                     >
                       <Text style={[styles.crumbBtnText, isLast && styles.crumbBtnTextActive]}>
@@ -571,135 +951,106 @@ export default function DistributorReferScreen({
       ) : (
         <>
 
-          {/* Horizontally Scrollable & Pinch-Zoomable Side-by-Side Binary Tree */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            minimumZoomScale={0.45}
-            maximumZoomScale={1.5}
-            contentContainerStyle={styles.treeCanvasScroll}
-            onTouchStart={handleTreeTouchStart}
-            onTouchMove={handleTreeTouchMove}
-            onTouchEnd={handleTreeTouchEnd}
-          >
-            <View
-              style={[
-                styles.treeCanvas,
-                {
-                  width: 540 * treeZoom,
-                  minHeight: (focusedPath.length > 1 ? 470 : 410) * treeZoom,
-                },
-              ]}
-            >
+          {/* 2D Pannable & Pinch-Zoomable Map Viewport (Matches Website .dr-map-viewport) */}
+          {(() => {
+            const { levelCenters, minX, canvasBaseWidth, rootLeftOffset } = treeLayoutMeta;
+            const panX = autoPan.x + dragOffset.x;
+            const panY = autoPan.y + dragOffset.y;
+
+            return (
               <View
-                style={{
-                  width: 540,
-                  transform: [{ scale: treeZoom }],
-                  transformOrigin: 'top left',
+                ref={mapViewportRef}
+                style={styles.mapViewport}
+                onLayout={(e) => {
+                  const w = Math.floor(e?.nativeEvent?.layout?.width || 0);
+                  if (w > 100 && Math.abs(w - viewportWidth) > 2) {
+                    setViewportWidth(w);
+                  }
                 }}
+                onTouchStart={handleTreeTouchStart}
+                onTouchMove={handleTreeTouchMove}
+                onTouchEnd={handleTreeTouchEnd}
+                {...panResponder.panHandlers}
               >
-                {/* Compressed Ancestor Boss + Sibling Pair (matches website hierarchy) */}
-                {focusedPath.length > 1 ? (() => {
-                  const parentNode = focusedPath[focusedPath.length - 2];
-                  const isFocusedLeft = parentNode?.left?.distributorId === focusedNode.distributorId;
-                  const topBoss = focusedPath[0];
-                  return (
-                    <View style={{ width: 540 }}>
-                      {/* Top Boss Pill */}
-                      <View style={{ alignItems: 'center' }}>
-                        <TouchableOpacity
-                          style={styles.bossPill}
-                          onPress={() => setFocusedId(topBoss.distributorId)}
-                          activeOpacity={0.85}
-                        >
-                          <Text style={styles.bossPillText}>
-                            ROOT (YOU)  {topBoss.businessName}  PIN {topBoss.primaryPincode}  •  {Number(topBoss.personalPv || 0).toLocaleString('en-IN')} PV
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Brown Curved Branches from Boss to Left & Right Siblings */}
-                      <View style={{ height: 38, width: 540 }}>
-                        <Svg width={540} height={38} viewBox="0 0 540 38">
-                          <Path
-                            d="M 270 0 L 270 10 C 270 24, 130 16, 130 38"
-                            stroke="#78350F"
-                            strokeWidth="4"
-                            fill="none"
-                            strokeLinecap="round"
-                          />
-                          <Path
-                            d="M 270 0 L 270 10 C 270 24, 410 16, 410 38"
-                            stroke="#78350F"
-                            strokeWidth="4"
-                            fill="none"
-                            strokeLinecap="round"
-                          />
-                        </Svg>
-                      </View>
-
-                      {/* Sibling Pair Row (Left & Right under Parent) */}
-                      <View style={styles.branchesRow}>
-                        {[
-                          { node: parentNode?.left, pos: 'LEFT', accent: '#2563EB', bg: '#EFF6FF' },
-                          { node: parentNode?.right, pos: 'RIGHT', accent: '#059669', bg: '#ECFDF5' },
-                        ].map(({ node: sib, pos, accent, bg }) => {
-                          if (!sib) {
-                            return (
-                              <View
-                                key={pos}
-                                style={[styles.siblingCard, { borderColor: '#CBD5E1', borderStyle: 'dashed', backgroundColor: '#F8FAFC' }]}
-                              >
-                                <Text style={[styles.branchTag, { color: accent }]}>{pos} • OPEN</Text>
-                                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Vacant Slot</Text>
-                              </View>
-                            );
+                <View
+                  style={[
+                    styles.treeCanvas,
+                    {
+                      width: canvasBaseWidth * treeZoom,
+                      height: treeContentHeight * treeZoom,
+                      transform: [{ translateX: panX }, { translateY: panY }],
+                    },
+                  ]}
+                >
+                  <View
+                    onLayout={(e) => {
+                      const h = Math.ceil(e?.nativeEvent?.layout?.height || 0);
+                      if (h > 100 && Math.abs(h - treeContentHeight) > 2) {
+                        setTreeContentHeight(h);
+                      }
+                    }}
+                    style={{
+                      width: canvasBaseWidth,
+                      ...(Platform.OS === 'web'
+                        ? {
+                            transform: [{ scale: treeZoom }],
+                            transformOrigin: 'top left',
                           }
-                          const isSelected = sib.distributorId === focusedNode.distributorId;
-                          return (
-                            <TouchableOpacity
-                              key={sib.distributorId}
-                              activeOpacity={0.85}
-                              onPress={() => setFocusedId(sib.distributorId)}
-                              style={[
-                                styles.siblingCard,
-                                {
-                                  borderColor: isSelected ? accent : '#CBD5E1',
-                                  borderWidth: isSelected ? 2 : 1,
-                                  backgroundColor: isSelected ? bg : '#FFFFFF',
-                                },
-                              ]}
-                            >
-                              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Text style={[styles.branchTag, { color: accent }]}>{pos}</Text>
-                                <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '700' }}>PIN {sib.primaryPincode}</Text>
-                              </View>
-                              <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A', marginTop: 3 }} numberOfLines={1}>
-                                {sib.businessName}
-                              </Text>
-                              <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }} numberOfLines={1}>
-                                Sales: {formatINR(sib.totalSales)} • Stock: {formatINR(sib.totalStockPurchased)}
-                              </Text>
-                              <Text style={{ fontSize: 11, color: '#08267E', fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
-                                PV: {Number(sib.personalPv || 0).toLocaleString('en-IN')} • L: {Number(sib.leftLegPv || 0).toLocaleString('en-IN')} • R: {Number(sib.rightLegPv || 0).toLocaleString('en-IN')}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
+                        : {
+                            transform: [
+                              { translateX: -(canvasBaseWidth * (1 - treeZoom)) / 2 },
+                              { translateY: -(treeContentHeight * (1 - treeZoom)) / 2 },
+                              { scale: treeZoom },
+                            ],
+                          }),
+                    }}
+                  >
+                    {/* Referred By Pill + Root Card (Always stays visible at top like website) */}
+                    <View style={{ width: 540, marginLeft: rootLeftOffset }}>
+                      {Boolean(referredByName) && (
+                        <View style={{ alignItems: 'center' }}>
+                          <View style={styles.bossPill}>
+                            <Text style={styles.bossPillText}>REFERRED BY: {referredByName}</Text>
+                          </View>
+                          <View style={{ width: 3.5, height: 18, backgroundColor: '#78350F' }} />
+                        </View>
+                      )}
 
-                      {/* Brown Curved Branches from Focused Sibling (Left or Right) to its 2 Child Slots */}
+                      <TouchableOpacity
+                        activeOpacity={0.9}
+                        onPress={() => focusBranch(root.distributorId)}
+                        style={styles.rootCard}
+                      >
+                        <Text style={styles.rootTag}>ROOT (YOU)</Text>
+                        <Text style={styles.rootTitle}>{root.businessName}</Text>
+                        <Text style={styles.rootSub}>
+                          {root.contactPerson} • PIN {root.primaryPincode}
+                        </Text>
+                        <View style={styles.rootStatsRow}>
+                          <Text style={styles.rootStatText}>
+                            Personal: {Number(root.personalPv || 0).toLocaleString('en-IN')} PV
+                          </Text>
+                          <Text style={styles.rootStatText}>
+                            L: {Number(root.leftLegPv ?? leftStats.pv).toLocaleString('en-IN')}
+                          </Text>
+                          <Text style={styles.rootStatText}>
+                            R: {Number(root.rightLegPv ?? rightStats.pv).toLocaleString('en-IN')}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      {/* Curved Brown Branch Connectors from Root to Level 1 */}
                       <View style={styles.branchSvgWrap}>
                         <Svg width={540} height={46} viewBox="0 0 540 46">
                           <Path
-                            d={`M ${isFocusedLeft ? 130 : 410} 0 C ${isFocusedLeft ? 130 : 410} 24, 130 20, 130 46`}
+                            d="M 270 0 L 270 15 C 270 30, 130 22, 130 46"
                             stroke="#78350F"
                             strokeWidth="4"
                             fill="none"
                             strokeLinecap="round"
                           />
                           <Path
-                            d={`M ${isFocusedLeft ? 130 : 410} 0 C ${isFocusedLeft ? 130 : 410} 24, 410 20, 410 46`}
+                            d="M 270 0 L 270 15 C 270 30, 410 22, 410 46"
                             stroke="#78350F"
                             strokeWidth="4"
                             fill="none"
@@ -708,60 +1059,52 @@ export default function DistributorReferScreen({
                         </Svg>
                       </View>
                     </View>
-                  );
-                })() : (
-                  <>
-                    {Boolean(referredByName) && (
-                      <View style={{ alignItems: 'center' }}>
-                        <View style={styles.bossPill}>
-                          <Text style={styles.bossPillText}>REFERRED BY: {referredByName}</Text>
-                        </View>
-                        <View style={{ width: 3.5, height: 18, backgroundColor: '#78350F' }} />
-                      </View>
-                    )}
-                    {/* Current Focused Root Node Card */}
-                    <View style={styles.rootCard}>
-                      <Text style={styles.rootTag}>ROOT (YOU)</Text>
-                      <Text style={styles.rootTitle}>{focusedNode.businessName}</Text>
-                      <Text style={styles.rootSub}>
-                        {focusedNode.contactPerson} • PIN {focusedNode.primaryPincode}
-                      </Text>
-                      <View style={styles.rootStatsRow}>
-                        <Text style={styles.rootStatText}>Sales: {formatINR(focusedNode.totalSales)}</Text>
-                        <Text style={styles.rootStatText}>Stock: {formatINR(focusedNode.totalStockPurchased)}</Text>
-                      </View>
-                    </View>
 
-                    {/* Curved Brown Branch Connectors */}
-                    <View style={styles.branchSvgWrap}>
-                      <Svg width={540} height={46} viewBox="0 0 540 46">
-                        <Path
-                          d="M 270 0 L 270 15 C 270 30, 130 22, 130 46"
-                          stroke="#78350F"
-                          strokeWidth="4"
-                          fill="none"
-                          strokeLinecap="round"
-                        />
-                        <Path
-                          d="M 270 0 L 270 15 C 270 30, 410 22, 410 46"
-                          stroke="#78350F"
-                          strokeWidth="4"
-                          fill="none"
-                          strokeLinecap="round"
-                        />
-                      </Svg>
-                    </View>
-                  </>
-                )}
+                    {/* Progressive Levels: Each focused branch grows its 2 child branches directly underneath */}
+                    {focusedPath.map((levelParent, idx) => {
+                      const activeChild = focusedPath[idx + 1] || null;
+                      const levelOffset = levelCenters[idx] - 270 - minX;
+                      const nextOffset = activeChild ? levelCenters[idx + 1] - 270 - minX : 0;
 
-                {/* Side-by-Side Left & Right Branch Cards */}
-                <View style={styles.branchesRow}>
-                  <View style={{ width: 260 }}>{renderBranchCard(focusedNode.left, 'LEFT')}</View>
-                  <View style={{ width: 260 }}>{renderBranchCard(focusedNode.right, 'RIGHT')}</View>
+                      return (
+                        <React.Fragment key={`${levelParent.distributorId}-${idx}`}>
+                          <View style={[styles.branchesRow, { width: 540, marginLeft: levelOffset }]}>
+                            <View style={{ width: 260 }}>
+                              {renderBranchCard(levelParent.left, 'LEFT', levelParent, activeChild)}
+                            </View>
+                            <View style={{ width: 260 }}>
+                              {renderBranchCard(levelParent.right, 'RIGHT', levelParent, activeChild)}
+                            </View>
+                          </View>
+
+                          {activeChild && (
+                            <View style={[styles.branchSvgWrap, { marginLeft: nextOffset }]}>
+                              <Svg width={540} height={46} viewBox="0 0 540 46">
+                                <Path
+                                  d="M 270 0 L 270 15 C 270 30, 130 22, 130 46"
+                                  stroke="#78350F"
+                                  strokeWidth="4"
+                                  fill="none"
+                                  strokeLinecap="round"
+                                />
+                                <Path
+                                  d="M 270 0 L 270 15 C 270 30, 410 22, 410 46"
+                                  stroke="#78350F"
+                                  strokeWidth="4"
+                                  fill="none"
+                                  strokeLinecap="round"
+                                />
+                              </Svg>
+                            </View>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </View>
                 </View>
               </View>
-            </View>
-          </ScrollView>
+            );
+          })()}
         </>
       )}
 
@@ -1002,8 +1345,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-  kpiLabel: { fontSize: 11.5, color: '#64748B', fontWeight: '600' },
+  kpiLabel: { fontSize: 10.5, color: '#64748B', fontWeight: '700', letterSpacing: 0.3 },
   kpiValue: { fontSize: 17, fontWeight: '800', color: '#0F172A', marginTop: 4 },
+  kpiSubText: { fontSize: 11, color: '#64748B', fontWeight: '600', marginTop: 4 },
+  kpiSubPill: {
+    alignSelf: 'flex-start',
+    fontSize: 10.5,
+    fontWeight: '700',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginTop: 5,
+    overflow: 'hidden',
+  },
   loadingBox: { padding: 36, alignItems: 'center', gap: 10 },
   loadingText: { fontSize: 13, color: '#64748B' },
   navBar: { flexDirection: 'row', gap: 10 },
@@ -1131,21 +1485,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   zoomResetText: { fontSize: 11.5, fontWeight: '700', color: COLORS.primary },
-  treeCanvasScroll: { paddingVertical: 4 },
-  treeCanvas: { overflow: 'hidden' },
+  mapViewport: {
+    height: 500,
+    width: '100%',
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    ...(Platform.OS === 'web' ? { cursor: 'grab', userSelect: 'none', touchAction: 'none' } : {}),
+  },
+  treeCanvas: { position: 'relative' },
   rootCard: {
     backgroundColor: '#08267E',
     borderRadius: 14,
     padding: 16,
     alignItems: 'center',
-    width: 300,
+    width: 340,
     alignSelf: 'center',
   },
   rootTag: { fontSize: 10.5, fontWeight: '800', color: '#FDE68A', letterSpacing: 0.6 },
   rootTitle: { fontSize: 17, fontWeight: '800', color: '#FFFFFF', marginTop: 4, textAlign: 'center' },
   rootSub: { fontSize: 12, color: '#DBEAFE', marginTop: 2 },
-  rootStatsRow: { flexDirection: 'row', gap: 14, marginTop: 10 },
-  rootStatText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+  rootStatsRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 12, rowGap: 4, marginTop: 10 },
+  rootStatText: { fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' },
   branchSvgWrap: { height: 46, width: 540 },
   branchesRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 20 },
   fullTreeHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -1181,11 +1544,12 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   branchMetricLabel: { fontSize: 11, color: '#64748B', fontWeight: '600' },
-  branchMetricVal: { fontSize: 13.5, fontWeight: '800', color: '#0F172A', marginTop: 2 },
+  branchMetricVal: { fontSize: 11.5, fontWeight: '800', color: '#0F172A', marginTop: 2 },
   branchSubMeta: { fontSize: 11.5, color: '#475569', fontWeight: '600', marginTop: 4 },
-  siblingCard: {
+  collapsedSiblingCard: {
     width: 260,
     borderRadius: 12,
+    borderWidth: 1,
     padding: 12,
   },
   branchActionsRow: { flexDirection: 'column', gap: 8, marginTop: 6 },

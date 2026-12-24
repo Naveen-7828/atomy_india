@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
+  ScrollView,
   StyleSheet,
   BackHandler,
   ActivityIndicator,
@@ -34,6 +35,7 @@ import {
   triggerNewOrderNotification,
 } from './src/services/soundAlerts';
 import { subscribeLiveSync } from './src/services/liveSyncService';
+import { buildDistributorNotifications } from './src/utils/notificationBuilder';
 
 import DistributorLoginScreen from './src/components/Auth/DistributorLoginScreen';
 import DistributorHeader from './src/components/Layout/DistributorHeader';
@@ -90,6 +92,9 @@ export default function App() {
   const [externalOtpOrder, setExternalOtpOrder] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [readNotifIds, setReadNotifIds] = useState([]);
+  const [deletedNotifIds, setDeletedNotifIds] = useState([]);
 
   const [toast, setToast] = useState(null);
   const [profileAvatarUri, setProfileAvatarUri] = useState(null);
@@ -421,7 +426,89 @@ export default function App() {
     return s !== 'RESOLVED' && s !== 'CLOSED';
   }).length;
 
-  const unreadNotifsCount = pendingOrdersCount + lowStockCount + openTicketsCount;
+  const distNotifKey = `atomy_dist_notif_state_${distributor?.distributorId || distributor?.id || 'default'}`;
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(distNotifKey);
+        if (!active || !raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.readIds)) setReadNotifIds(parsed.readIds);
+        if (Array.isArray(parsed.deletedIds)) setDeletedNotifIds(parsed.deletedIds);
+      } catch {}
+    })();
+    return () => { active = false; };
+  }, [distNotifKey]);
+
+  const persistNotifState = useCallback((nextRead, nextDeleted) => {
+    AsyncStorage.setItem(
+      distNotifKey,
+      JSON.stringify({ readIds: nextRead, deletedIds: nextDeleted })
+    ).catch(() => {});
+  }, [distNotifKey]);
+
+  const notifications = useMemo(
+    () =>
+      buildDistributorNotifications({
+        orders,
+        inventory,
+        tickets,
+        readIds: readNotifIds,
+        deletedIds: deletedNotifIds,
+      }),
+    [orders, inventory, tickets, readNotifIds, deletedNotifIds]
+  );
+
+  const unreadNotificationsList = useMemo(
+    () => notifications.filter((n) => !n.read),
+    [notifications]
+  );
+  const unreadNotifsCount = unreadNotificationsList.length;
+
+  const handleMarkNotifRead = useCallback((id) => {
+    setReadNotifIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      persistNotifState(next, deletedNotifIds);
+      return next;
+    });
+  }, [deletedNotifIds, persistNotifState]);
+
+  const handleRestoreNotifRead = useCallback((id) => {
+    setReadNotifIds((prev) => {
+      const next = prev.filter((x) => x !== id);
+      persistNotifState(next, deletedNotifIds);
+      return next;
+    });
+  }, [deletedNotifIds, persistNotifState]);
+
+  const handleMarkAllNotifsRead = useCallback(() => {
+    const allIds = Array.from(new Set([...readNotifIds, ...notifications.map((n) => n.id)]));
+    setReadNotifIds(allIds);
+    persistNotifState(allIds, deletedNotifIds);
+    showToast('All notifications marked as read', 'success');
+  }, [readNotifIds, notifications, deletedNotifIds, persistNotifState, showToast]);
+
+  const handleDeleteNotif = useCallback((id) => {
+    setDeletedNotifIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      persistNotifState(readNotifIds, next);
+      return next;
+    });
+  }, [readNotifIds, persistNotifState]);
+
+  const handleClearAllNotifs = useCallback((scope = 'UNREAD') => {
+    const targetIds = notifications
+      .filter((n) => (scope === 'HISTORY' ? n.read : !n.read))
+      .map((n) => n.id);
+    const nextDeleted = Array.from(new Set([...deletedNotifIds, ...targetIds]));
+    setDeletedNotifIds(nextDeleted);
+    persistNotifState(readNotifIds, nextDeleted);
+    showToast(scope === 'HISTORY' ? 'Read history cleared' : 'Notifications cleared', 'info');
+  }, [notifications, deletedNotifIds, readNotifIds, persistNotifState, showToast]);
 
   if (booting) {
     return (
@@ -452,7 +539,7 @@ export default function App() {
           distributor={distributor}
           avatarUri={profileAvatarUri}
           unreadNotifications={unreadNotifsCount}
-          onNotificationsPress={() => navigateTo('notifications')}
+          onNotificationsPress={() => setNotifDropdownOpen((v) => !v)}
           onAvatarPress={() => navigateTo('settings')}
         />
 
@@ -560,9 +647,11 @@ export default function App() {
           {activeScreen === 'purchase' && (
             <DistributorPurchaseScreen
               distributorId={distributorId}
+              distributor={distributor}
               isReadOnly={isReadOnly}
               onInventoryUpdated={() => syncAllData(true)}
               onToast={showToast}
+              registerBackHandler={registerSubBackHandler}
             />
           )}
 
@@ -633,11 +722,14 @@ export default function App() {
 
           {activeScreen === 'notifications' && (
             <DistributorNotificationsScreen
-              orders={orders}
-              inventory={inventory}
-              tickets={tickets}
+              notifications={notifications}
               refreshing={refreshing}
               onRefresh={() => syncAllData(false)}
+              onMarkAsRead={handleMarkNotifRead}
+              onRestoreRead={handleRestoreNotifRead}
+              onMarkAllAsRead={handleMarkAllNotifsRead}
+              onDeleteNotification={handleDeleteNotif}
+              onClearAllNotifications={handleClearAllNotifs}
               onNavigate={navigateTo}
             />
           )}
@@ -689,6 +781,107 @@ export default function App() {
           onToggleLeave={handleToggleLeave}
           onLogout={handleRequestLogout}
         />
+
+        {/* Notification Quick Dropdown Modal */}
+        <Modal
+          visible={notifDropdownOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setNotifDropdownOpen(false)}
+        >
+          <TouchableOpacity
+            style={styles.notifDropdownBackdrop}
+            activeOpacity={1}
+            onPress={() => setNotifDropdownOpen(false)}
+          >
+            <TouchableOpacity
+              activeOpacity={1}
+              style={styles.notifDropdownCard}
+              onPress={() => {}}
+            >
+              <View style={styles.notifDropHead}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={styles.notifDropTitle}>Notifications</Text>
+                  <View style={styles.notifDropCountPill}>
+                    <Text style={styles.notifDropCountText}>{unreadNotifsCount} Unread</Text>
+                  </View>
+                </View>
+                <TouchableOpacity onPress={() => setNotifDropdownOpen(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <Ionicons name="close" size={20} color="#64748B" />
+                </TouchableOpacity>
+              </View>
+
+              {unreadNotifsCount > 0 && (
+                <View style={styles.notifDropActionBar}>
+                  <TouchableOpacity style={styles.notifDropActionBtn} onPress={handleMarkAllNotifsRead}>
+                    <Ionicons name="checkmark-done-outline" size={14} color={COLORS.primary} />
+                    <Text style={styles.notifDropActionText}>Mark all read</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.notifDropActionBtn, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}
+                    onPress={() => handleClearAllNotifs('UNREAD')}
+                  >
+                    <Ionicons name="trash-outline" size={13} color="#DC2626" />
+                    <Text style={[styles.notifDropActionText, { color: '#DC2626' }]}>Clear all</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
+                {unreadNotificationsList.length === 0 ? (
+                  <View style={styles.notifDropEmpty}>
+                    <Ionicons name="checkmark-circle-outline" size={32} color="#10B981" />
+                    <Text style={styles.notifDropEmptyText}>All caught up! No unread alerts.</Text>
+                  </View>
+                ) : (
+                  unreadNotificationsList.slice(0, 6).map((n) => (
+                    <View key={n.id} style={styles.notifDropItem}>
+                      <TouchableOpacity
+                        style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 9 }}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          handleMarkNotifRead(n.id);
+                          setNotifDropdownOpen(false);
+                          navigateTo(n.target, n.orderId ? { orderId: n.orderId } : undefined);
+                        }}
+                      >
+                        <View style={[styles.notifDropIcon, { backgroundColor: n.bg }]}>
+                          <Ionicons name={n.icon} size={16} color={n.color} />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <View style={[styles.notifDropBadge, { backgroundColor: n.badgeBg }]}>
+                            <Text style={[styles.notifDropBadgeText, { color: n.badgeColor }]}>{n.badge}</Text>
+                          </View>
+                          <Text style={styles.notifDropItemTitle} numberOfLines={1}>{n.title}</Text>
+                          <Text style={styles.notifDropItemSub} numberOfLines={2}>{n.sub}</Text>
+                        </View>
+                      </TouchableOpacity>
+                      <View style={{ flexDirection: 'row', gap: 6, marginLeft: 4 }}>
+                        <TouchableOpacity onPress={() => handleMarkNotifRead(n.id)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                          <Ionicons name="checkmark-circle-outline" size={18} color="#059669" />
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => handleDeleteNotif(n.id)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                          <Ionicons name="trash-outline" size={17} color="#DC2626" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+
+              <TouchableOpacity
+                style={styles.notifDropFooterBtn}
+                onPress={() => {
+                  setNotifDropdownOpen(false);
+                  navigateTo('notifications');
+                }}
+              >
+                <Text style={styles.notifDropFooterText}>View All Notifications</Text>
+                <Ionicons name="arrow-forward" size={15} color="#FFFFFF" />
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </Modal>
 
         {/* Logout Confirmation Modal */}
         <Modal
@@ -906,4 +1099,98 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
   },
+  notifDropdownBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    paddingTop: 64,
+    paddingHorizontal: 14,
+    alignItems: 'flex-end',
+  },
+  notifDropdownCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    elevation: 16,
+  },
+  notifDropHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  notifDropTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  notifDropCountPill: {
+    backgroundColor: '#EEF2FF',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  notifDropCountText: { fontSize: 11, fontWeight: '800', color: COLORS.primary },
+  notifDropActionBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  notifDropActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 7,
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+  },
+  notifDropActionText: { fontSize: 11, fontWeight: '700', color: COLORS.primary },
+  notifDropEmpty: { paddingVertical: 24, alignItems: 'center', gap: 6 },
+  notifDropEmptyText: { fontSize: 12.5, fontWeight: '600', color: '#64748B' },
+  notifDropItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  notifDropIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  notifDropBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 5,
+    marginBottom: 2,
+  },
+  notifDropBadgeText: { fontSize: 9.5, fontWeight: '800' },
+  notifDropItemTitle: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  notifDropItemSub: { fontSize: 11, color: '#64748B', marginTop: 1 },
+  notifDropFooterBtn: {
+    marginTop: 10,
+    backgroundColor: COLORS.primary,
+    borderRadius: 10,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  notifDropFooterText: { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
 });

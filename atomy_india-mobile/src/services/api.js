@@ -1367,3 +1367,130 @@ export async function fetchPublishedNoticesApi() {
 
 
 
+
+let _activeReviewVideoBase = LOCAL_API_BASE || CLOUD_API_BASE;
+
+const getReviewVideoBases = () => {
+  const bases = [];
+  if (LOCAL_API_BASE) bases.push(LOCAL_API_BASE);
+  if (CLOUD_API_BASE && !bases.includes(CLOUD_API_BASE)) bases.push(CLOUD_API_BASE);
+  return bases;
+};
+
+/**
+ * Resolve relative /api/review-videos/stream/... paths to full URL
+ */
+export function resolveReviewVideoUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (s.startsWith('http://') || s.startsWith('https://')) return s;
+  const base = _activeReviewVideoBase || LOCAL_API_BASE || CLOUD_API_BASE;
+  const root = base.endsWith('/api') ? base.slice(0, -4) : base;
+  return s.startsWith('/') ? `${root}${s}` : `${root}/${s}`;
+}
+
+/**
+ * Fetch shared Customer + Partner review videos from MongoDB
+ */
+export async function fetchReviewVideosApi({ productId = '', category = '', q = '' } = {}) {
+  const params = new URLSearchParams();
+  if (productId) params.set('productId', productId);
+  if (category && category !== 'ALL') params.set('category', category);
+  if (q) params.set('q', q);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  for (const base of getReviewVideoBases()) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      const res = await fetch(`${base}/review-videos${qs}`, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          _activeReviewVideoBase = base;
+          return data;
+        }
+      }
+    } catch {}
+  }
+  return [];
+}
+
+/**
+ * Upload a customer review video directly to MongoDB GridFS
+ */
+export async function uploadReviewVideoApi({
+  fileUri,
+  fileName = 'customer_review.mp4',
+  mimeType = 'video/mp4',
+  title,
+  description = '',
+  productId = '',
+  productName = '',
+  productImage = '',
+  category = 'Health Care',
+  authorId = '',
+  authorName = 'Verified Customer',
+  authorRole = 'CUSTOMER',
+}) {
+  const formData = new FormData();
+  if (Platform.OS === 'web') {
+    const blobRes = await fetch(fileUri);
+    const blob = await blobRes.blob();
+    formData.append('file', blob, fileName);
+  } else {
+    formData.append('file', {
+      uri: fileUri,
+      name: fileName,
+      type: mimeType,
+    });
+  }
+  formData.append('title', String(title || '').trim());
+  formData.append('description', String(description || '').trim());
+  formData.append('productId', String(productId || '').trim());
+  formData.append('productName', String(productName || '').trim());
+  formData.append('productImage', String(productImage || '').trim());
+  formData.append('category', String(category || 'Atomy').trim());
+  formData.append('authorId', String(authorId || '').trim());
+  formData.append('authorName', String(authorName || 'Verified Customer').trim());
+  formData.append('authorRole', String(authorRole || 'CUSTOMER').toUpperCase());
+
+  let lastError = null;
+  for (const base of getReviewVideoBases()) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+      const res = await fetch(`${base}/review-videos/upload`, {
+        method: 'POST',
+        body: formData,
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        _activeReviewVideoBase = base;
+        return await res.json();
+      }
+      const errData = await res.json().catch(() => ({}));
+      lastError = new Error(errData.error || errData.message || `Upload failed (${res.status})`);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError || new Error('Could not upload review video');
+}
+
+/**
+ * Like / unlike a shared review video
+ */
+export async function toggleLikeReviewVideoApi(id, increment = true) {
+  for (const base of getReviewVideoBases()) {
+    try {
+      const res = await fetch(
+        `${base}/review-videos/${encodeURIComponent(id)}/like?increment=${increment}`,
+        { method: 'POST' }
+      );
+      if (res.ok) return await res.json();
+    } catch {}
+  }
+  return null;
+}
