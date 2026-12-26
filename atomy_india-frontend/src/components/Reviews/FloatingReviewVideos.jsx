@@ -3,11 +3,32 @@ import {
   fetchReviewVideos,
   uploadReviewVideo,
   toggleLikeReviewVideo,
+  translateReviewVideo,
+  dubReviewVideo,
   resolveReviewVideoUrl,
 } from '../../services/api';
 import './FloatingReviewVideos.css';
 
 const CATEGORIES = ['ALL', 'HemoHIM', 'Health Care', 'Beauty', 'Personal Care', 'Food'];
+const LANG_OPTIONS = [
+  { code: 'orig', label: 'Original' },
+  { code: 'en', label: 'English' },
+  { code: 'ta', label: 'தமிழ்' },
+  { code: 'hi', label: 'हिंदी' },
+];
+
+const getLangLabel = (v, code) => {
+  const orig = String(v?.originalLanguage || '').trim().toLowerCase();
+  const base = code === 'en' ? 'English' : code === 'ta' ? 'தமிழ்' : code === 'hi' ? 'हिंदी' : 'Original';
+  if (code === 'orig') {
+    if (orig === 'ta' || orig === 'hi' || orig === 'en') {
+      const origBase = orig === 'en' ? 'English' : orig === 'ta' ? 'தமிழ்' : 'हिंदी';
+      return `${origBase} (Original)`;
+    }
+    return 'Original';
+  }
+  return orig === code ? `${base} (Original)` : base;
+};
 
 export default function FloatingReviewVideos({
   products = [],
@@ -25,9 +46,20 @@ export default function FloatingReviewVideos({
   const [likedIds, setLikedIds] = useState({});
   const [activeIndex, setActiveIndex] = useState(0);
   const [searchMode, setSearchMode] = useState(false);
+  const [lang, setLang] = useState('orig'); // 'orig' | 'en' | 'ta' | 'hi'
+  const [subtitleEnabled, setSubtitleEnabled] = useState(false);
+  const [dubEnabled, setDubEnabled] = useState(false);
+  const [dubLang, setDubLang] = useState('');
+  const [dubbingId, setDubbingId] = useState('');
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [translatingId, setTranslatingId] = useState('');
+  const [translateError, setTranslateError] = useState('');
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
   const feedRef = useRef(null);
   const videoRefs = useRef([]);
+  const dubAudioRef = useRef(null);
   const lastWheelRef = useRef(0);
+  const lastVideoTimeRef = useRef(0);
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +99,7 @@ export default function FloatingReviewVideos({
       videoRefs.current.forEach((el) => {
         if (el && !el.paused) el.pause();
       });
+      if (dubAudioRef.current) dubAudioRef.current.pause();
       return;
     }
     videoRefs.current.forEach((el, idx) => {
@@ -83,7 +116,10 @@ export default function FloatingReviewVideos({
     const el = feedRef.current;
     if (!el || !el.clientHeight) return;
     const idx = Math.round(el.scrollTop / el.clientHeight);
-    if (idx !== activeIndex) setActiveIndex(idx);
+    if (idx !== activeIndex) {
+      setActiveIndex(idx);
+      setMoreMenuOpen(false);
+    }
   };
 
   const scrollToSlide = (idx) => {
@@ -96,7 +132,6 @@ export default function FloatingReviewVideos({
 
   const handleFeedWheel = (e) => {
     if (Math.abs(e.deltaY) < 8) return;
-    e.preventDefault();
     e.stopPropagation();
     const now = Date.now();
     if (now - lastWheelRef.current < 320) return;
@@ -104,58 +139,8 @@ export default function FloatingReviewVideos({
     scrollToSlide(activeIndex + (e.deltaY > 0 ? 1 : -1));
   };
 
-  const starterVideos = useMemo(() => {
-    const findProd = (kw) =>
-      products.find((p) => String(p.name || '').toLowerCase().includes(kw)) || products[0] || {};
-    const hemo = findProd('hemo');
-    const abs = findProd('absolute');
-    const fame = findProd('fame');
-    return [
-      {
-        id: 'sample-1',
-        title: 'HemoHIM Daily Immunity Guide',
-        authorName: '@atomy_india_official',
-        authorRole: 'PARTNER',
-        category: 'HemoHIM',
-        description: 'Daily botanical immunity guide & packaging walkthrough.',
-        productId: hemo.id || 'D00101',
-        productName: hemo.name || 'HemoHIM *1set',
-        productImage: hemo.image || '',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        likesCount: 142,
-      },
-      {
-        id: 'sample-2',
-        title: 'Absolute CellActive 6-Step Routine',
-        authorName: '@fic_beauty_academy',
-        authorRole: 'PARTNER',
-        category: 'Beauty',
-        description: 'Quick skincare routine walkthrough for territory buyers.',
-        productId: abs.id || 'D00207',
-        productName: abs.name || 'Absolute Skincare Set',
-        productImage: abs.image || '',
-        videoUrl: '',
-        likesCount: 210,
-      },
-      {
-        id: 'sample-3',
-        title: 'The Fame Skincare Customer Review',
-        authorName: 'Verified Buyer',
-        authorRole: 'CUSTOMER',
-        category: 'Beauty',
-        description: 'Honest customer review and hydration experience.',
-        productId: fame.id || 'D00003',
-        productName: fame.name || 'The Fame Skincare Set',
-        productImage: fame.image || '',
-        videoUrl: '',
-        likesCount: 98,
-      },
-    ];
-  }, [products]);
-
   const filtered = useMemo(() => {
-    const all = [...videos, ...starterVideos];
-    return all.filter((v) => {
+    return videos.filter((v) => {
       if (category !== 'ALL' && !String(v.category || '').toLowerCase().includes(category.toLowerCase())) {
         return false;
       }
@@ -166,7 +151,7 @@ export default function FloatingReviewVideos({
       }
       return true;
     });
-  }, [videos, starterVideos, category, search]);
+  }, [videos, category, search]);
 
   if (currentView !== 'home') return null;
 
@@ -197,6 +182,106 @@ export default function FloatingReviewVideos({
       await navigator.clipboard.writeText(text);
       onToast && onToast('Review video details copied!', 'success');
     } catch {}
+  };
+
+  const handleToggleDubbing = async (v, overrideLang = null) => {
+    const next = overrideLang ? true : !dubEnabled;
+    const orig = String(v.originalLanguage || '').trim().toLowerCase();
+    const targetLang = overrideLang || dubLang || (lang !== 'orig' ? lang : (orig === 'ta' ? 'en' : 'ta'));
+    if (orig && targetLang === orig) {
+      setDubEnabled(false);
+      setDubLang(targetLang);
+      if (dubAudioRef.current) dubAudioRef.current.pause();
+      return;
+    }
+    setDubEnabled(next);
+    if (!next) {
+      if (dubAudioRef.current) dubAudioRef.current.pause();
+      return;
+    }
+    setDubLang(targetLang);
+    if (lang === 'orig') setLang(targetLang);
+    const id = String(v.id || '');
+    if (id.startsWith('sample-')) return;
+    if (v.translations?.[targetLang]?.dubbedAudioUrl) return;
+    setDubbingId(id);
+    setTranslateError('');
+    try {
+      const updated = await dubReviewVideo(id, targetLang);
+      if (updated && updated.translations) {
+        setVideos((prev) =>
+          prev.map((item) =>
+            String(item.id) === id
+              ? {
+                  ...item,
+                  originalLanguage: updated.originalLanguage || item.originalLanguage,
+                  translations: updated.translations,
+                }
+              : item
+          )
+        );
+      }
+    } catch (err) {
+      const msg = err.message || 'Voice dubbing failed';
+      setTranslateError(msg);
+      setDubEnabled(false);
+    } finally {
+      setDubbingId('');
+    }
+  };
+
+  const handleToggleSubtitle = async (v) => {
+    const next = !subtitleEnabled;
+    setSubtitleEnabled(next);
+    if (!next) return;
+    const targetLang = lang === 'orig' ? (v.originalLanguage || 'en') : lang;
+    await handleSelectLanguage(v, targetLang, true);
+  };
+
+  const handleSelectLanguage = async (v, targetLang, enableSub = true) => {
+    if (!targetLang) return;
+    setLang(targetLang);
+    if (enableSub) setSubtitleEnabled(true);
+    setTranslateError('');
+    if (targetLang === 'orig') {
+      setSubtitleEnabled(false);
+      return;
+    }
+    const id = String(v.id || '');
+    const existing = v.translations?.[targetLang];
+    if (!existing && !id.startsWith('sample-')) {
+      setTranslatingId(id);
+      try {
+        const updated = await translateReviewVideo(id);
+        if (updated && updated.translations) {
+          setVideos((prev) =>
+            prev.map((item) =>
+              String(item.id) === id
+                ? {
+                    ...item,
+                    originalLanguage: updated.originalLanguage || item.originalLanguage,
+                    translations: updated.translations,
+                  }
+                : item
+            )
+          );
+        }
+      } catch (err) {
+        const msg = err.message || 'AI translation unavailable';
+        setTranslateError(msg);
+        onToast && onToast(msg, 'error');
+      } finally {
+        setTranslatingId('');
+      }
+    }
+  };
+
+  const getActiveCaption = (v) => {
+    if (!subtitleEnabled || lang === 'orig') return '';
+    const track = v.translations?.[lang];
+    const caps = Array.isArray(track?.captions) ? track.captions : [];
+    const hit = caps.find((c) => currentTimeSec >= Number(c.startSec || 0) && currentTimeSec <= Number(c.endSec || 0));
+    return hit?.text || (caps.length > 0 && currentTimeSec === 0 ? caps[0].text : '');
   };
 
   const handleUploadSubmit = async (e) => {
@@ -434,6 +519,17 @@ export default function FloatingReviewVideos({
                   const isLiked = Boolean(likedIds[id]);
                   const likes = Number(v.likesCount || 0) + (isLiked && id.startsWith('sample-') ? 1 : 0);
                   const linkedProd = products.find((p) => p.id === v.productId);
+                  const activeTrack = lang !== 'orig' ? v.translations?.[lang] : null;
+                  const dubTrackKey = dubLang || (lang !== 'orig' ? lang : '');
+                  const activeDubTrack = dubTrackKey ? v.translations?.[dubTrackKey] : null;
+                  const displayTitle = activeTrack?.title || activeDubTrack?.title || v.title;
+                  const activeCaption = idx === activeIndex ? getActiveCaption(v) : '';
+                  const isTranslating = translatingId === id;
+                  const isDubbing = dubbingId === id;
+                  const dubbedUrl =
+                    dubEnabled && idx === activeIndex && activeDubTrack?.dubbedAudioUrl
+                      ? resolveReviewVideoUrl(activeDubTrack.dubbedAudioUrl)
+                      : '';
 
                   return (
                     <div key={id} className="frv-card">
@@ -447,7 +543,58 @@ export default function FloatingReviewVideos({
                           controls
                           loop
                           playsInline
+                          muted={Boolean(dubbedUrl)}
                           preload="metadata"
+                          onPlay={() => {
+                            const vidEl = videoRefs.current[idx];
+                            const audEl = dubAudioRef.current;
+                            if (idx === activeIndex && audEl && dubbedUrl && vidEl) {
+                              try {
+                                if (audEl.duration && vidEl.currentTime < audEl.duration) {
+                                  audEl.currentTime = vidEl.currentTime;
+                                }
+                              } catch {}
+                              audEl.play().catch(() => {});
+                            }
+                          }}
+                          onPause={() => {
+                            if (idx === activeIndex && dubAudioRef.current) {
+                              dubAudioRef.current.pause();
+                            }
+                          }}
+                          onSeeked={(e) => {
+                            const audEl = dubAudioRef.current;
+                            if (idx === activeIndex && audEl && dubbedUrl) {
+                              const t = e.currentTarget.currentTime || 0;
+                              try {
+                                if (!audEl.duration || t < audEl.duration) {
+                                  audEl.currentTime = t;
+                                }
+                              } catch {}
+                            }
+                          }}
+                          onTimeUpdate={(e) => {
+                            if (idx === activeIndex) {
+                              const t = e.currentTarget.currentTime || 0;
+                              const prevT = lastVideoTimeRef.current;
+                              lastVideoTimeRef.current = t;
+                              setCurrentTimeSec(t);
+                              const audEl = dubAudioRef.current;
+                              if (audEl && dubbedUrl && audEl.duration) {
+                                const looped = t < 0.8 && prevT > 2.0;
+                                if (looped) {
+                                  try { audEl.currentTime = t; } catch {}
+                                  if (!e.currentTarget.paused) audEl.play().catch(() => {});
+                                } else if (!audEl.paused) {
+                                  if (t >= audEl.duration) {
+                                    audEl.pause();
+                                  } else if (Math.abs((audEl.currentTime || 0) - t) > 0.65) {
+                                    try { audEl.currentTime = t; } catch {}
+                                  }
+                                }
+                              }
+                            }
+                          }}
                         />
                       ) : (
                         <img
@@ -485,9 +632,27 @@ export default function FloatingReviewVideos({
                           aria-label="Share video"
                           onClick={() => handleShare(v)}
                         >
-                          ↗
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="18" cy="5" r="3" />
+                            <circle cx="6" cy="12" r="3" />
+                            <circle cx="18" cy="19" r="3" />
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                          </svg>
                         </button>
                         <span className="frv-rail-label">Share</span>
+                        <button
+                          type="button"
+                          className="frv-rail-btn"
+                          aria-label="Subtitles and language options"
+                          onClick={() => setMoreMenuOpen((prev) => !prev)}
+                          style={{
+                            borderColor: (subtitleEnabled || dubEnabled) ? '#f59e0b' : undefined,
+                            color: (subtitleEnabled || dubEnabled) ? '#f59e0b' : '#ffffff',
+                          }}
+                        >
+                          ⋮
+                        </button>
                         {idx < filtered.length - 1 && (
                           <button
                             type="button"
@@ -500,7 +665,98 @@ export default function FloatingReviewVideos({
                         )}
                       </div>
 
+                      {moreMenuOpen && idx === activeIndex && (
+                        <div className="frv-more-menu" onClick={(e) => e.stopPropagation()}>
+                          <div className="frv-more-section">
+                            <div className="frv-more-row">
+                              <span className="frv-more-title">Subtitle</span>
+                              <button
+                                type="button"
+                                className={`frv-toggle-pill${subtitleEnabled ? ' on' : ''}`}
+                                onClick={() => handleToggleSubtitle(v)}
+                              >
+                                {subtitleEnabled ? 'ON' : 'OFF'}
+                              </button>
+                            </div>
+                            <select
+                              className={`frv-lang-select${subtitleEnabled ? ' translated' : ''}`}
+                              value={subtitleEnabled && lang !== 'orig' ? lang : ''}
+                              onChange={(e) => handleSelectLanguage(v, e.target.value, true)}
+                              aria-label="Select subtitle language"
+                            >
+                              <option value="" disabled>
+                                Subtitle
+                              </option>
+                              {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
+                                <option key={opt.code} value={opt.code}>
+                                  {getLangLabel(v, opt.code)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {!id.startsWith('sample-') && (
+                            <div className="frv-more-section">
+                              <div className="frv-more-row">
+                                <span className="frv-more-title">Language</span>
+                                <button
+                                  type="button"
+                                  className={`frv-toggle-pill${dubEnabled ? ' on' : ''}`}
+                                  onClick={() => handleToggleDubbing(v)}
+                                >
+                                  {isDubbing ? '...' : dubEnabled ? 'ON' : 'OFF'}
+                                </button>
+                              </div>
+                              <select
+                                className={`frv-lang-select${dubEnabled ? ' translated' : ''}`}
+                                value={dubEnabled && dubLang ? dubLang : ''}
+                                onChange={(e) => handleToggleDubbing(v, e.target.value)}
+                                aria-label="Select voice language"
+                              >
+                                <option value="" disabled>
+                                  Language
+                                </option>
+                                {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
+                                  <option key={opt.code} value={opt.code}>
+                                    {getLangLabel(v, opt.code)}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
                       <div className="frv-card-info">
+                        {dubbedUrl && (
+                          <audio
+                            ref={dubAudioRef}
+                            src={dubbedUrl}
+                            autoPlay
+                            onLoadedMetadata={(e) => {
+                              const vidEl = videoRefs.current[idx];
+                              const audEl = e.currentTarget;
+                              if (vidEl && audEl) {
+                                const t = vidEl.currentTime || 0;
+                                if (!audEl.duration || t < audEl.duration) {
+                                  try { audEl.currentTime = t; } catch {}
+                                  if (!vidEl.paused) audEl.play().catch(() => {});
+                                } else {
+                                  audEl.pause();
+                                }
+                              }
+                            }}
+                          />
+                        )}
+                        {(activeCaption || isTranslating || isDubbing || (idx === activeIndex && translateError)) && (
+                          <div className="frv-subtitle-box">
+                            {isDubbing
+                              ? 'Generating AI voice dubbing...'
+                              : isTranslating
+                                ? 'Generating AI subtitles...'
+                                : activeCaption || translateError}
+                          </div>
+                        )}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <span style={{ fontSize: 12.5, color: '#E2E8F0', fontWeight: 700 }}>
                             {v.authorName || 'Atomy Member'}
@@ -512,12 +768,7 @@ export default function FloatingReviewVideos({
                             {isCust ? 'Verified Customer' : 'FIC Partner'}
                           </span>
                         </div>
-                        <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.25 }}>{v.title}</div>
-                        {v.description && (
-                          <div style={{ fontSize: 12.5, color: '#CBD5E1', lineHeight: 1.35 }}>
-                            {v.description}
-                          </div>
-                        )}
+                        <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.25 }}>{displayTitle}</div>
                         {linkedProd && onProductClick && (
                           <button
                             type="button"

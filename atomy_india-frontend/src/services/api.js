@@ -731,3 +731,27 @@ export async function toggleLikeReviewVideo(id, increment = true) {
   }
   return null;
 }
+
+export async function translateReviewVideo(id, force = false) {
+  const res = await fetch(
+    `${API_BASE}/review-videos/${encodeURIComponent(id)}/translate?force=${force}`,
+    { method: 'POST' }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || `Translation failed (${res.status})`);
+  }
+  return data;
+}
+
+export async function dubReviewVideo(id, lang, force = false) {
+  const res = await fetch(
+    `${API_BASE}/review-videos/${encodeURIComponent(id)}/dub?lang=${encodeURIComponent(lang)}&force=${force}`,
+    { method: 'POST' }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || `Voice dubbing failed (${res.status})`);
+  }
+  return data;
+}

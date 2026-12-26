@@ -48,6 +48,7 @@ class _MenuHubScreenState extends State<MenuHubScreen> {
   String _memberPlanFilter = 'ALL';
   Map<String, dynamic>? _selectedMember;
   Map<String, dynamic>? _selectedCustomer;
+  bool _showCustomerOrderHistory = false;
   List<Map<String, dynamic>> _memberships = [];
   bool _loadingMemberships = false;
 
@@ -936,22 +937,84 @@ class _MenuHubScreenState extends State<MenuHubScreen> {
   }
 
   Widget _buildCustomersView() {
+    final hubPin =
+        '${widget.profile['primaryPincode'] ?? widget.profile['parentHubPincode'] ?? widget.profile['pincode'] ?? 'Territory'}';
+
+    // Build membership lookup by lowercase email
+    final memberMap = <String, Map<String, dynamic>>{};
+    for (final m in _memberships) {
+      final em = '${m['email'] ?? m['customerEmail'] ?? ''}'.trim().toLowerCase();
+      if (em.isNotEmpty) memberMap[em] = m;
+    }
+
+    // Build product image lookup from inventory
+    final productImageMap = <String, String>{};
+    for (final item in widget.inventory) {
+      final pid = '${item['productId'] ?? item['id'] ?? ''}'.trim();
+      final img = '${item['image'] ?? item['imageUrl'] ?? item['img'] ?? item['thumbnail'] ?? ''}'.trim();
+      if (pid.isNotEmpty && img.isNotEmpty) productImageMap[pid] = img;
+    }
+
     if (_selectedCustomer != null) {
       final c = _selectedCustomer!;
-      final email = '${c['customerEmail'] ?? c['email'] ?? ''}'.toLowerCase();
-      final name = '${c['customerName'] ?? c['name'] ?? email}';
-      final phone = '${c['customerPhone'] ?? c['phone'] ?? '-'}';
-      final pin = '${c['pincode'] ?? widget.profile['primaryPincode'] ?? '-'}';
+      final rawEmail = '${c['customerEmail'] ?? c['email'] ?? ''}'.trim();
+      final emailKey = rawEmail.toLowerCase();
+      final mem = memberMap[emailKey];
+
       final custOrders = widget.orders.where((o) {
-        final oe = '${o['customerEmail'] ?? ''}'.toLowerCase();
-        return email.isNotEmpty && oe == email;
+        final oe = '${o['customerEmail'] ?? ''}'.trim().toLowerCase();
+        return emailKey.isNotEmpty && oe == emailKey;
       }).toList();
+      final latestOrder = custOrders.isNotEmpty ? custOrders.first : <String, dynamic>{};
+
+      final totalOrders = int.tryParse(
+            '${c['totalOrders'] ?? c['orderCount'] ?? c['ordersCount'] ?? custOrders.length}',
+          ) ??
+          custOrders.length;
+      final totalSpent = num.tryParse('${c['totalSpent'] ?? c['totalSpend'] ?? 0}') ?? 0;
+
+      final rawName = '${c['fullName'] ?? c['customerName'] ?? c['name'] ?? latestOrder['customerName'] ?? ''}'.trim();
+      final orderCustName = '${latestOrder['customerName'] ?? ''}'.trim();
+      final displayName = (rawName.isNotEmpty && !rawName.contains('@'))
+          ? rawName
+          : (orderCustName.isNotEmpty && !orderCustName.contains('@'))
+              ? orderCustName
+              : (rawName.isNotEmpty ? rawName : (rawEmail.isNotEmpty ? rawEmail : 'Customer'));
+
+      final displayPhone = '${c['phone'] ?? c['customerPhone'] ?? c['mobile'] ?? latestOrder['customerPhone'] ?? ''}'.trim();
+      final displayPin = '${c['pincode'] ?? latestOrder['pincode'] ?? hubPin}'.trim();
+
+      String extractAddr(dynamic src) {
+        if (src == null) return '';
+        if (src is String) return src.trim();
+        if (src is Map) {
+          return '${src['street'] ?? src['addressLine1'] ?? src['address'] ?? src['line1'] ?? ''}'.trim();
+        }
+        return '';
+      }
+
+      var rawAddr = extractAddr(c['address']);
+      if (rawAddr.isEmpty) rawAddr = extractAddr(c['shippingAddress']);
+      if (rawAddr.isEmpty) rawAddr = extractAddr(c['fullAddress']);
+      if (rawAddr.isEmpty) rawAddr = extractAddr(latestOrder['shippingAddress']);
+      if (rawAddr.isEmpty) rawAddr = extractAddr(latestOrder['address']);
+
+      final shipMap = latestOrder['shippingAddress'] is Map ? latestOrder['shippingAddress'] as Map : const {};
+      final displayCity = '${c['city'] ?? latestOrder['city'] ?? shipMap['city'] ?? ''}'.trim();
+      final displayState = '${c['state'] ?? latestOrder['state'] ?? shipMap['state'] ?? ''}'.trim();
+      final locationParts = <String>[
+        if (rawAddr.isNotEmpty) rawAddr,
+        if (displayCity.isNotEmpty) displayCity,
+        if (displayState.isNotEmpty) displayState,
+        if (displayPin.isNotEmpty) 'PIN $displayPin',
+      ];
+      final fullLocation = locationParts.join(', ');
 
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 105),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 105),
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(16),
@@ -960,49 +1023,262 @@ class _MenuHubScreenState extends State<MenuHubScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                if (email.isNotEmpty) Text(email, style: const TextStyle(color: AppColors.textMuted)),
-                Text('Phone: $phone • PIN: $pin', style: const TextStyle(color: AppColors.textMuted)),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 25,
+                      backgroundColor: AppColors.primaryLight,
+                      child: Text(
+                        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'C',
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.primary),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                          ),
+                          if (rawEmail.isNotEmpty)
+                            Text(
+                              rawEmail,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                            ),
+                          if (displayPhone.isNotEmpty)
+                            Text(
+                              displayPhone,
+                              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: mem != null ? AppColors.emeraldBg : AppColors.borderLight,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        mem != null ? '${mem['plan'] ?? 'MEMBER'}' : 'Guest',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: mem != null ? AppColors.emeraldDark : AppColors.textDark,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: 12),
+                const Text(
+                  'Customer Profile & Location',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                ),
+                const SizedBox(height: 10),
+                _CustomerInfoRow(
+                  icon: Icons.person_outline_rounded,
+                  label: 'Full Name',
+                  value: displayName,
+                ),
+                if (rawEmail.isNotEmpty)
+                  _CustomerInfoRow(
+                    icon: Icons.mail_outline_rounded,
+                    label: 'Email Address',
+                    value: rawEmail,
+                  ),
+                if (displayPhone.isNotEmpty)
+                  _CustomerInfoRow(
+                    icon: Icons.call_outlined,
+                    label: 'Phone Number',
+                    value: displayPhone,
+                  ),
+                _CustomerInfoRow(
+                  icon: Icons.location_on_outlined,
+                  label: 'Delivery Address & Location',
+                  value: fullLocation.isNotEmpty
+                      ? fullLocation
+                      : 'PIN $displayPin (No street address recorded yet)',
+                ),
+                if (mem != null)
+                  _CustomerInfoRow(
+                    icon: Icons.verified_user_outlined,
+                    iconColor: AppColors.emeraldDark,
+                    label: 'Membership Details',
+                    value: [
+                      '${mem['plan'] ?? 'Member'}',
+                      if ('${mem['memberId'] ?? mem['ficdId'] ?? ''}'.trim().isNotEmpty)
+                        'ID: ${mem['memberId'] ?? mem['ficdId']}',
+                      if ('${mem['expiryDate'] ?? mem['validUntil'] ?? ''}'.trim().isNotEmpty)
+                        'Valid till ${'${mem['expiryDate'] ?? mem['validUntil']}'.split('T').first}',
+                    ].join(' • '),
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 85,
+                      child: _CustomerStatBox(label: 'Orders', value: '$totalOrders'),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 150,
+                      child: _CustomerStatBox(label: 'Total Spent', value: formatInr(totalSpent)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 95,
+                      child: _CustomerStatBox(label: 'Territory PIN', value: displayPin),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          Text(
-            'Order History (${custOrders.length})',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: () => setState(() => _showCustomerOrderHistory = !_showCustomerOrderHistory),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.receipt_long_outlined, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        _showCustomerOrderHistory
+                            ? 'Hide Order History (${custOrders.length})'
+                            : 'View Order History (${custOrders.length})',
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.primary),
+                      ),
+                    ],
+                  ),
+                  Icon(
+                    _showCustomerOrderHistory ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.primary,
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          if (custOrders.isEmpty)
-            const Text('No orders recorded.', style: TextStyle(color: AppColors.textMuted))
-          else
-            ...custOrders.map((o) {
-              final oid = '${o['orderId'] ?? o['orderNumber'] ?? o['id'] ?? ''}';
-              final st = '${o['orderStatus'] ?? o['status'] ?? ''}'.toUpperCase();
-              final amt = num.tryParse('${o['totalAmount'] ?? 0}') ?? 0;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('#$oid', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        Text(st, style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
-                      ],
-                    ),
-                    Text(formatInr(amt), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
-                  ],
-                ),
-              );
-            }),
+          if (_showCustomerOrderHistory) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Customer Order History (${custOrders.length})',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                  ),
+                  const SizedBox(height: 10),
+                  if (custOrders.isEmpty)
+                    const Text(
+                      'No order records available for this customer.',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                    )
+                  else
+                    ...custOrders.map((o) {
+                      final oid = '${o['orderId'] ?? o['orderNumber'] ?? o['id'] ?? ''}';
+                      final st = '${o['orderStatus'] ?? o['status'] ?? 'PLACED'}'.toUpperCase();
+                      final amt = num.tryParse('${o['totalAmount'] ?? 0}') ?? 0;
+                      final items = o['items'] is List ? (o['items'] as List).whereType<Map>().toList() : <Map>[];
+                      final firstItem = items.isNotEmpty ? items.first : const {};
+                      final extraCount = items.length > 1 ? items.length - 1 : 0;
+                      final prodName =
+                          '${firstItem['productName'] ?? firstItem['name'] ?? (firstItem['productId'] != null ? 'Product ${firstItem['productId']}' : 'Atomy Order')}';
+                      final pid = '${firstItem['productId'] ?? ''}'.trim();
+                      final prodImg =
+                          '${firstItem['image'] ?? firstItem['imageUrl'] ?? firstItem['img'] ?? firstItem['thumbnail'] ?? productImageMap[pid] ?? ''}'
+                              .trim();
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: prodImg.startsWith('http')
+                                  ? Image.network(
+                                      prodImg,
+                                      width: 42,
+                                      height: 42,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => Container(
+                                        width: 42,
+                                        height: 42,
+                                        color: AppColors.primaryLight,
+                                        child: const Icon(Icons.inventory_2_outlined, size: 18, color: AppColors.primary),
+                                      ),
+                                    )
+                                  : Container(
+                                      width: 42,
+                                      height: 42,
+                                      color: AppColors.primaryLight,
+                                      child: const Icon(Icons.inventory_2_outlined, size: 18, color: AppColors.primary),
+                                    ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    extraCount > 0 ? '$prodName (+$extraCount more)' : prodName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                                  ),
+                                  Text(
+                                    '#$oid • $st',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              formatInr(amt),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                ],
+              ),
+            ),
+          ],
         ],
       );
     }
@@ -1010,85 +1286,245 @@ class _MenuHubScreenState extends State<MenuHubScreen> {
     final list = widget.customers.where((c) {
       if (_search.isEmpty) return true;
       final q = _search.toLowerCase();
-      return '${c['name'] ?? c['customerName'] ?? ''}'.toLowerCase().contains(q) ||
+      return '${c['name'] ?? c['fullName'] ?? c['customerName'] ?? ''}'.toLowerCase().contains(q) ||
           '${c['email'] ?? c['customerEmail'] ?? ''}'.toLowerCase().contains(q) ||
-          '${c['phone'] ?? c['customerPhone'] ?? ''}'.toLowerCase().contains(q);
+          '${c['phone'] ?? c['customerPhone'] ?? ''}'.toLowerCase().contains(q) ||
+          '${c['pincode'] ?? ''}'.toLowerCase().contains(q);
     }).toList();
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: TextField(
+    final activeBuyersCount = widget.customers
+        .where((c) => (int.tryParse('${c['totalOrders'] ?? c['orderCount'] ?? c['ordersCount'] ?? 0}') ?? 0) > 0)
+        .length;
+    final memberCount = widget.customers.where((c) {
+      final em = '${c['email'] ?? c['customerEmail'] ?? ''}'.trim().toLowerCase();
+      return c['isMember'] == true || (em.isNotEmpty && memberMap.containsKey(em));
+    }).length;
+    final guestCount = (widget.customers.length - memberCount) < 0 ? 0 : (widget.customers.length - memberCount);
+
+    return RefreshIndicator(
+      onRefresh: () async => widget.onRefresh(),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 105),
+        children: [
+          // 2x2 Website KPI Cards
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.55,
+            children: [
+              PremiumKpiCard(
+                label: 'TOTAL CUSTOMERS',
+                value: '${widget.customers.length}',
+                subtitle: 'PIN $hubPin',
+                icon: Icons.people_outline_rounded,
+                accent: AppColors.primary,
+                valueColor: AppColors.textDark,
+              ),
+              PremiumKpiCard(
+                label: 'ACTIVE BUYERS',
+                value: '$activeBuyersCount',
+                subtitle: 'Placed 1+ orders',
+                icon: Icons.shopping_bag_outlined,
+                accent: AppColors.emeraldDark,
+                valueColor: AppColors.emeraldDark,
+              ),
+              PremiumKpiCard(
+                label: 'ATOMY MEMBERS',
+                value: '$memberCount',
+                subtitle: 'Verified plans',
+                icon: Icons.workspace_premium_outlined,
+                accent: AppColors.amber,
+                valueColor: const Color(0xFFB45309),
+              ),
+              PremiumKpiCard(
+                label: 'GUEST BUYERS',
+                value: '$guestCount',
+                subtitle: 'Non-member',
+                icon: Icons.person_outline_rounded,
+                accent: AppColors.textMuted,
+                valueColor: AppColors.textDark,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Search Bar
+          TextField(
             onChanged: (v) => setState(() => _search = v.trim()),
             decoration: InputDecoration(
-              hintText: 'Search customer name, email, phone...',
+              hintText: 'Search by name, phone, email, or PIN...',
+              hintStyle: const TextStyle(fontSize: 13, color: AppColors.textLight),
               prefixIcon: const Icon(Icons.search, size: 20),
               filled: true,
               fillColor: AppColors.surface,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 11),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
             ),
           ),
-        ),
-        Expanded(
-          child: list.isEmpty
-              ? const Center(child: Text('No territory customers found.', style: TextStyle(color: AppColors.textMuted)))
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 105),
-                  itemCount: list.length,
-                  itemBuilder: (_, idx) {
-                    final c = list[idx];
-                    final name = '${c['customerName'] ?? c['name'] ?? c['email'] ?? 'Customer'}';
-                    final email = '${c['customerEmail'] ?? c['email'] ?? ''}';
-                    final phone = '${c['customerPhone'] ?? c['phone'] ?? ''}';
-                    final spent = num.tryParse('${c['totalSpent'] ?? 0}') ?? 0;
-                    final orders = c['orderCount'] ?? c['totalOrders'] ?? 0;
-                    return InkWell(
-                      onTap: () => setState(() => _selectedCustomer = c),
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.border),
+          const SizedBox(height: 12),
+
+          if (list.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  const Icon(Icons.people_outline, size: 40, color: AppColors.textLight),
+                  const SizedBox(height: 8),
+                  const Text('No Territory Customers', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Customers who register or order in PIN $hubPin will appear here.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
+                ],
+              ),
+            )
+          else
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width - 28),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          color: const Color(0xFFF8FAFC),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                          child: const Row(
+                            children: [
+                              SizedBox(width: 155, child: Text('CUSTOMER', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textMuted))),
+                              SizedBox(width: 165, child: Text('CONTACT', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textMuted))),
+                              SizedBox(width: 90, child: Text('TIER', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textMuted))),
+                              SizedBox(width: 65, child: Text('ORDERS', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textMuted))),
+                              SizedBox(width: 100, child: Text('TOTAL SPENT', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textMuted))),
+                              SizedBox(width: 72, child: Text('ACTION', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textMuted))),
+                            ],
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: AppColors.primaryLight,
-                              child: Text(
-                                name.isNotEmpty ? name[0].toUpperCase() : 'C',
-                                style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
+                        const Divider(height: 1, color: AppColors.border),
+                        ...list.map((c) {
+                          final name = '${c['fullName'] ?? c['customerName'] ?? c['name'] ?? c['email'] ?? 'Customer'}';
+                          final email = '${c['customerEmail'] ?? c['email'] ?? ''}';
+                          final phone = '${c['customerPhone'] ?? c['phone'] ?? ''}';
+                          final cPin = '${c['pincode'] ?? hubPin}';
+                          final mem = memberMap[email.trim().toLowerCase()];
+                          final isMember = c['isMember'] == true || mem != null;
+                          final spent = num.tryParse('${c['totalSpent'] ?? c['totalSpend'] ?? 0}') ?? 0;
+                          final ordersCount = c['totalOrders'] ?? c['orderCount'] ?? c['ordersCount'] ?? 0;
+
+                          return InkWell(
+                            onTap: () => setState(() {
+                              _selectedCustomer = c;
+                              _showCustomerOrderHistory = false;
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                              decoration: const BoxDecoration(
+                                border: Border(bottom: BorderSide(color: AppColors.border)),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: Row(
                                 children: [
-                                  Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                                  if (email.isNotEmpty) Text(email, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                                  if (phone.isNotEmpty) Text(phone, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                                  SizedBox(
+                                    width: 155,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                                        Text('PIN $cPin', style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 165,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(email.isEmpty ? '—' : email, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                                        Text(phone.isEmpty ? '—' : phone, style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 90,
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: isMember ? AppColors.emeraldBg : AppColors.borderLight,
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          mem != null ? '${mem['plan'] ?? 'MEMBER'}' : (isMember ? 'Member' : 'Guest'),
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: isMember ? AppColors.emeraldDark : AppColors.textDark,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 65,
+                                    child: Text('$ordersCount', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                                  ),
+                                  SizedBox(
+                                    width: 100,
+                                    child: Text(formatInr(spent), textAlign: TextAlign.right, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textDark)),
+                                  ),
+                                  SizedBox(
+                                    width: 72,
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primaryLight,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: const Text('View', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(formatInr(spent), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
-                                Text('$orders orders', style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
                 ),
-        ),
-      ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -2153,6 +2589,91 @@ class MenuSidebarPanel extends StatelessWidget {
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CustomerInfoRow extends StatelessWidget {
+  final IconData icon;
+  final Color? iconColor;
+  final String label;
+  final String value;
+
+  const _CustomerInfoRow({
+    required this.icon,
+    this.iconColor,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 16, color: iconColor ?? AppColors.primary),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textMuted),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  value,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CustomerStatBox extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _CustomerStatBox({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.primary),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textMuted),
           ),
         ],
       ),

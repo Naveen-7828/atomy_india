@@ -5,6 +5,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Document(collection = "review_videos")
 public class ReviewVideo {
@@ -27,6 +31,59 @@ public class ReviewVideo {
     private Integer likesCount = 0;
     private Integer viewsCount = 0;
     private LocalDateTime createdAt = LocalDateTime.now(ZoneId.of("Asia/Kolkata"));
+    private String originalLanguage;
+    private String translationStatus = "NONE";
+    private Map<String, TranslatedTrack> translations = new HashMap<>();
+
+    public static class CaptionSegment {
+        private double startSec;
+        private double endSec;
+        private String text;
+
+        public CaptionSegment() {}
+
+        public CaptionSegment(double startSec, double endSec, String text) {
+            this.startSec = startSec;
+            this.endSec = endSec;
+            this.text = text;
+        }
+
+        public double getStartSec() { return startSec; }
+        public void setStartSec(double startSec) { this.startSec = startSec; }
+
+        public double getEndSec() { return endSec; }
+        public void setEndSec(double endSec) { this.endSec = endSec; }
+
+        public String getText() { return text; }
+        public void setText(String text) { this.text = text; }
+    }
+
+    public static class TranslatedTrack {
+        private String title;
+        private String description;
+        private List<CaptionSegment> captions = new ArrayList<>();
+        private String dubbedAudioFileId;
+        private String dubbedAudioUrl;
+
+        public TranslatedTrack() {}
+
+        public String getTitle() { return title; }
+        public void setTitle(String title) { this.title = title; }
+
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+
+        public List<CaptionSegment> getCaptions() { return captions; }
+        public void setCaptions(List<CaptionSegment> captions) {
+            this.captions = captions != null ? captions : new ArrayList<>();
+        }
+
+        public String getDubbedAudioFileId() { return dubbedAudioFileId; }
+        public void setDubbedAudioFileId(String dubbedAudioFileId) { this.dubbedAudioFileId = dubbedAudioFileId; }
+
+        public String getDubbedAudioUrl() { return dubbedAudioUrl; }
+        public void setDubbedAudioUrl(String dubbedAudioUrl) { this.dubbedAudioUrl = dubbedAudioUrl; }
+    }
 
     public ReviewVideo() {}
 
@@ -80,4 +137,18 @@ public class ReviewVideo {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public String getOriginalLanguage() { return originalLanguage; }
+    public void setOriginalLanguage(String originalLanguage) { this.originalLanguage = originalLanguage; }
+
+    public String getTranslationStatus() { return translationStatus != null ? translationStatus : "NONE"; }
+    public void setTranslationStatus(String translationStatus) { this.translationStatus = translationStatus; }
+
+    public Map<String, TranslatedTrack> getTranslations() {
+        if (translations == null) translations = new HashMap<>();
+        return translations;
+    }
+    public void setTranslations(Map<String, TranslatedTrack> translations) {
+        this.translations = translations != null ? translations : new HashMap<>();
+    }
 }

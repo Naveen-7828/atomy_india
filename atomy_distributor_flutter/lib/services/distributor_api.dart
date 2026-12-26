@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DistributorApi {
+  static const String envApiBase = String.fromEnvironment('API_BASE', defaultValue: '');
   static const String cloudApiBase = 'https://atomy-india-368j.onrender.com/api';
   static const String localWebApiBase = 'http://localhost:8085/api';
   static const String localEmulatorApiBase = 'http://10.0.2.2:8085/api';
@@ -11,9 +12,12 @@ class DistributorApi {
   static bool _preferCloudFallback = false;
 
   static String get localApiBase =>
-      kIsWeb ? localWebApiBase : localEmulatorApiBase;
+      envApiBase.isNotEmpty ? envApiBase : (kIsWeb ? localWebApiBase : localEmulatorApiBase);
 
   static String get baseUrl {
+    if (envApiBase.isNotEmpty && !_preferCloudFallback) {
+      return envApiBase;
+    }
     if (kIsWeb) {
       final host = Uri.base.host;
       if (host == 'localhost' || host == '127.0.0.1') {
@@ -67,9 +71,10 @@ class DistributorApi {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Duration? timeoutOverride,
   }) async {
     final primary = baseUrl;
-    final isLocalPrimary = primary == localWebApiBase || primary == localEmulatorApiBase;
+    final isLocalPrimary = primary == envApiBase || primary == localWebApiBase || primary == localEmulatorApiBase;
     Future<http.Response> send(String root, Duration timeout) {
       final uri = Uri.parse('$root$path');
       debugPrint('[DistributorApi] $method $uri');
@@ -97,11 +102,11 @@ class DistributorApi {
     try {
       res = await send(
         primary,
-        isLocalPrimary ? const Duration(seconds: 10) : const Duration(seconds: 60),
+        timeoutOverride ?? (isLocalPrimary ? const Duration(seconds: 10) : const Duration(seconds: 60)),
       );
     } catch (e) {
       debugPrint('[DistributorApi] First attempt failed for $path ($primary): $e');
-      if (isLocalPrimary) {
+      if (isLocalPrimary && timeoutOverride == null) {
         debugPrint('[DistributorApi] Local 8085 unavailable, switching to Render');
         _preferCloudFallback = true;
         res = await send(cloudApiBase, const Duration(seconds: 60));
@@ -129,8 +134,12 @@ class DistributorApi {
 
   static Future<dynamic> getJson(String path) => _request('GET', path);
 
-  static Future<dynamic> postJson(String path, Map<String, dynamic> payload) =>
-      _request('POST', path, body: payload);
+  static Future<dynamic> postJson(
+    String path,
+    Map<String, dynamic> payload, {
+    Duration? timeout,
+  }) =>
+      _request('POST', path, body: payload, timeoutOverride: timeout);
 
   static Future<dynamic> putJson(String path, Map<String, dynamic> payload) =>
       _request('PUT', path, body: payload);
@@ -490,7 +499,7 @@ class DistributorApi {
     }
 
     final primary = baseUrl;
-    final isLocalPrimary = primary == localWebApiBase || primary == localEmulatorApiBase;
+    final isLocalPrimary = primary == envApiBase || primary == localWebApiBase || primary == localEmulatorApiBase;
     http.Response res;
     try {
       res = await send(primary, const Duration(seconds: 90));
@@ -514,6 +523,24 @@ class DistributorApi {
 
   static Future<Map<String, dynamic>> likeReviewVideo(String id, {bool increment = true}) async {
     final data = await postJson('/review-videos/${Uri.encodeComponent(id)}/like?increment=$increment', {});
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  static Future<Map<String, dynamic>> translateReviewVideo(String id, {bool force = false}) async {
+    final data = await postJson(
+      '/review-videos/${Uri.encodeComponent(id)}/translate?force=$force',
+      {},
+      timeout: const Duration(seconds: 90),
+    );
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  static Future<Map<String, dynamic>> dubReviewVideo(String id, String lang, {bool force = false}) async {
+    final data = await postJson(
+      '/review-videos/${Uri.encodeComponent(id)}/dub?lang=${Uri.encodeQueryComponent(lang)}&force=$force',
+      {},
+      timeout: const Duration(seconds: 90),
+    );
     return data is Map<String, dynamic> ? data : <String, dynamic>{};
   }
 

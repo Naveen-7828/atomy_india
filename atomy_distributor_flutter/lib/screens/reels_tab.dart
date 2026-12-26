@@ -49,6 +49,39 @@ class _ReelsTabState extends State<ReelsTab> {
   String _category = 'ALL';
   String? _focusProductId;
   int _currentPage = 0;
+  String _lang = 'orig'; // 'orig' | 'en' | 'ta' | 'hi'
+  bool _subtitleEnabled = false;
+  bool _dubEnabled = false;
+  String _dubLang = '';
+  String? _dubbingId;
+  String? _translatingId;
+  String? _translateError;
+  double _currentTimeSec = 0;
+
+  static const List<(String, String)> _langOptions = [
+    ('orig', 'Original'),
+    ('en', 'English'),
+    ('ta', 'தமிழ்'),
+    ('hi', 'हिंदी'),
+  ];
+
+  String _langDisplayLabel(Map<String, dynamic> video, String code) {
+    final orig = '${video['originalLanguage'] ?? ''}'.trim().toLowerCase();
+    String baseName(String c) {
+      if (c == 'en') return 'English';
+      if (c == 'ta') return 'தமிழ்';
+      if (c == 'hi') return 'हिंदी';
+      return 'Original';
+    }
+    if (code == 'orig') {
+      if (orig == 'ta' || orig == 'hi' || orig == 'en') {
+        return '${baseName(orig)} (Original)';
+      }
+      return 'Original';
+    }
+    if (orig == code) return '${baseName(code)} (Original)';
+    return baseName(code);
+  }
 
   static const List<String> _categories = [
     'ALL',
@@ -141,87 +174,8 @@ class _ReelsTabState extends State<ReelsTab> {
     }
   }
 
-  List<Map<String, dynamic>> get _starterVideos {
-    // Match real products from catalog when available so linked cards work immediately
-    Map<String, dynamic>? findByKeyword(String kw) {
-      final k = kw.toLowerCase();
-      for (final p in widget.catalog) {
-        if ('${p['name'] ?? ''}'.toLowerCase().contains(k)) return p;
-      }
-      return widget.catalog.isNotEmpty ? widget.catalog.first : null;
-    }
-
-    final hemo = findByKeyword('hemo');
-    final abs = findByKeyword('absolute');
-    final fame = findByKeyword('fame');
-    final foam = findByKeyword('foam');
-
-    return [
-      {
-        'id': 'sample-1',
-        'title': 'HemoHIM Immunity Guide',
-        'authorName': '@atomy_india_official',
-        'category': 'HemoHIM',
-        'description':
-            'How to explain HemoHIM daily dosage and patent benefits to first-time territory customers.',
-        'productId': '${hemo?['id'] ?? 'D00101'}',
-        'productName': '${hemo?['name'] ?? 'HemoHIM *1set'}',
-        'productImage': '${hemo?['imageUrl'] ?? hemo?['image'] ?? ''}',
-        'videoUrl': 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        'likesCount': 142,
-        'color1': 0xFF0F172A,
-        'color2': 0xFF08267E,
-      },
-      {
-        'id': 'sample-2',
-        'title': 'Absolute CellActive 6-Step Routine',
-        'authorName': '@fic_beauty_academy',
-        'category': 'Beauty',
-        'description':
-            'Quick walkthrough of the Toner, Ampoule, Serum, Lotion, Eye Complex & Cream order.',
-        'productId': '${abs?['id'] ?? 'D00207'}',
-        'productName': '${abs?['name'] ?? 'Absolute Skincare Set'}',
-        'productImage': '${abs?['imageUrl'] ?? abs?['image'] ?? ''}',
-        'videoUrl': '',
-        'likesCount': 210,
-        'color1': 0xFF1E1B4B,
-        'color2': 0xFF312E81,
-      },
-      {
-        'id': 'sample-3',
-        'title': 'The Fame Skincare Unboxing & Tips',
-        'authorName': '@fic_partner_hub',
-        'category': 'Beauty',
-        'description':
-            'Texture demo and key hydrating ingredients your customers ask about most.',
-        'productId': '${fame?['id'] ?? 'D00003'}',
-        'productName': '${fame?['name'] ?? 'The Fame Skincare Set'}',
-        'productImage': '${fame?['imageUrl'] ?? fame?['image'] ?? ''}',
-        'videoUrl': '',
-        'likesCount': 98,
-        'color1': 0xFF064E3B,
-        'color2': 0xFF0F172A,
-      },
-      {
-        'id': 'sample-4',
-        'title': 'Evening Care Deep Cleanse Demo',
-        'authorName': '@forge_india_connect',
-        'category': 'Personal Care',
-        'description':
-            'Show customers the rich micro-foam lather and daily routine benefits.',
-        'productId': '${foam?['id'] ?? 'D00217'}',
-        'productName': '${foam?['name'] ?? 'Evening Care Foam Cleanser'}',
-        'productImage': '${foam?['imageUrl'] ?? foam?['image'] ?? ''}',
-        'videoUrl': '',
-        'likesCount': 76,
-        'color1': 0xFF7C2D12,
-        'color2': 0xFF0F172A,
-      },
-    ];
-  }
-
   List<Map<String, dynamic>> get _filteredVideos {
-    final source = [..._backendVideos, ..._starterVideos];
+    final source = _backendVideos;
     final list = source.where((v) {
       if (_category != 'ALL') {
         final cat = '${v['category'] ?? ''}'.toLowerCase();
@@ -1069,12 +1023,313 @@ class _ReelsTabState extends State<ReelsTab> {
     );
   }
 
+  Future<void> _toggleDubbing(Map<String, dynamic> video, [String? overrideLang]) async {
+    final next = overrideLang != null ? true : !_dubEnabled;
+    final orig = '${video['originalLanguage'] ?? ''}'.trim().toLowerCase();
+    final targetLang = overrideLang ??
+        (_dubLang.isNotEmpty
+            ? _dubLang
+            : (_lang != 'orig' ? _lang : (orig == 'ta' ? 'en' : 'ta')));
+    if (orig.isNotEmpty && targetLang == orig) {
+      setState(() {
+        _dubEnabled = false;
+        _dubLang = targetLang;
+        _translateError = null;
+      });
+      return;
+    }
+    setState(() {
+      _dubEnabled = next;
+      _translateError = null;
+    });
+    if (!next) return;
+    setState(() {
+      _dubLang = targetLang;
+      if (_lang == 'orig') _lang = targetLang;
+    });
+    final id = '${video['id'] ?? ''}';
+    if (id.isEmpty || id.startsWith('sample-')) return;
+    final trans = video['translations'];
+    if (trans is Map && trans[targetLang] is Map && '${(trans[targetLang] as Map)['dubbedAudioUrl'] ?? ''}'.isNotEmpty) {
+      return;
+    }
+    setState(() => _dubbingId = id);
+    try {
+      final updated = await DistributorApi.dubReviewVideo(id, targetLang);
+      if (mounted && updated['translations'] != null) {
+        setState(() {
+          for (var i = 0; i < _backendVideos.length; i++) {
+            if ('${_backendVideos[i]['id'] ?? ''}' == id) {
+              _backendVideos[i] = {
+                ..._backendVideos[i],
+                if (updated['originalLanguage'] != null)
+                  'originalLanguage': updated['originalLanguage'],
+                'translations': updated['translations'],
+              };
+            }
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _translateError = e.toString().replaceFirst('Exception: ', '');
+          _dubEnabled = false;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _dubbingId = null);
+    }
+  }
+
+  Future<void> _toggleSubtitle(Map<String, dynamic> video) async {
+    final next = !_subtitleEnabled;
+    setState(() => _subtitleEnabled = next);
+    if (!next) return;
+    final orig = '${video['originalLanguage'] ?? ''}'.trim().toLowerCase();
+    final targetLang = _lang == 'orig' ? (orig.isNotEmpty ? orig : 'en') : _lang;
+    await _selectLanguage(video, targetLang, enableSub: true);
+  }
+
+  Future<void> _selectLanguage(Map<String, dynamic> video, String targetLang, {bool enableSub = true}) async {
+    setState(() {
+      _lang = targetLang;
+      if (enableSub) _subtitleEnabled = targetLang != 'orig';
+      _translateError = null;
+    });
+    if (targetLang == 'orig') return;
+    final id = '${video['id'] ?? ''}';
+    final trans = video['translations'];
+    if (!(trans is Map && trans[targetLang] != null) && id.isNotEmpty && !id.startsWith('sample-')) {
+      setState(() => _translatingId = id);
+      try {
+        final updated = await DistributorApi.translateReviewVideo(id);
+        if (mounted && updated['translations'] != null) {
+          setState(() {
+            for (var i = 0; i < _backendVideos.length; i++) {
+              if ('${_backendVideos[i]['id'] ?? ''}' == id) {
+                _backendVideos[i] = {
+                  ..._backendVideos[i],
+                  if (updated['originalLanguage'] != null)
+                    'originalLanguage': updated['originalLanguage'],
+                  'translations': updated['translations'],
+                };
+              }
+            }
+          });
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _translateError = e.toString().replaceFirst('Exception: ', '');
+          });
+        }
+      } finally {
+        if (mounted) setState(() => _translatingId = null);
+      }
+    }
+  }
+
+  Future<void> _openLanguageOptionsModal(Map<String, dynamic> video) async {
+    final id = '${video['id'] ?? ''}';
+    final langItems = _langOptions.where((opt) => opt.$1 != 'orig').toList();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0F172A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final currentVideo = _filteredVideos.length > _currentPage
+              ? _filteredVideos[_currentPage]
+              : video;
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'SUBTITLE',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () async {
+                          await _toggleSubtitle(currentVideo);
+                          if (ctx.mounted) setSheetState(() {});
+                        },
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _subtitleEnabled ? const Color(0xFF16A34A) : Colors.white12,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            _subtitleEnabled ? 'ON' : 'OFF',
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _subtitleEnabled ? AppColors.accentGold : Colors.white24,
+                      ),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: (_subtitleEnabled && _lang != 'orig') ? _lang : null,
+                        hint: const Text('Subtitle', style: TextStyle(color: Colors.white60, fontSize: 13)),
+                        isExpanded: true,
+                        dropdownColor: const Color(0xFF1E293B),
+                        iconEnabledColor: Colors.white70,
+                        items: langItems
+                            .map((opt) => DropdownMenuItem<String>(
+                                  value: opt.$1,
+                                  child: Text(
+                                    _langDisplayLabel(currentVideo, opt.$1),
+                                    style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                                  ),
+                                ))
+                            .toList(),
+                        onChanged: (code) async {
+                          if (code == null) return;
+                          await _selectLanguage(currentVideo, code, enableSub: true);
+                          if (ctx.mounted) setSheetState(() {});
+                        },
+                      ),
+                    ),
+                  ),
+                  if (!id.startsWith('sample-')) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'LANGUAGE',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () async {
+                            await _toggleDubbing(currentVideo);
+                            if (ctx.mounted) setSheetState(() {});
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: _dubEnabled ? const Color(0xFF16A34A) : Colors.white12,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              _dubbingId == id ? '...' : (_dubEnabled ? 'ON' : 'OFF'),
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E293B),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: _dubEnabled ? AppColors.accentGold : Colors.white24,
+                        ),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: (_dubEnabled && _dubLang.isNotEmpty) ? _dubLang : null,
+                          hint: const Text('Language', style: TextStyle(color: Colors.white60, fontSize: 13)),
+                          isExpanded: true,
+                          dropdownColor: const Color(0xFF1E293B),
+                          iconEnabledColor: Colors.white70,
+                          items: langItems
+                              .map((opt) => DropdownMenuItem<String>(
+                                    value: opt.$1,
+                                    child: Text(
+                                      _langDisplayLabel(currentVideo, opt.$1),
+                                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                                    ),
+                                  ))
+                              .toList(),
+                          onChanged: (code) async {
+                            if (code == null) return;
+                            await _toggleDubbing(currentVideo, code);
+                            if (ctx.mounted) setSheetState(() {});
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  String _activeCaption(Map<String, dynamic> video) {
+    if (!_subtitleEnabled || _lang == 'orig') return '';
+    final trans = video['translations'];
+    if (trans is! Map) return '';
+    final track = trans[_lang];
+    if (track is! Map) return '';
+    final caps = track['captions'];
+    if (caps is! List || caps.isEmpty) return '';
+    for (final c in caps) {
+      if (c is Map) {
+        final start = double.tryParse('${c['startSec'] ?? 0}') ?? 0;
+        final end = double.tryParse('${c['endSec'] ?? 0}') ?? 0;
+        if (_currentTimeSec >= start && _currentTimeSec <= end) {
+          return '${c['text'] ?? ''}';
+        }
+      }
+    }
+    if (_currentTimeSec == 0 && caps.first is Map) {
+      return '${(caps.first as Map)['text'] ?? ''}';
+    }
+    return '';
+  }
+
   Widget _buildReelsFeed(List<Map<String, dynamic>> videos) {
     return PageView.builder(
       controller: _pageController,
       scrollDirection: Axis.vertical,
       itemCount: videos.length,
-      onPageChanged: (i) => setState(() => _currentPage = i),
+      onPageChanged: (i) => setState(() {
+        _currentPage = i;
+        _currentTimeSec = 0;
+        _translateError = null;
+      }),
       itemBuilder: (context, index) {
         final video = videos[index];
         final id = '${video['id'] ?? index}';
@@ -1092,6 +1347,22 @@ class _ReelsTabState extends State<ReelsTab> {
             : 0;
         final c1 = Color((video['color1'] as int?) ?? 0xFF0F172A);
         final c2 = Color((video['color2'] as int?) ?? 0xFF08267E);
+        final transMap = video['translations'];
+        final activeTrack = (_lang != 'orig' && transMap is Map && transMap[_lang] is Map)
+            ? transMap[_lang] as Map
+            : null;
+        final dubTrackKey = _dubLang.isNotEmpty ? _dubLang : (_lang != 'orig' ? _lang : '');
+        final activeDubTrack = (dubTrackKey.isNotEmpty && transMap is Map && transMap[dubTrackKey] is Map)
+            ? transMap[dubTrackKey] as Map
+            : null;
+        final displayTitle = '${activeTrack?['title'] ?? activeDubTrack?['title'] ?? video['title'] ?? 'Product Review'}';
+        final activeCaption = index == _currentPage ? _activeCaption(video) : '';
+        final isTranslating = _translatingId == id;
+        final isDubbing = _dubbingId == id;
+        final rawDubUrl = (_dubEnabled && index == _currentPage && activeDubTrack != null)
+            ? '${activeDubTrack['dubbedAudioUrl'] ?? ''}'.trim()
+            : '';
+        final dubbedUrl = rawDubUrl.isNotEmpty ? DistributorApi.resolveMediaUrl(rawDubUrl) : '';
 
         return Stack(
           fit: StackFit.expand,
@@ -1100,10 +1371,16 @@ class _ReelsTabState extends State<ReelsTab> {
               _NetworkReelPlayer(
                 key: ValueKey(resolvedUrl),
                 url: resolvedUrl,
+                dubbedAudioUrl: dubbedUrl,
                 isActive: widget.isTabActive && index == _currentPage && !_gridMode,
                 fallbackImage: prodImg,
                 c1: c1,
                 c2: c2,
+                onPositionChanged: (sec) {
+                  if (mounted && index == _currentPage && (sec - _currentTimeSec).abs() >= 0.25) {
+                    setState(() => _currentTimeSec = sec);
+                  }
+                },
               )
             else
               _SampleReelBackdrop(
@@ -1171,6 +1448,13 @@ class _ReelsTabState extends State<ReelsTab> {
                     label: 'Share',
                     onTap: () => _shareVideo(video),
                   ),
+                  const SizedBox(height: 16),
+                  _ReelAction(
+                    icon: Icons.more_vert_rounded,
+                    color: (_subtitleEnabled || _dubEnabled) ? AppColors.accentGold : Colors.white,
+                    label: 'CC / Lang',
+                    onTap: () => _openLanguageOptionsModal(video),
+                  ),
                 ],
               ),
             ),
@@ -1183,6 +1467,35 @@ class _ReelsTabState extends State<ReelsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (activeCaption.isNotEmpty || isTranslating || isDubbing || _translateError != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.78),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: _translateError != null
+                              ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
+                              : Colors.white.withValues(alpha: 0.16),
+                        ),
+                      ),
+                      child: Text(
+                        isDubbing
+                            ? 'Generating AI voice dubbing...'
+                            : isTranslating
+                                ? 'Generating AI subtitles...'
+                                : (activeCaption.isNotEmpty ? activeCaption : _translateError!),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _translateError != null ? const Color(0xFFFDE68A) : Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
                   Row(
                     children: [
                       const CircleAvatar(
@@ -1231,7 +1544,7 @@ class _ReelsTabState extends State<ReelsTab> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${video['title'] ?? 'Product Review'}',
+                    displayTitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1240,15 +1553,6 @@ class _ReelsTabState extends State<ReelsTab> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  if ('${video['description'] ?? ''}'.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      '${video['description']}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.3),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -1356,18 +1660,22 @@ class _ReelsTabState extends State<ReelsTab> {
 
 class _NetworkReelPlayer extends StatefulWidget {
   final String url;
+  final String dubbedAudioUrl;
   final bool isActive;
   final String fallbackImage;
   final Color c1;
   final Color c2;
+  final ValueChanged<double>? onPositionChanged;
 
   const _NetworkReelPlayer({
     super.key,
     required this.url,
+    this.dubbedAudioUrl = '',
     required this.isActive,
     required this.fallbackImage,
     required this.c1,
     required this.c2,
+    this.onPositionChanged,
   });
 
   @override
@@ -1376,6 +1684,9 @@ class _NetworkReelPlayer extends StatefulWidget {
 
 class _NetworkReelPlayerState extends State<_NetworkReelPlayer> {
   VideoPlayerController? _controller;
+  VideoPlayerController? _dubController;
+  String _loadedDubUrl = '';
+  Duration _lastVideoPos = Duration.zero;
   bool _initialized = false;
   bool _muted = false;
   bool _error = false;
@@ -1393,6 +1704,22 @@ class _NetworkReelPlayerState extends State<_NetworkReelPlayer> {
       await ctrl.initialize();
       await ctrl.setLooping(true);
       await ctrl.setVolume(_muted ? 0 : 1);
+      ctrl.addListener(() {
+        final pos = ctrl.value.position;
+        if (widget.isActive && widget.onPositionChanged != null) {
+          widget.onPositionChanged!(pos.inMilliseconds / 1000.0);
+        }
+        final dCtrl = _dubController;
+        if (widget.isActive && dCtrl != null && dCtrl.value.isInitialized) {
+          final looped = pos.inMilliseconds < 600 && _lastVideoPos.inSeconds >= 2;
+          if (looped) {
+            dCtrl.seekTo(pos).then((_) {
+              if (ctrl.value.isPlaying) dCtrl.play();
+            });
+          }
+        }
+        _lastVideoPos = pos;
+      });
       if (mounted) {
         setState(() => _initialized = true);
         if (widget.isActive) ctrl.play();
@@ -1402,21 +1729,70 @@ class _NetworkReelPlayerState extends State<_NetworkReelPlayer> {
     }
   }
 
+  Future<void> _syncDubAudio() async {
+    final dubUrl = widget.dubbedAudioUrl.trim();
+    if (dubUrl.isEmpty) {
+      if (_dubController != null) {
+        await _dubController!.pause();
+        await _dubController!.dispose();
+        _dubController = null;
+        _loadedDubUrl = '';
+      }
+      if (_initialized && _controller != null) {
+        await _controller!.setVolume(_muted ? 0 : 1);
+      }
+      return;
+    }
+
+    if (_loadedDubUrl != dubUrl) {
+      if (_dubController != null) {
+        await _dubController!.dispose();
+        _dubController = null;
+      }
+      _loadedDubUrl = dubUrl;
+      try {
+        final dCtrl = VideoPlayerController.networkUrl(Uri.parse(dubUrl));
+        _dubController = dCtrl;
+        await dCtrl.initialize();
+        if (mounted && _initialized && _controller != null) {
+          final vPos = _controller!.value.position;
+          final dDur = dCtrl.value.duration;
+          if (dDur == Duration.zero || vPos < dDur) {
+            await dCtrl.seekTo(vPos);
+            if (widget.isActive && _controller!.value.isPlaying) {
+              await dCtrl.play();
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (_initialized && _controller != null) {
+      await _controller!.setVolume(0);
+    }
+  }
+
   @override
   void didUpdateWidget(covariant _NetworkReelPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.dubbedAudioUrl != widget.dubbedAudioUrl) {
+      _syncDubAudio();
+    }
     final ctrl = _controller;
     if (ctrl == null || !_initialized) return;
     if (widget.isActive && !ctrl.value.isPlaying) {
       ctrl.play();
+      _dubController?.play();
     } else if (!widget.isActive && ctrl.value.isPlaying) {
       ctrl.pause();
+      _dubController?.pause();
     }
   }
 
   @override
   void dispose() {
     _controller?.dispose();
+    _dubController?.dispose();
     super.dispose();
   }
 
@@ -1442,7 +1818,13 @@ class _NetworkReelPlayerState extends State<_NetworkReelPlayer> {
     return GestureDetector(
       onTap: () {
         setState(() {
-          ctrl.value.isPlaying ? ctrl.pause() : ctrl.play();
+          if (ctrl.value.isPlaying) {
+            ctrl.pause();
+            _dubController?.pause();
+          } else {
+            ctrl.play();
+            _dubController?.play();
+          }
         });
       },
       child: Stack(

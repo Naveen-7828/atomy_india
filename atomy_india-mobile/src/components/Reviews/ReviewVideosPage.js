@@ -21,14 +21,37 @@ import {
   fetchReviewVideosApi,
   uploadReviewVideoApi,
   toggleLikeReviewVideoApi,
+  translateReviewVideoApi,
+  dubReviewVideoApi,
   resolveReviewVideoUrl,
 } from '../../services/api';
 
 const CATEGORIES = ['ALL', 'HemoHIM', 'Health Care', 'Beauty', 'Personal Care', 'Food'];
+const LANG_OPTIONS = [
+  { code: 'orig', label: 'Original' },
+  { code: 'en', label: 'English' },
+  { code: 'ta', label: 'தமிழ்' },
+  { code: 'hi', label: 'हिंदी' },
+];
 
-function VideoPlayerBox({ url, fallbackImage, isActive }) {
+const getLangLabel = (v, code) => {
+  const orig = String(v?.originalLanguage || '').trim().toLowerCase();
+  const base = code === 'en' ? 'English' : code === 'ta' ? 'தமிழ்' : code === 'hi' ? 'हिंदी' : 'Original';
+  if (code === 'orig') {
+    if (orig === 'ta' || orig === 'hi' || orig === 'en') {
+      const origBase = orig === 'en' ? 'English' : orig === 'ta' ? 'தமிழ்' : 'हिंदी';
+      return `${origBase} (Original)`;
+    }
+    return 'Original';
+  }
+  return orig === code ? `${base} (Original)` : base;
+};
+
+function VideoPlayerBox({ url, fallbackImage, isActive, dubbedAudioUrl = '', onTimeUpdate }) {
   const webVideoRef = useRef(null);
+  const webAudioRef = useRef(null);
   const webViewRef = useRef(null);
+  const lastVideoTimeRef = useRef(0);
   const [userPaused, setUserPaused] = useState(false);
 
   useEffect(() => {
@@ -36,8 +59,15 @@ function VideoPlayerBox({ url, fallbackImage, isActive }) {
     if (Platform.OS === 'web' && webVideoRef.current) {
       if (isActive) {
         webVideoRef.current.play().catch(() => {});
+        if (webAudioRef.current && dubbedAudioUrl) {
+          webAudioRef.current.play().catch(() => {});
+        }
       } else {
         webVideoRef.current.pause();
+        if (webAudioRef.current) {
+          webAudioRef.current.pause();
+          try { webAudioRef.current.currentTime = 0; } catch {}
+        }
         try {
           webVideoRef.current.currentTime = 0;
         } catch {}
@@ -45,19 +75,21 @@ function VideoPlayerBox({ url, fallbackImage, isActive }) {
     } else if (Platform.OS !== 'web' && webViewRef.current) {
       webViewRef.current.injectJavaScript(
         isActive
-          ? 'var v=document.querySelector("video");if(v)v.play();true;'
-          : 'var v=document.querySelector("video");if(v){v.pause();v.currentTime=0;}true;'
+          ? 'var v=document.querySelector("video"),a=document.querySelector("audio");if(v)v.play();if(a)a.play();true;'
+          : 'var v=document.querySelector("video"),a=document.querySelector("audio");if(v){v.pause();v.currentTime=0;}if(a){a.pause();a.currentTime=0;}true;'
       );
     }
-  }, [isActive]);
+  }, [isActive, dubbedAudioUrl]);
 
   const togglePlayPause = () => {
     if (Platform.OS === 'web' && webVideoRef.current) {
       if (webVideoRef.current.paused) {
         webVideoRef.current.play().catch(() => {});
+        if (webAudioRef.current && dubbedAudioUrl) webAudioRef.current.play().catch(() => {});
         setUserPaused(false);
       } else {
         webVideoRef.current.pause();
+        if (webAudioRef.current) webAudioRef.current.pause();
         setUserPaused(true);
       }
     } else if (Platform.OS !== 'web' && webViewRef.current) {
@@ -65,8 +97,8 @@ function VideoPlayerBox({ url, fallbackImage, isActive }) {
       setUserPaused(next);
       webViewRef.current.injectJavaScript(
         next
-          ? 'var v=document.querySelector("video");if(v)v.pause();true;'
-          : 'var v=document.querySelector("video");if(v)v.play();true;'
+          ? 'var v=document.querySelector("video"),a=document.querySelector("audio");if(v)v.pause();if(a)a.pause();true;'
+          : 'var v=document.querySelector("video"),a=document.querySelector("audio");if(v)v.play();if(a)a.play();true;'
       );
     }
   };
@@ -97,11 +129,53 @@ function VideoPlayerBox({ url, fallbackImage, isActive }) {
           playsInline
           loop
           autoPlay={isActive}
-          muted={false}
+          muted={Boolean(dubbedAudioUrl)}
           onPlay={() => setUserPaused(false)}
           onPause={() => setUserPaused(true)}
+          onTimeUpdate={(e) => {
+            if (isActive) {
+              const t = e.currentTarget.currentTime || 0;
+              const prevT = lastVideoTimeRef.current;
+              lastVideoTimeRef.current = t;
+              if (onTimeUpdate) onTimeUpdate(t);
+              const audEl = webAudioRef.current;
+              if (audEl && dubbedAudioUrl && audEl.duration) {
+                const looped = t < 0.8 && prevT > 2.0;
+                if (looped) {
+                  try { audEl.currentTime = t; } catch {}
+                  if (!e.currentTarget.paused) audEl.play().catch(() => {});
+                } else if (!audEl.paused) {
+                  if (t >= audEl.duration) {
+                    audEl.pause();
+                  } else if (Math.abs((audEl.currentTime || 0) - t) > 0.65) {
+                    try { audEl.currentTime = t; } catch {}
+                  }
+                }
+              }
+            }
+          }}
           style={{ width: '100%', height: '100%', objectFit: 'cover', backgroundColor: '#000' }}
         />
+        {dubbedAudioUrl ? (
+          <audio
+            ref={webAudioRef}
+            src={dubbedAudioUrl}
+            autoPlay={isActive}
+            onLoadedMetadata={(e) => {
+              const vidEl = webVideoRef.current;
+              const audEl = e.currentTarget;
+              if (vidEl && audEl) {
+                const t = vidEl.currentTime || 0;
+                if (!audEl.duration || t < audEl.duration) {
+                  try { audEl.currentTime = t; } catch {}
+                  if (isActive && !vidEl.paused) audEl.play().catch(() => {});
+                } else {
+                  audEl.pause();
+                }
+              }
+            }}
+          />
+        ) : null}
         {userPaused && (
           <View style={[styles.playCircle, { position: 'absolute' }]}>
             <Ionicons name="play" size={38} color="#FFFFFF" />
@@ -143,6 +217,13 @@ export default function ReviewVideosPage({
   const [activeIndex, setActiveIndex] = useState(0);
   const [likedIds, setLikedIds] = useState({});
   const [savedIds, setSavedIds] = useState({});
+  const [lang, setLang] = useState('orig'); // 'orig' | 'en' | 'ta' | 'hi'
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [dubEnabled, setDubEnabled] = useState(false);
+  const [dubbingId, setDubbingId] = useState('');
+  const [translatingId, setTranslatingId] = useState('');
+  const [translateError, setTranslateError] = useState('');
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
 
   // Upload flow state
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
@@ -180,58 +261,8 @@ export default function ReviewVideosPage({
     loadVideos();
   }, []);
 
-  const starterVideos = useMemo(() => {
-    const findProd = (kw) =>
-      catalog.find((p) => String(p.name || '').toLowerCase().includes(kw)) || catalog[0] || {};
-    const hemo = findProd('hemo');
-    const abs = findProd('absolute');
-    const fame = findProd('fame');
-    return [
-      {
-        id: 'sample-1',
-        title: 'HemoHIM Daily Immunity Demo',
-        authorName: '@atomy_india_official',
-        authorRole: 'PARTNER',
-        category: 'HemoHIM',
-        description: 'Daily botanical immunity guide & packaging overview.',
-        productId: hemo.id || 'D00101',
-        productName: hemo.name || 'HemoHIM *1set',
-        productImage: hemo.image || hemo.imageUrl || '',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        likesCount: 142,
-      },
-      {
-        id: 'sample-2',
-        title: 'Absolute CellActive 6-Step Routine',
-        authorName: '@fic_beauty_academy',
-        authorRole: 'PARTNER',
-        category: 'Beauty',
-        description: 'Step-by-step skincare application sequence for best results.',
-        productId: abs.id || 'D00207',
-        productName: abs.name || 'Absolute Skincare Set',
-        productImage: abs.image || abs.imageUrl || '',
-        videoUrl: '',
-        likesCount: 210,
-      },
-      {
-        id: 'sample-3',
-        title: 'The Fame Skincare Set Review',
-        authorName: 'Verified Buyer',
-        authorRole: 'CUSTOMER',
-        category: 'Beauty',
-        description: 'Honest unboxing and hydration review from customer.',
-        productId: fame.id || 'D00003',
-        productName: fame.name || 'The Fame Skincare Set',
-        productImage: fame.image || fame.imageUrl || '',
-        videoUrl: '',
-        likesCount: 98,
-      },
-    ];
-  }, [catalog]);
-
   const filteredVideos = useMemo(() => {
-    const all = [...videos, ...starterVideos];
-    return all.filter((v) => {
+    return videos.filter((v) => {
       if (category !== 'ALL') {
         if (!String(v.category || '').toLowerCase().includes(category.toLowerCase())) {
           return false;
@@ -244,7 +275,7 @@ export default function ReviewVideosPage({
       }
       return true;
     });
-  }, [videos, starterVideos, category, search]);
+  }, [videos, category, search]);
 
   const handleToggleLike = async (v) => {
     const id = String(v.id || '');
@@ -266,6 +297,101 @@ export default function ReviewVideosPage({
     try {
       await Share.share({ message: msg });
     } catch {}
+  };
+
+  const handleToggleDubbing = async (v) => {
+    const next = !dubEnabled;
+    setDubEnabled(next);
+    if (!next) return;
+    const targetLang = lang === 'orig' ? (v.originalLanguage || 'en') : lang;
+    if (lang === 'orig') setLang(targetLang);
+    const id = String(v.id || '');
+    if (id.startsWith('sample-') || v.translations?.[targetLang]?.dubbedAudioUrl) return;
+    setDubbingId(id);
+    setTranslateError('');
+    try {
+      const updated = await dubReviewVideoApi(id, targetLang);
+      if (updated && updated.translations) {
+        setVideos((prev) =>
+          prev.map((item) =>
+            String(item.id) === id
+              ? {
+                  ...item,
+                  originalLanguage: updated.originalLanguage || item.originalLanguage,
+                  translations: updated.translations,
+                }
+              : item
+          )
+        );
+      }
+    } catch (e) {
+      const msg = e?.message || 'Voice dubbing failed';
+      setTranslateError(msg);
+      setDubEnabled(false);
+    } finally {
+      setDubbingId('');
+    }
+  };
+
+  const handleSelectLanguage = async (v, targetLang) => {
+    setLang(targetLang);
+    setLangMenuOpen(false);
+    setTranslateError('');
+    if (targetLang === 'orig') {
+      setDubEnabled(false);
+      return;
+    }
+    const id = String(v.id || '');
+    if (!v.translations?.[targetLang] && !id.startsWith('sample-')) {
+      setTranslatingId(id);
+      try {
+        const updated = await translateReviewVideoApi(id);
+        if (updated && updated.translations) {
+          setVideos((prev) =>
+            prev.map((item) =>
+              String(item.id) === id
+                ? {
+                    ...item,
+                    originalLanguage: updated.originalLanguage || item.originalLanguage,
+                    translations: updated.translations,
+                  }
+                : item
+            )
+          );
+        }
+      } catch (e) {
+        const msg = e?.message || 'AI translation unavailable';
+        setTranslateError(msg);
+        onToast && onToast(msg, 'error');
+      } finally {
+        setTranslatingId('');
+      }
+    }
+    if (dubEnabled && !id.startsWith('sample-') && !v.translations?.[targetLang]?.dubbedAudioUrl) {
+      setDubbingId(id);
+      try {
+        const updated = await dubReviewVideoApi(id, targetLang);
+        if (updated && updated.translations) {
+          setVideos((prev) =>
+            prev.map((item) =>
+              String(item.id) === id ? { ...item, translations: updated.translations } : item
+            )
+          );
+        }
+      } catch (e) {
+        setTranslateError(e?.message || 'Voice dubbing failed');
+      } finally {
+        setDubbingId('');
+      }
+    }
+  };
+
+  const getActiveCaption = (v) => {
+    if (lang === 'orig') return '';
+    const track = v.translations?.[lang];
+    const caps = Array.isArray(track?.captions) ? track.captions : [];
+    const hit = caps.find((c) => currentTimeSec >= Number(c.startSec || 0) && currentTimeSec <= Number(c.endSec || 0));
+    return hit?.text || (caps.length > 0 && currentTimeSec === 0 ? caps[0].text : '');
   };
 
   const handlePickVideo = async (fromCamera) => {
@@ -484,6 +610,16 @@ export default function ReviewVideosPage({
             const isCust = String(item.authorRole || '').toUpperCase() === 'CUSTOMER';
             const prod = catalog.find((p) => String(p.id) === String(item.productId));
             const mediaUrl = resolveReviewVideoUrl(item.videoUrl);
+            const activeTrack = lang !== 'orig' ? item.translations?.[lang] : null;
+            const displayTitle = activeTrack?.title || item.title;
+            const displayDesc = activeTrack?.description || item.description;
+            const activeCaption = index === activeIndex ? getActiveCaption(item) : '';
+            const isTranslating = translatingId === id;
+            const isDubbing = dubbingId === id;
+            const dubbedUrl =
+              dubEnabled && index === activeIndex && activeTrack?.dubbedAudioUrl
+                ? resolveReviewVideoUrl(activeTrack.dubbedAudioUrl)
+                : '';
 
             return (
               <View style={{ height: reelHeight, backgroundColor: '#000000' }}>
@@ -491,6 +627,8 @@ export default function ReviewVideosPage({
                   url={mediaUrl}
                   fallbackImage={item.productImage || prod?.image || ''}
                   isActive={index === activeIndex && !gridMode}
+                  dubbedAudioUrl={dubbedUrl}
+                  onTimeUpdate={setCurrentTimeSec}
                 />
 
                 {/* Right Actions */}
@@ -524,15 +662,66 @@ export default function ReviewVideosPage({
 
                 {/* Bottom Info + Linked Product */}
                 <View style={styles.bottomInfo}>
+                  {(activeCaption || isTranslating || isDubbing || (index === activeIndex && translateError)) ? (
+                    <View style={styles.subtitleBox}>
+                      <Text style={styles.subtitleTxt}>
+                        {isDubbing
+                          ? 'Generating AI voice dubbing...'
+                          : isTranslating
+                            ? 'Generating AI subtitles...'
+                            : activeCaption || translateError}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                    <TouchableOpacity
+                      style={[styles.langDropdownBtn, { marginBottom: 0 }, lang !== 'orig' && styles.langPillActive]}
+                      onPress={() => setLangMenuOpen(true)}
+                    >
+                      <Ionicons
+                        name="language-outline"
+                        size={14}
+                        color={lang !== 'orig' ? '#000000' : '#FFFFFF'}
+                      />
+                      <Text
+                        style={[
+                          styles.langPillTxt,
+                          lang !== 'orig' && { color: '#000000', fontWeight: '800' },
+                        ]}
+                      >
+                        {isTranslating ? 'Translating...' : getLangLabel(item, lang)}
+                      </Text>
+                      <Ionicons
+                        name="chevron-down"
+                        size={14}
+                        color={lang !== 'orig' ? '#000000' : '#CBD5E1'}
+                      />
+                    </TouchableOpacity>
+                    {!id.startsWith('sample-') && (
+                      <TouchableOpacity
+                        style={[styles.langDropdownBtn, { marginBottom: 0 }, dubEnabled && { backgroundColor: '#16A34A', borderColor: '#16A34A' }]}
+                        onPress={() => handleToggleDubbing(item)}
+                      >
+                        <Ionicons
+                          name={dubEnabled ? 'volume-high-outline' : 'volume-mute-outline'}
+                          size={14}
+                          color="#FFFFFF"
+                        />
+                        <Text style={styles.langPillTxt}>
+                          {isDubbing ? 'Dubbing...' : dubEnabled ? 'Dub ON' : 'Dub'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                   <View style={styles.authorRow}>
                     <Text style={styles.authorTxt}>{item.authorName || 'Atomy Member'}</Text>
                     <View style={[styles.roleBadge, { backgroundColor: isCust ? '#16A34A' : '#08267E' }]}>
                       <Text style={styles.roleTxt}>{isCust ? 'Verified Customer' : 'FIC Partner'}</Text>
                     </View>
                   </View>
-                  <Text style={styles.reelTitle} numberOfLines={2}>{item.title}</Text>
-                  {item.description ? (
-                    <Text style={styles.reelDesc} numberOfLines={2}>{item.description}</Text>
+                  <Text style={styles.reelTitle} numberOfLines={2}>{displayTitle}</Text>
+                  {displayDesc ? (
+                    <Text style={styles.reelDesc} numberOfLines={2}>{displayDesc}</Text>
                   ) : null}
 
                   {(item.productName || prod) ? (
@@ -565,6 +754,37 @@ export default function ReviewVideosPage({
           }}
         />
       )}
+
+      {/* Language Dropdown Modal */}
+      <Modal visible={langMenuOpen} transparent animationType="fade" onRequestClose={() => setLangMenuOpen(false)}>
+        <TouchableOpacity style={styles.modalBg} activeOpacity={1} onPress={() => setLangMenuOpen(false)}>
+          <View style={styles.catDialog}>
+            <Text style={styles.dialogTitle}>Subtitle & Title Language</Text>
+            {(() => {
+              const activeVideo = filteredVideos[activeIndex] || {};
+              const orig = String(activeVideo.originalLanguage || '').trim().toLowerCase();
+              return LANG_OPTIONS.filter((opt) => {
+                if ((orig === 'ta' || orig === 'hi' || orig === 'en') && opt.code === 'orig') return false;
+                return true;
+              }).map((opt) => {
+                const active = lang === opt.code || (lang === 'orig' && orig === opt.code);
+                return (
+                  <TouchableOpacity
+                    key={opt.code}
+                    style={[styles.catRow, active && styles.catRowActive]}
+                    onPress={() => handleSelectLanguage(activeVideo, opt.code)}
+                  >
+                    <Text style={[styles.catRowTxt, active && { color: '#F59E0B', fontWeight: '800' }]}>
+                      {getLangLabel(activeVideo, opt.code)}
+                    </Text>
+                    {active && <Ionicons name="checkmark" size={18} color="#F59E0B" />}
+                  </TouchableOpacity>
+                );
+              });
+            })()}
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Category Modal */}
       <Modal visible={catMenuOpen} transparent animationType="fade" onRequestClose={() => setCatMenuOpen(false)}>
@@ -789,4 +1009,29 @@ const styles = StyleSheet.create({
   pillChoiceTxt: { fontSize: 12, fontWeight: '700', color: '#334155' },
   submitBtn: { backgroundColor: '#08267E', borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 10 },
   submitBtnTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  langDropdownBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+    backgroundColor: 'rgba(15,23,42,0.78)',
+    marginBottom: 8,
+  },
+  langPillActive: { backgroundColor: '#F59E0B', borderColor: '#F59E0B' },
+  langPillTxt: { color: '#E2E8F0', fontSize: 11, fontWeight: '700' },
+  subtitleBox: {
+    backgroundColor: 'rgba(0,0,0,0.76)',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+  },
+  subtitleTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '600', textAlign: 'center' },
 });

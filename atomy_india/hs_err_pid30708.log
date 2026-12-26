@@ -1,0 +1,1604 @@
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (mmap) failed to map 65536 bytes. Error detail: Failed to commit metaspace.
+# Possible reasons:
+#   The system is out of physical RAM or swap space
+#   This process is running with CompressedOops enabled, and the Java Heap may be blocking the growth of the native heap
+# Possible solutions:
+#   Reduce memory load on the system
+#   Increase physical memory or swap space
+#   Check if swap backing store is full
+#   Decrease Java heap size (-Xmx/-Xms)
+#   Decrease number of Java threads
+#   Decrease Java thread stack sizes (-Xss)
+#   Set larger code cache with -XX:ReservedCodeCacheSize=
+#   JVM is running with Zero Based Compressed Oops mode in which the Java heap is
+#     placed in the first 32GB address space. The Java Heap base address is the
+#     maximum limit for the native heap growth. Please use -XX:HeapBaseMinAddress
+#     to set the Java Heap base and to place the Java Heap above 32GB virtual address.
+# This output file may be truncated or incomplete.
+#
+#  Out of Memory Error (virtualSpaceNode.cpp:113), pid=30708, tid=27716
+#
+# JRE version: OpenJDK Runtime Environment Temurin-21.0.8+9 (21.0.8+9) (build 21.0.8+9-LTS)
+# Java VM: OpenJDK 64-Bit Server VM Temurin-21.0.8+9 (21.0.8+9-LTS, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -XX:+ShowCodeDetailsInExceptionMessages com.example.atomy_india.AtomyIndiaApplication
+
+Host: 12th Gen Intel(R) Core(TM) i5-12450H, 12 cores, 15G,  Windows 11 , 64 bit Build 26100 (10.0.26100.9974)
+Time: Sat Dec 26 12:36:50 2026 India Standard Time elapsed time: 1492.743806 seconds (0d 0h 24m 52s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x0000025b7efd4f90):  JavaThread "http-nio-8085-exec-7" daemon [_thread_in_vm, id=27716, stack(0x0000005c3c200000,0x0000005c3c300000) (1024K)]
+
+Stack: [0x0000005c3c200000,0x0000005c3c300000]
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+V  [jvm.dll+0x6d2449]
+V  [jvm.dll+0x8ae341]
+V  [jvm.dll+0x8b08be]
+V  [jvm.dll+0x8b0fa3]
+V  [jvm.dll+0x280c96]
+V  [jvm.dll+0x8aa07e]
+V  [jvm.dll+0x6745b5]
+V  [jvm.dll+0x1e5b2c]
+V  [jvm.dll+0x1e58fe]
+V  [jvm.dll+0x676eb2]
+V  [jvm.dll+0x676cd2]
+V  [jvm.dll+0x674f8e]
+V  [jvm.dll+0x27dba6]
+V  [jvm.dll+0x728505]
+V  [jvm.dll+0x72904f]
+V  [jvm.dll+0x3c65b8]
+V  [jvm.dll+0x3c53a7]
+V  [jvm.dll+0x3c5348]
+V  [jvm.dll+0x5d8f19]
+V  [jvm.dll+0x5d7e1c]
+V  [jvm.dll+0x3daf25]
+V  [jvm.dll+0x3da59d]
+C  0x0000025b075497a0
+
+The last pc belongs to invokestatic (printed below).
+Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
+j  org.apache.tomcat.websocket.WsWebSocketContainer.getInstalledExtensions()Ljava/util/Set;+0
+j  org.springframework.web.socket.server.standard.StandardWebSocketUpgradeStrategy.getInstalledExtensions(Ljakarta/websocket/WebSocketContainer;)Ljava/util/List;+9
+j  org.springframework.web.socket.server.standard.StandardWebSocketUpgradeStrategy.getSupportedExtensions(Lorg/springframework/http/server/ServerHttpRequest;)Ljava/util/List;+23
+j  org.springframework.web.socket.server.support.AbstractHandshakeHandler.doHandshake(Lorg/springframework/http/server/ServerHttpRequest;Lorg/springframework/http/server/ServerHttpResponse;Lorg/springframework/web/socket/WebSocketHandler;Ljava/util/Map;)Z+345
+j  org.springframework.web.socket.server.support.WebSocketHttpRequestHandler.handleRequest(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;)V+143
+j  org.springframework.web.servlet.mvc.HttpRequestHandlerAdapter.handle(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljava/lang/Object;)Lorg/springframework/web/servlet/ModelAndView;+6
+j  org.springframework.web.servlet.DispatcherServlet.doDispatch(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;)V+184
+j  org.springframework.web.servlet.DispatcherServlet.doService(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;)V+216
+j  org.springframework.web.servlet.FrameworkServlet.processRequest(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;)V+70
+j  org.springframework.web.servlet.FrameworkServlet.doGet(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;)V+3
+j  jakarta.servlet.http.HttpServlet.service(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;)V+287
+j  org.springframework.web.servlet.FrameworkServlet.service(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;)V+20
+j  jakarta.servlet.http.HttpServlet.service(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+37
+j  org.apache.catalina.core.ApplicationFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+162
+j  org.apache.tomcat.websocket.server.WsFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+21
+j  org.apache.catalina.core.ApplicationFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+69
+j  org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+22
+j  org.springframework.security.web.FilterChainProxy.lambda$doFilterInternal$2(Lorg/springframework/security/web/firewall/FirewalledRequest;Ljakarta/servlet/FilterChain;Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+35
+j  org.springframework.security.web.FilterChainProxy$$Lambda+0x0000025b107fafc8.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+10
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076bf4 [0x0000025b00076160+0x0000000000000a94]
+j  org.springframework.security.web.access.intercept.AuthorizationFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+147
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+3
+j  org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+10
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.session.SessionManagementFilter.doFilter(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+223
+j  org.springframework.security.web.session.SessionManagementFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+10
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.authentication.AnonymousAuthenticationFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+33
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+19
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.savedrequest.RequestCacheAwareFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+32
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+83
+j  org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+10
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.web.filter.CorsFilter.doFilterInternal(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+43
+j  org.springframework.web.filter.OncePerRequestFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+150
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+29
+j  org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+21
+j  org.springframework.web.filter.OncePerRequestFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+150
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+59
+j  org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+10
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+55
+j  org.springframework.web.filter.OncePerRequestFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+150
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+10
+j  org.springframework.web.filter.OncePerRequestFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+150
+J 13340 c1 org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V (113 bytes) @ 0x0000025b00076b24 [0x0000025b00076160+0x00000000000009c4]
+j  org.springframework.security.web.FilterChainProxy.doFilterInternal(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+163
+j  org.springframework.security.web.FilterChainProxy.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+48
+j  org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+63
+j  org.springframework.web.filter.ServletRequestPathFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+25
+j  org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+63
+j  org.springframework.web.filter.CompositeFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+14
+j  org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration$CompositeFilterChainProxy.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+7
+j  org.springframework.web.filter.DelegatingFilterProxy.invokeDelegate(Ljakarta/servlet/Filter;Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+5
+j  org.springframework.web.filter.DelegatingFilterProxy.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+98
+j  org.apache.catalina.core.ApplicationFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+69
+j  org.springframework.web.filter.RequestContextFilter.doFilterInternal(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+21
+j  org.springframework.web.filter.OncePerRequestFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+150
+j  org.apache.catalina.core.ApplicationFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+69
+j  org.springframework.web.filter.FormContentFilter.doFilterInternal(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+38
+j  org.springframework.web.filter.OncePerRequestFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+150
+j  org.apache.catalina.core.ApplicationFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+69
+j  org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(Ljakarta/servlet/http/HttpServletRequest;Ljakarta/servlet/http/HttpServletResponse;Ljakarta/servlet/FilterChain;)V+53
+j  org.springframework.web.filter.OncePerRequestFilter.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;Ljakarta/servlet/FilterChain;)V+150
+j  org.apache.catalina.core.ApplicationFilterChain.doFilter(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V+69
+j  org.apache.catalina.core.StandardWrapperValve.invoke(Lorg/apache/catalina/connector/Request;Lorg/apache/catalina/connector/Response;)V+510
+j  org.apache.catalina.core.StandardContextValve.invoke(Lorg/apache/catalina/connector/Request;Lorg/apache/catalina/connector/Response;)V+124
+j  org.apache.catalina.authenticator.AuthenticatorBase.invoke(Lorg/apache/catalina/connector/Request;Lorg/apache/catalina/connector/Response;)V+221
+j  org.apache.catalina.core.StandardHostValve.invoke(Lorg/apache/catalina/connector/Request;Lorg/apache/catalina/connector/Response;)V+125
+j  org.apache.catalina.valves.ErrorReportValve.invoke(Lorg/apache/catalina/connector/Request;Lorg/apache/catalina/connector/Response;)V+6
+j  org.apache.catalina.core.StandardEngineValve.invoke(Lorg/apache/catalina/connector/Request;Lorg/apache/catalina/connector/Response;)V+59
+j  org.apache.catalina.connector.CoyoteAdapter.service(Lorg/apache/coyote/Request;Lorg/apache/coyote/Response;)V+179
+j  org.apache.coyote.http11.Http11Processor.service(Lorg/apache/tomcat/util/net/SocketWrapperBase;)Lorg/apache/tomcat/util/net/AbstractEndpoint$Handler$SocketState;+796
+j  org.apache.coyote.AbstractProcessorLight.process(Lorg/apache/tomcat/util/net/SocketWrapperBase;Lorg/apache/tomcat/util/net/SocketEvent;)Lorg/apache/tomcat/util/net/AbstractEndpoint$Handler$SocketState;+155
+j  org.apache.coyote.AbstractProtocol$ConnectionHandler.process(Lorg/apache/tomcat/util/net/SocketWrapperBase;Lorg/apache/tomcat/util/net/SocketEvent;)Lorg/apache/tomcat/util/net/AbstractEndpoint$Handler$SocketState;+477
+j  org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun()V+222
+j  org.apache.tomcat.util.net.SocketProcessorBase.run()V+32
+j  org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(Lorg/apache/tomcat/util/threads/ThreadPoolExecutor$Worker;)V+92
+j  org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run()V+5
+j  org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run()V+4
+j  java.lang.Thread.runWith(Ljava/lang/Object;Ljava/lang/Runnable;)V+5 java.base@21.0.8
+j  java.lang.Thread.run()V+19 java.base@21.0.8
+v  ~StubRoutines::call_stub 0x0000025b0753100d
+invokestatic  184 invokestatic  [0x0000025b07549700, 0x0000025b075499c8]  712 bytes
+[MachCode]
+  0x0000025b07549700: 4883 ec08 | c5fa 1104 | 24eb 1f48 | 83ec 10c5 | fb11 0424 | eb14 4883 | ec10 4889 | 0424 48c7 
+  0x0000025b07549720: 4424 0800 | 0000 00eb | 0150 4c89 | 6dc0 410f | b755 0148 | 8b4d d0c1 | e202 8b5c | d138 c1eb 
+  0x0000025b07549740: 1081 e3ff | 0000 0081 | fbb8 0000 | 000f 84b4 | 0000 00bb | b800 0000 | e805 0000 | 00e9 9900 
+  0x0000025b07549760: 0000 488b | d348 8d44 | 2408 4c89 | 6dc0 498b | cfc5 f877 | 4989 afa8 | 0300 0049 | 8987 9803 
+  0x0000025b07549780: 0000 4883 | ec20 40f6 | c40f 0f84 | 1900 0000 | 4883 ec08 | 48b8 30a5 | 0e3d fd7f | 0000 ffd0 
+  0x0000025b075497a0: 4883 c408 | e90c 0000 | 0048 b830 | a50e 3dfd | 7f00 00ff | d048 83c4 | 2049 c787 | 9803 0000 
+  0x0000025b075497c0: 0000 0000 | 49c7 87a8 | 0300 0000 | 0000 0049 | c787 a003 | 0000 0000 | 0000 c5f8 | 7749 837f 
+  0x0000025b075497e0: 0800 0f84 | 0500 0000 | e913 77fe | ff4c 8b6d | c04c 8b75 | c84e 8d74 | f500 c341 | 0fb7 5501 
+  0x0000025b07549800: 488b 4dd0 | c1e2 0248 | 8b5c d140 | 488b 5b08 | 488b 5b08 | 488b 5b18 | 80bb 3101 | 0000 040f 
+  0x0000025b07549820: 840d 0000 | 004c 3bbb | 3801 0000 | 0f85 21ff | ffff 488b | 5cd1 408b | 54d1 50c1 | ea1c 49ba 
+  0x0000025b07549840: 4053 9d3d | fd7f 0000 | 498b 14d2 | 5248 8b45 | d848 85c0 | 0f84 1200 | 0000 4883 | 4008 0148 
+  0x0000025b07549860: 8358 0800 | 4883 c010 | 4889 45d8 | 488b 45d8 | 4885 c00f | 843d 0100 | 0080 78f0 | 0a0f 8533 
+  0x0000025b07549880: 0100 0048 | 83c0 084c | 8b68 f841 | 83ed 0041 | 83fd 020f | 8c12 0100 | 004c 8b6b | 0845 0fb7 
+  0x0000025b075498a0: 6d2e 4c2b | 2841 83ed | 014e 8b6c | ec08 4d85 | ed75 0ef6 | 4008 0175 | 58f0 4883 | 4808 01eb 
+  0x0000025b075498c0: 5045 8b6d | 0849 ba00 | 0000 0f5b | 0200 004d | 03ea 4d8b | d54c 3368 | 0849 f7c5 | fcff ffff 
+  0x0000025b075498e0: 742f 41f6 | c502 7529 | 4883 7808 | 0074 1e48 | 8378 0801 | 7417 4d8b | ea4c 3368 | 0849 f7c5 
+  0x0000025b07549900: fcff ffff | 740b 4883 | 4808 02eb | 044c 8968 | 0848 83c0 | 104c 8b68 | e841 83ed | 0241 83fd 
+  0x0000025b07549920: 020f 8c84 | 0000 004c | 8b6b 0845 | 0fb7 6d2e | 4c2b 2841 | 83ed 014e | 8b6c ec08 | 4d85 ed75 
+  0x0000025b07549940: 0ef6 4008 | 0175 58f0 | 4883 4808 | 01eb 5045 | 8b6d 0849 | ba00 0000 | 0f5b 0200 | 004d 03ea 
+  0x0000025b07549960: 4d8b d54c | 3368 0849 | f7c5 fcff | ffff 742f | 41f6 c502 | 7529 4883 | 7808 0074 | 1e48 8378 
+  0x0000025b07549980: 0801 7417 | 4d8b ea4c | 3368 0849 | f7c5 fcff | ffff 740b | 4883 4808 | 02eb 044c | 8968 0848 
+  0x0000025b075499a0: 83c0 104c | 8b68 d841 | 83ed 0441 | c1e5 0349 | 03c5 4889 | 45d8 4c8d | 6c24 084c | 896d f0ff 
+  0x0000025b075499c0: 6350 660f | 1f44 0000 
+[/MachCode]
+
+Compiled method (c1) 1492847 13340       3       org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter (113 bytes)
+ total in heap  [0x0000025b00075e90,0x0000025b000773d8] = 5448
+ relocation     [0x0000025b00075ff0,0x0000025b00076150] = 352
+ main code      [0x0000025b00076160,0x0000025b00076e50] = 3312
+ stub code      [0x0000025b00076e50,0x0000025b00076f08] = 184
+ oops           [0x0000025b00076f08,0x0000025b00076f20] = 24
+ metadata       [0x0000025b00076f20,0x0000025b00076f80] = 96
+ scopes data    [0x0000025b00076f80,0x0000025b00077148] = 456
+ scopes pcs     [0x0000025b00077148,0x0000025b00077378] = 560
+ dependencies   [0x0000025b00077378,0x0000025b00077388] = 16
+ nul chk table  [0x0000025b00077388,0x0000025b000773d8] = 80
+
+[Constant Pool (empty)]
+
+[MachCode]
+[Entry Point]
+  # {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain'
+  # this:     rdx:rdx   = 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain'
+  # parm0:    r8:r8     = 'jakarta/servlet/ServletRequest'
+  # parm1:    r9:r9     = 'jakarta/servlet/ServletResponse'
+  #           [sp+0xc0]  (sp of caller)
+  0x0000025b00076160: 448b 5208 | 49bb 0000 | 000f 5b02 | 0000 4d03 | d34c 3bd0 
+
+  0x0000025b00076174: ;   {runtime_call ic_miss_stub}
+  0x0000025b00076174: 0f85 0686 | 5007 660f | 1f44 0000 
+[Verified Entry Point]
+  0x0000025b00076180: 8984 2400 | 80ff ff55 | 4881 ecb0 | 0000 0090 | 4181 7f20 | 2b00 0000 
+
+  0x0000025b00076198: ;   {runtime_call StubRoutines (final stubs)}
+  0x0000025b00076198: 7405 e8c1 | eb4e 0748 | 8994 2480 
+
+  0x0000025b000761a4: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000761a4: 0000 0048 | be00 e68f | 7d5b 0200 | 008b becc | 0000 0083 | c702 89be | cc00 0000 | 81e7 fe07 
+  0x0000025b000761c4: 0000 85ff | 0f84 440a | 0000 8b72 | 108b 7a0c 
+
+  0x0000025b000761d4: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000761d4: 3bf7 48bf | 00e6 8f7d | 5b02 0000 | 48c7 c320 | 0100 0074 | 0748 c7c3 | 1001 0000 | 488b 041f 
+  0x0000025b000761f4: 488d 4001 | 4889 041f | 0f84 4009 | 0000 4c89 | 8c24 9000 | 0000 4c89 | 8424 8800 | 0000 ffc6 
+  0x0000025b00076214: 8972 108b | 7a18 48c1 | e703 483b | 0748 8bdf 
+
+  0x0000025b00076224: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b00076224: 48b8 00e6 | 8f7d 5b02 | 0000 8b5b | 0849 ba00 | 0000 0f5b | 0200 0049 | 03da 483b | 9878 0100 
+  0x0000025b00076244: 0075 0d48 | 8380 8001 | 0000 01e9 | 6000 0000 | 483b 9888 | 0100 0075 | 0d48 8380 | 9001 0000 
+  0x0000025b00076264: 01e9 4a00 | 0000 4883 | b878 0100 | 0000 7517 | 4889 9878 | 0100 0048 | c780 8001 | 0000 0100 
+  0x0000025b00076284: 0000 e929 | 0000 0048 | 83b8 8801 | 0000 0075 | 1748 8998 | 8801 0000 | 48c7 8090 | 0100 0001 
+  0x0000025b000762a4: 0000 00e9 | 0800 0000 | 4883 8068 | 0100 0001 | ffce 4c8b | c648 8bd7 | 9048 b8d0 | a70b 0f5b 
+  0x0000025b000762c4: ;   {virtual_call}
+  0x0000025b000762c4: 0200 00e8 
+
+  0x0000025b000762c8: ; ImmutableOopMap {[128]=Oop [136]=Oop [144]=Oop }
+                      ;*invokeinterface get {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@43 (line 380)
+  0x0000025b000762c8: 5408 af07 
+
+  0x0000025b000762cc: ;   {other}
+  0x0000025b000762cc: 0f1f 8400 | 3c04 0000 | 4885 c075 
+
+  0x0000025b000762d8: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000762d8: 1648 ba00 | e68f 7d5b | 0200 0080 | 8a99 0100 | 0001 e9e7 
+
+  0x0000025b000762ec: ;   {metadata('jakarta/servlet/Filter')}
+  0x0000025b000762ec: 0000 0048 | bfd8 4e2b | 105b 0200 | 008b 5008 | 49ba 0000 | 000f 5b02 | 0000 4903 | d248 3b7a 
+  0x0000025b0007630c: 200f 841a | 0000 0048 | 3bd7 0f84 | 1100 0000 
+
+  0x0000025b0007631c: ;   {runtime_call slow_subtype_check Runtime1 stub}
+  0x0000025b0007631c: 5257 e85d | c95c 075a | 5a85 d20f | 848d 0000 
+
+  0x0000025b0007632c: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b0007632c: 0048 ba00 | e68f 7d5b | 0200 008b | 7808 49ba | 0000 000f | 5b02 0000 | 4903 fa48 | 3bba b001 
+  0x0000025b0007634c: 0000 750d | 4883 82b8 | 0100 0001 | e979 0000 | 0048 3bba | c001 0000 | 750d 4883 | 82c8 0100 
+  0x0000025b0007636c: 0001 e963 | 0000 0048 | 83ba b001 | 0000 0075 | 1748 89ba | b001 0000 | 48c7 82b8 | 0100 0001 
+  0x0000025b0007638c: 0000 00e9 | 4200 0000 | 4883 bac0 | 0100 0000 | 7517 4889 | bac0 0100 | 0048 c782 | c801 0000 
+  0x0000025b000763ac: 0100 0000 | e921 0000 | 00e9 1c00 
+
+  0x0000025b000763b8: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000763b8: 0000 48ba | 00e6 8f7d | 5b02 0000 | 4883 aaa0 | 0100 0001 | e967 0800 | 00e9 0000 | 0000 488b 
+  0x0000025b000763d8: f048 89b4 | 2498 0000 
+
+  0x0000025b000763e0: ;   {oop(a 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog'{0x0000000705bdc600})}
+  0x0000025b000763e0: 0049 b800 | c6bd 0507 | 0000 0049 
+
+  0x0000025b000763ec: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000763ec: 8bd0 48bf | 00e6 8f7d | 5b02 0000 
+
+  0x0000025b000763f8: ;   {metadata('org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b000763f8: 49ba e87b | 0310 5b02 | 0000 4c89 | 97e8 0100 | 0048 8387 | f001 0000 
+
+  0x0000025b00076410: ;   {metadata(method data for {method} {0x0000025b7a5519c8} 'isTraceEnabled' '()Z' in 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b00076410: 0148 bad8 | e58d 7a5b | 0200 008b | bacc 0000 | 0083 c702 | 89ba cc00 | 0000 81e7 | feff 1f00 
+  0x0000025b00076430: 85ff 0f84 | 0908 0000 
+
+  0x0000025b00076438: ; implicit exception: dispatches to 0x0000025b00076c62
+  0x0000025b00076438: 418b 500c | 48c1 e203 
+
+  0x0000025b00076440: ;   {metadata(method data for {method} {0x0000025b7a5519c8} 'isTraceEnabled' '()Z' in 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b00076440: 49b8 d8e5 | 8d7a 5b02 | 0000 4983 | 8010 0100 
+
+  0x0000025b00076450: ;   {metadata(method data for {method} {0x0000025b7a4d1e38} 'access$000' '()Lorg/slf4j/Marker;' in 'org/apache/commons/logging/impl/Slf4jLogFactory')}
+  0x0000025b00076450: 0001 49b8 | 70e7 8d7a | 5b02 0000 | 418b b8cc | 0000 0083 | c702 4189 | b8cc 0000 | 0081 e7fe 
+  0x0000025b00076470: ff1f 0085 | ff0f 84ec | 0700 0048 | 85d2 0f84 | 2800 0000 
+
+  0x0000025b00076484: ;   {metadata('ch/qos/logback/classic/Logger')}
+  0x0000025b00076484: 48b8 6024 | 0210 5b02 | 0000 8b7a | 0849 ba00 | 0000 0f5b | 0200 0049 | 03fa 483b | c70f 85e1 
+  0x0000025b000764a4: 0700 00e9 | 0000 0000 | 4c8b c248 | 3b02 4c8b 
+
+  0x0000025b000764b4: ;   {metadata(method data for {method} {0x0000025b7a5519c8} 'isTraceEnabled' '()Z' in 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b000764b4: c248 bfd8 | e58d 7a5b | 0200 0048 | 8387 3801 
+
+  0x0000025b000764c4: ;   {oop(a 'org/slf4j/helpers/BasicMarker'{0x000000070553c5c8})}
+  0x0000025b000764c4: 0000 0149 | b8c8 c553 | 0507 0000 | 0066 0f1f 
+
+  0x0000025b000764d4: ;   {optimized virtual_call}
+  0x0000025b000764d4: 4400 00e8 
+
+  0x0000025b000764d8: ; ImmutableOopMap {[128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokeinterface isTraceEnabled {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.apache.commons.logging.impl.Slf4jLogFactory$Slf4jLocationAwareLog::isTraceEnabled@7 (line 117)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@55 (line 381)
+  0x0000025b000764d8: 049c 0a08 
+
+  0x0000025b000764dc: ;   {other}
+  0x0000025b000764dc: 0f1f 8400 | 4c06 0001 | 83e0 0185 
+
+  0x0000025b000764e8: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000764e8: c048 ba00 | e68f 7d5b | 0200 0048 | c7c6 1002 | 0000 7407 | 48c7 c620 | 0200 0048 | 8b3c 3248 
+  0x0000025b00076508: 8d7f 0148 | 893c 320f | 843f 0500 | 0048 8bb4 | 2498 0000 | 0048 3b06 
+
+  0x0000025b00076520: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b00076520: 488b fe48 | bb00 e68f | 7d5b 0200 | 008b 7f08 | 49ba 0000 | 000f 5b02 | 0000 4903 | fa48 3bbb 
+  0x0000025b00076540: 4002 0000 | 750d 4883 | 8348 0200 | 0001 e960 | 0000 0048 | 3bbb 5002 | 0000 750d | 4883 8358 
+  0x0000025b00076560: 0200 0001 | e94a 0000 | 0048 83bb | 4002 0000 | 0075 1748 | 89bb 4002 | 0000 48c7 | 8348 0200 
+  0x0000025b00076580: 0001 0000 | 00e9 2900 | 0000 4883 | bb50 0200 | 0000 7517 | 4889 bb50 | 0200 0048 | c783 5802 
+  0x0000025b000765a0: 0000 0100 | 0000 e908 | 0000 0048 | 8383 3002 | 0000 0148 
+
+  0x0000025b000765b4: ;   {optimized virtual_call}
+  0x0000025b000765b4: 8bd6 90e8 
+
+  0x0000025b000765b8: ; ImmutableOopMap {[128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokeinterface getClass {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@64 (line 382)
+  0x0000025b000765b8: c484 5007 
+
+  0x0000025b000765bc: ;   {other}
+  0x0000025b000765bc: 0f1f 8400 | 2c07 0002 
+
+  0x0000025b000765c4: ; implicit exception: dispatches to 0x0000025b00076c97
+  0x0000025b000765c4: 483b 0048 
+
+  0x0000025b000765c8: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000765c8: 8bd0 48be | 00e6 8f7d | 5b02 0000 | 4883 8668 | 0200 0001 
+
+  0x0000025b000765dc: ;   {optimized virtual_call}
+  0x0000025b000765dc: 488b d0e8 
+
+  0x0000025b000765e0: ; ImmutableOopMap {[128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokevirtual getSimpleName {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@69 (line 382)
+  0x0000025b000765e0: 9c84 5007 
+
+  0x0000025b000765e4: ;   {other}
+  0x0000025b000765e4: 0f1f 8400 | 5407 0003 | 4c8b c048 | 8b94 2480 | 0000 0044 
+
+  0x0000025b000765f8: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000765f8: 8b4a 1048 | be00 e68f | 7d5b 0200 | 0048 8386 | a002 0000 
+
+  0x0000025b0007660c: ;   {metadata(method data for {method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b0007660c: 0148 be18 | 1e11 7a5b | 0200 008b | becc 0000 | 0083 c702 | 89be cc00 | 0000 81e7 | feff 1f00 
+  0x0000025b0007662c: 85ff 0f84 | 6806 0000 | 4183 f980 
+
+  0x0000025b00076638: ;   {metadata(method data for {method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b00076638: 48be 181e | 117a 5b02 | 0000 48c7 | c710 0100 | 007c 0748 | c7c7 2001 | 0000 488b | 043e 488d 
+  0x0000025b00076658: 4001 4889 | 043e 0f8c | 3000 0000 | 4183 f97f 
+
+  0x0000025b00076668: ;   {metadata(method data for {method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b00076668: 48be 181e | 117a 5b02 | 0000 48c7 | c740 0100 | 007e 0748 | c7c7 3001 | 0000 488b | 043e 488d 
+  0x0000025b00076688: 4001 4889 | 043e 0f8e | 0f01 0000 
+
+  0x0000025b00076694: ;   {metadata('java/lang/Integer')}
+  0x0000025b00076694: 488b da48 | ba50 6002 | 0f5b 0200 | 0049 8b87 | b801 0000 | 488d 7810 | 493b bfc8 | 0100 000f 
+  0x0000025b000766b4: 8704 0600 | 0049 89bf | b801 0000 | 48c7 0001 | 0000 0048 | 8bca 49ba | 0000 000f | 5b02 0000 
+  0x0000025b000766d4: 492b ca89 | 4808 4833 | c989 480c | 4833 c948 
+
+  0x0000025b000766e4: ;   {metadata(method data for {method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b000766e4: 8bd0 48be | 181e 117a | 5b02 0000 | 4883 8650 | 0100 0001 
+
+  0x0000025b000766f8: ;   {metadata(method data for {method} {0x0000025b0f418d30} '<init>' '(I)V' in 'java/lang/Integer')}
+  0x0000025b000766f8: 48ba a81f | 117a 5b02 | 0000 8bb2 | cc00 0000 | 83c6 0289 | b2cc 0000 | 0081 e6fe | ff1f 0085 
+  0x0000025b00076718: f60f 84ab | 0500 0048 
+
+  0x0000025b00076720: ;   {metadata(method data for {method} {0x0000025b0f418d30} '<init>' '(I)V' in 'java/lang/Integer')}
+  0x0000025b00076720: 8bd0 48be | a81f 117a | 5b02 0000 | 4883 8610 | 0100 0001 
+
+  0x0000025b00076734: ;   {metadata(method data for {method} {0x0000025b0f4198d8} '<init>' '()V' in 'java/lang/Number')}
+  0x0000025b00076734: 48ba f866 | 107a 5b02 | 0000 8bb2 | cc00 0000 | 83c6 0289 | b2cc 0000 | 0081 e6fe | ff1f 0085 
+  0x0000025b00076754: f60f 8490 | 0500 0048 
+
+  0x0000025b0007675c: ;   {metadata(method data for {method} {0x0000025b0f4198d8} '<init>' '()V' in 'java/lang/Number')}
+  0x0000025b0007675c: 8bd0 48be | f866 107a | 5b02 0000 | 4883 8610 | 0100 0001 
+
+  0x0000025b00076770: ;   {metadata(method data for {method} {0x0000025b0f476c60} '<init>' '()V' in 'java/lang/Object')}
+  0x0000025b00076770: 48ba 207d | 007a 5b02 | 0000 8bb2 | cc00 0000 | 83c6 0289 | b2cc 0000 | 0081 e6fe | ff1f 0085 
+  0x0000025b00076790: f60f 8475 | 0500 0044 | 8948 0c4c | 8bc8 e923 | 0000 0048 | 8bda 4181 | c180 0000 
+
+  0x0000025b000767ac: ;   {oop(a 'java/lang/Integer'[256] {0x0000000704e30f10})}
+  0x0000025b000767ac: 0048 ba10 | 0fe3 0407 | 0000 004d | 63c9 428b | 548a 1048 | c1e2 034c | 8bca 448b 
+
+  0x0000025b000767c8: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000767c8: 5b0c 48ba | 00e6 8f7d | 5b02 0000 | 4883 82b0 | 0200 0001 
+
+  0x0000025b000767dc: ;   {metadata(method data for {method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b000767dc: 48ba 181e | 117a 5b02 | 0000 8bb2 | cc00 0000 | 83c6 0289 | b2cc 0000 | 0081 e6fe | ff1f 0085 
+  0x0000025b000767fc: f60f 842f | 0500 0041 
+
+  0x0000025b00076804: ;   {metadata(method data for {method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b00076804: 83fb 8048 | ba18 1e11 | 7a5b 0200 | 0048 c7c6 | 1001 0000 | 7c07 48c7 | c620 0100 | 0048 8b3c 
+  0x0000025b00076824: 3248 8d7f | 0148 893c | 320f 8c30 | 0000 0041 
+
+  0x0000025b00076834: ;   {metadata(method data for {method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b00076834: 83fb 7f48 | ba18 1e11 | 7a5b 0200 | 0048 c7c6 | 4001 0000 | 7e07 48c7 | c630 0100 | 0048 8b3c 
+  0x0000025b00076854: 3248 8d7f | 0148 893c | 320f 8e09 
+
+  0x0000025b00076860: ;   {metadata('java/lang/Integer')}
+  0x0000025b00076860: 0100 0048 | ba50 6002 | 0f5b 0200 | 0049 8b87 | b801 0000 | 488d 7810 | 493b bfc8 | 0100 000f 
+  0x0000025b00076880: 87ce 0400 | 0049 89bf | b801 0000 | 48c7 0001 | 0000 0048 | 8bca 49ba | 0000 000f | 5b02 0000 
+  0x0000025b000768a0: 492b ca89 | 4808 4833 | c989 480c | 4833 c948 
+
+  0x0000025b000768b0: ;   {metadata(method data for {method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b000768b0: 8bd0 48bf | 181e 117a | 5b02 0000 | 4883 8750 | 0100 0001 
+
+  0x0000025b000768c4: ;   {metadata(method data for {method} {0x0000025b0f418d30} '<init>' '(I)V' in 'java/lang/Integer')}
+  0x0000025b000768c4: 48ba a81f | 117a 5b02 | 0000 8bba | cc00 0000 | 83c7 0289 | bacc 0000 | 0081 e7fe | ff1f 0085 
+  0x0000025b000768e4: ff0f 8475 | 0400 0048 
+
+  0x0000025b000768ec: ;   {metadata(method data for {method} {0x0000025b0f418d30} '<init>' '(I)V' in 'java/lang/Integer')}
+  0x0000025b000768ec: 8bd0 48bf | a81f 117a | 5b02 0000 | 4883 8710 | 0100 0001 
+
+  0x0000025b00076900: ;   {metadata(method data for {method} {0x0000025b0f4198d8} '<init>' '()V' in 'java/lang/Number')}
+  0x0000025b00076900: 48ba f866 | 107a 5b02 | 0000 8bba | cc00 0000 | 83c7 0289 | bacc 0000 | 0081 e7fe | ff1f 0085 
+  0x0000025b00076920: ff0f 845a | 0400 0048 
+
+  0x0000025b00076928: ;   {metadata(method data for {method} {0x0000025b0f4198d8} '<init>' '()V' in 'java/lang/Number')}
+  0x0000025b00076928: 8bd0 48bf | f866 107a | 5b02 0000 | 4883 8710 | 0100 0001 
+
+  0x0000025b0007693c: ;   {metadata(method data for {method} {0x0000025b0f476c60} '<init>' '()V' in 'java/lang/Object')}
+  0x0000025b0007693c: 48ba 207d | 007a 5b02 | 0000 8bba | cc00 0000 | 83c7 0289 | bacc 0000 | 0081 e7fe | ff1f 0085 
+  0x0000025b0007695c: ff0f 843f | 0400 0044 | 8958 0ce9 | 2000 0000 | 4181 c380 
+
+  0x0000025b00076970: ;   {oop(a 'java/lang/Integer'[256] {0x0000000704e30f10})}
+  0x0000025b00076970: 0000 0048 | ba10 0fe3 | 0407 0000 | 004d 63db 
+
+  0x0000025b00076980: ; implicit exception: dispatches to 0x0000025b00076dc3
+  0x0000025b00076980: 428b 549a | 1048 c1e2 | 0348 8bc2 
+
+  0x0000025b0007698c: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b0007698c: 48bf 00e6 | 8f7d 5b02 | 0000 4883 | 87c0 0200 
+
+  0x0000025b0007699c: ;   {oop("Invoking %s (%d/%d)"{0x000000070732c198})}
+  0x0000025b0007699c: 0001 48bf | 98c1 3207 | 0700 0000 | 488b d748 
+
+  0x0000025b000769ac: ;   {static_call}
+  0x0000025b000769ac: 8bf8 90e8 
+
+  0x0000025b000769b0: ; ImmutableOopMap {[128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokestatic format {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@95 (line 383)
+  0x0000025b000769b0: cc86 5007 
+
+  0x0000025b000769b4: ;   {other}
+  0x0000025b000769b4: 0f1f 8400 | 240b 0004 
+
+  0x0000025b000769bc: ;   {oop(a 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog'{0x0000000705bdc600})}
+  0x0000025b000769bc: 48ba 00c6 | bd05 0700 | 0000 4c8b 
+
+  0x0000025b000769c8: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b000769c8: c249 b900 | e68f 7d5b 
+
+  0x0000025b000769d0: ;   {metadata('org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b000769d0: 0200 0049 | bae8 7b03 | 105b 0200 | 004d 8991 | e002 0000 | 4983 81e8 | 0200 0001 
+
+  0x0000025b000769ec: ;   {metadata(method data for {method} {0x0000025b7a551c18} 'trace' '(Ljava/lang/Object;)V' in 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b000769ec: 49b8 7870 | 797b 5b02 | 0000 458b | 88cc 0000 | 0041 83c1 | 0245 8988 | cc00 0000 | 4181 e1fe 
+  0x0000025b00076a0c: ff1f 0045 | 85c9 0f84 | b003 0000 
+
+  0x0000025b00076a18: ;   {metadata(method data for {method} {0x0000025b7a551c18} 'trace' '(Ljava/lang/Object;)V' in 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b00076a18: 4c8b c249 | b978 7079 | 7b5b 0200 | 0049 8381 | 1001 0000 | 0141 b800 | 0000 004c 
+
+  0x0000025b00076a34: ;   {oop(nullptr)}
+  0x0000025b00076a34: 8bc8 48bf | 0000 0000 | 0000 0000 | 0f1f 8000 
+
+  0x0000025b00076a44: ;   {optimized virtual_call}
+  0x0000025b00076a44: 0000 00e8 
+
+  0x0000025b00076a48: ; ImmutableOopMap {[128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokespecial log {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.apache.commons.logging.impl.Slf4jLogFactory$Slf4jLocationAwareLog::trace@4 (line 131)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@98 (line 383)
+  0x0000025b00076a48: 3480 5007 
+
+  0x0000025b00076a4c: ;   {other}
+  0x0000025b00076a4c: 0f1f 8400 | bc0b 0005 | 488b b424 | 9800 0000 
+
+  0x0000025b00076a5c: ; implicit exception: dispatches to 0x0000025b00076de9
+  0x0000025b00076a5c: 483b 064c 
+
+  0x0000025b00076a60: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b00076a60: 8bc6 49b9 | 00e6 8f7d | 5b02 0000 | 458b 4008 | 49ba 0000 | 000f 5b02 | 0000 4d03 | c24d 3b81 
+  0x0000025b00076a80: 1803 0000 | 750d 4983 | 8120 0300 | 0001 e960 | 0000 004d | 3b81 2803 | 0000 750d | 4983 8130 
+  0x0000025b00076aa0: 0300 0001 | e94a 0000 | 0049 83b9 | 1803 0000 | 0075 174d | 8981 1803 | 0000 49c7 | 8120 0300 
+  0x0000025b00076ac0: 0001 0000 | 00e9 2900 | 0000 4983 | b928 0300 | 0000 7517 | 4d89 8128 | 0300 0049 | c781 3003 
+  0x0000025b00076ae0: 0000 0100 | 0000 e908 | 0000 0049 | 8381 0803 | 0000 014c | 8b84 2488 | 0000 004c | 8b8c 2490 
+  0x0000025b00076b00: 0000 0048 | 8bbc 2480 | 0000 0048 | 8bd6 0f1f | 8000 0000 | 0048 b8f0 | 6adf 525b 
+
+  0x0000025b00076b1c: ;   {virtual_call}
+  0x0000025b00076b1c: 0200 00e8 
+
+  0x0000025b00076b20: ; ImmutableOopMap {}
+                      ;*invokeinterface doFilter {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@107 (line 385)
+  0x0000025b00076b20: 7c6e 5d07 
+
+  0x0000025b00076b24: ;   {other}
+  0x0000025b00076b24: 0f1f 8400 | 940c 0006 | 4881 c4b0 | 0000 005d 
+
+  0x0000025b00076b34: ;   {poll_return}
+  0x0000025b00076b34: 493b a748 | 0400 000f | 87ad 0200 | 00c3 8b52 | 1448 c1e2 | 0348 3b02 
+
+  0x0000025b00076b4c: ;   {metadata(method data for {method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b00076b4c: 488b f248 | bf00 e68f | 7d5b 0200 | 008b 7608 | 49ba 0000 | 000f 5b02 | 0000 4903 | f248 3bb7 
+  0x0000025b00076b6c: 4001 0000 | 750d 4883 | 8748 0100 | 0001 e960 | 0000 0048 | 3bb7 5001 | 0000 750d | 4883 8758 
+  0x0000025b00076b8c: 0100 0001 | e94a 0000 | 0048 83bf | 4001 0000 | 0075 1748 | 89b7 4001 | 0000 48c7 | 8748 0100 
+  0x0000025b00076bac: 0001 0000 | 00e9 2900 | 0000 4883 | bf50 0100 | 0000 7517 | 4889 b750 | 0100 0048 | c787 5801 
+  0x0000025b00076bcc: 0000 0100 | 0000 e908 | 0000 0048 | 8387 3001 | 0000 0166 | 0f1f 4400 | 0048 b820 | 68df 525b 
+  0x0000025b00076bec: ;   {virtual_call}
+  0x0000025b00076bec: 0200 00e8 
+
+  0x0000025b00076bf0: ; ImmutableOopMap {}
+                      ;*invokeinterface doFilter {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@17 (line 376)
+  0x0000025b00076bf0: 4541 5007 
+
+  0x0000025b00076bf4: ;   {other}
+  0x0000025b00076bf4: 0f1f 8400 | 640d 0007 | 4881 c4b0 | 0000 005d 
+
+  0x0000025b00076c04: ;   {poll_return}
+  0x0000025b00076c04: 493b a748 | 0400 000f | 87f8 0100 
+
+  0x0000025b00076c10: ;   {metadata({method} {0x0000025b7d69ce60} 'doFilter' '(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V' in 'org/springframework/security/web/FilterChainProxy$VirtualFilterChain')}
+  0x0000025b00076c10: 00c3 49ba | 58ce 697d | 5b02 0000 | 4c89 5424 | 0848 c704 | 24ff ffff 
+
+  0x0000025b00076c28: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076c28: ffe8 52e7 
+
+  0x0000025b00076c2c: ; ImmutableOopMap {rdx=Oop r8=Oop r9=Oop [128]=Oop }
+                      ;*synchronization entry
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@-1 (line 375)
+  0x0000025b00076c2c: 5c07 e99b 
+
+  0x0000025b00076c30: ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076c30: f5ff ffe8 
+
+  0x0000025b00076c34: ; ImmutableOopMap {rdx=Oop rdi=Oop [128]=Oop [136]=Oop [144]=Oop }
+                      ;*invokeinterface get {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@43 (line 380)
+  0x0000025b00076c34: c88c 5c07 | 4889 0424 
+
+  0x0000025b00076c3c: ;   {runtime_call throw_class_cast_exception Runtime1 stub}
+  0x0000025b00076c3c: e83f ba5c 
+
+  0x0000025b00076c40: ; ImmutableOopMap {[128]=Oop [136]=Oop [144]=Oop }
+                      ;*checkcast {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@48 (line 380)
+                      ;   {metadata({method} {0x0000025b7a5519c8} 'isTraceEnabled' '()Z' in 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b00076c40: 0749 bac0 | 1955 7a5b | 0200 004c | 8954 2408 | 48c7 0424 | ffff ffff 
+
+  0x0000025b00076c58: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076c58: e823 e75c 
+
+  0x0000025b00076c5c: ; ImmutableOopMap {rsi=Oop r8=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - org.apache.commons.logging.impl.Slf4jLogFactory$Slf4jLocationAwareLog::isTraceEnabled@-1 (line 117)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@55 (line 381)
+  0x0000025b00076c5c: 07e9 d6f7 
+
+  0x0000025b00076c60: ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076c60: ffff e899 
+
+  0x0000025b00076c64: ; ImmutableOopMap {rsi=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*getfield logger {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) org.apache.commons.logging.impl.Slf4jLogFactory$Slf4jLocationAwareLog::isTraceEnabled@1 (line 117)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@55 (line 381)
+                      ;   {metadata({method} {0x0000025b7a4d1e38} 'access$000' '()Lorg/slf4j/Marker;' in 'org/apache/commons/logging/impl/Slf4jLogFactory')}
+  0x0000025b00076c64: 8c5c 0749 | ba30 1e4d | 7a5b 0200 | 004c 8954 | 2408 48c7 | 0424 ffff 
+
+  0x0000025b00076c7c: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076c7c: ffff e8fd 
+
+  0x0000025b00076c80: ; ImmutableOopMap {rsi=Oop rdx=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - org.apache.commons.logging.impl.Slf4jLogFactory::access$000@-1 (line 43)
+                      ; - org.apache.commons.logging.impl.Slf4jLogFactory$Slf4jLocationAwareLog::isTraceEnabled@4 (line 117)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@55 (line 381)
+  0x0000025b00076c80: e65c 07e9 | f3f7 ffff 
+
+  0x0000025b00076c88: ;   {runtime_call throw_incompatible_class_change_error Runtime1 stub}
+  0x0000025b00076c88: e8f3 bc5c 
+
+  0x0000025b00076c8c: ; ImmutableOopMap {rsi=Oop rdx=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokeinterface isTraceEnabled {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.apache.commons.logging.impl.Slf4jLogFactory$Slf4jLocationAwareLog::isTraceEnabled@7 (line 117)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@55 (line 381)
+                      ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076c8c: 07e8 6e8c 
+
+  0x0000025b00076c90: ; ImmutableOopMap {rsi=Oop rdx=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokeinterface isTraceEnabled {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.apache.commons.logging.impl.Slf4jLogFactory$Slf4jLocationAwareLog::isTraceEnabled@7 (line 117)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@55 (line 381)
+                      ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076c90: 5c07 e869 
+
+  0x0000025b00076c94: ; ImmutableOopMap {rsi=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokeinterface getClass {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@64 (line 382)
+                      ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076c94: 8c5c 07e8 
+
+  0x0000025b00076c98: ; ImmutableOopMap {rax=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokevirtual getSimpleName {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@69 (line 382)
+  0x0000025b00076c98: 648c 5c07 
+
+  0x0000025b00076c9c: ;   {metadata({method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b00076c9c: 49ba 9885 | 410f 5b02 | 0000 4c89 | 5424 0848 | c704 24ff 
+
+  0x0000025b00076cb0: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076cb0: ffff ffe8 
+
+  0x0000025b00076cb4: ; ImmutableOopMap {r8=Oop rdx=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - java.lang.Integer::valueOf@-1 (line 1081)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@85 (line 383)
+  0x0000025b00076cb4: c8e6 5c07 | e977 f9ff | ff48 8bd2 
+
+  0x0000025b00076cc0: ;   {runtime_call fast_new_instance Runtime1 stub}
+  0x0000025b00076cc0: e83b 955c 
+
+  0x0000025b00076cc4: ; ImmutableOopMap {r8=Oop rbx=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*new {reexecute=0 rethrow=0 return_oop=0}
+                      ; - java.lang.Integer::valueOf@23 (line 1083)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@85 (line 383)
+  0x0000025b00076cc4: 07e9 19fa 
+
+  0x0000025b00076cc8: ;   {metadata({method} {0x0000025b0f418d30} '<init>' '(I)V' in 'java/lang/Integer')}
+  0x0000025b00076cc8: ffff 49ba | 288d 410f | 5b02 0000 | 4c89 5424 | 0848 c704 | 24ff ffff 
+
+  0x0000025b00076ce0: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076ce0: ffe8 9ae6 
+
+  0x0000025b00076ce4: ; ImmutableOopMap {r8=Oop rbx=Oop rax=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - java.lang.Integer::<init>@-1 (line 1106)
+                      ; - java.lang.Integer::valueOf@28 (line 1083)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@85 (line 383)
+  0x0000025b00076ce4: 5c07 e934 
+
+  0x0000025b00076ce8: ;   {metadata({method} {0x0000025b0f4198d8} '<init>' '()V' in 'java/lang/Number')}
+  0x0000025b00076ce8: faff ff49 | bad0 9841 | 0f5b 0200 | 004c 8954 | 2408 48c7 | 0424 ffff 
+
+  0x0000025b00076d00: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076d00: ffff e879 
+
+  0x0000025b00076d04: ; ImmutableOopMap {r8=Oop rbx=Oop rax=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - java.lang.Number::<init>@-1 (line 59)
+                      ; - java.lang.Integer::<init>@1 (line 1106)
+                      ; - java.lang.Integer::valueOf@28 (line 1083)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@85 (line 383)
+  0x0000025b00076d04: e65c 07e9 | 4ffa ffff 
+
+  0x0000025b00076d0c: ;   {metadata({method} {0x0000025b0f476c60} '<init>' '()V' in 'java/lang/Object')}
+  0x0000025b00076d0c: 49ba 586c | 470f 5b02 | 0000 4c89 | 5424 0848 | c704 24ff 
+
+  0x0000025b00076d20: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076d20: ffff ffe8 
+
+  0x0000025b00076d24: ; ImmutableOopMap {r8=Oop rbx=Oop rax=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - java.lang.Object::<init>@-1 (line 45)
+                      ; - java.lang.Number::<init>@1 (line 59)
+                      ; - java.lang.Integer::<init>@1 (line 1106)
+                      ; - java.lang.Integer::valueOf@28 (line 1083)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@85 (line 383)
+  0x0000025b00076d24: 58e6 5c07 | e96a faff 
+
+  0x0000025b00076d2c: ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076d2c: ffe8 ce8b 
+
+  0x0000025b00076d30: ; ImmutableOopMap {r8=Oop rbx=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*aaload {reexecute=0 rethrow=0 return_oop=0}
+                      ; - java.lang.Integer::valueOf@21 (line 1082)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@85 (line 383)
+                      ;   {metadata({method} {0x0000025b0f4185a0} 'valueOf' '(I)Ljava/lang/Integer;' in 'java/lang/Integer')}
+  0x0000025b00076d30: 5c07 49ba | 9885 410f | 5b02 0000 | 4c89 5424 | 0848 c704 | 24ff ffff 
+
+  0x0000025b00076d48: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076d48: ffe8 32e6 
+
+  0x0000025b00076d4c: ; ImmutableOopMap {r8=Oop rbx=Oop r9=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - java.lang.Integer::valueOf@-1 (line 1081)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@92 (line 383)
+  0x0000025b00076d4c: 5c07 e9b0 | faff ff48 
+
+  0x0000025b00076d54: ;   {runtime_call fast_new_instance Runtime1 stub}
+  0x0000025b00076d54: 8bd2 e8a5 
+
+  0x0000025b00076d58: ; ImmutableOopMap {r8=Oop rbx=Oop r9=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*new {reexecute=0 rethrow=0 return_oop=0}
+                      ; - java.lang.Integer::valueOf@23 (line 1083)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@92 (line 383)
+  0x0000025b00076d58: 945c 07e9 | 4ffb ffff 
+
+  0x0000025b00076d60: ;   {metadata({method} {0x0000025b0f418d30} '<init>' '(I)V' in 'java/lang/Integer')}
+  0x0000025b00076d60: 49ba 288d | 410f 5b02 | 0000 4c89 | 5424 0848 | c704 24ff 
+
+  0x0000025b00076d74: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076d74: ffff ffe8 
+
+  0x0000025b00076d78: ; ImmutableOopMap {r8=Oop rbx=Oop r9=Oop rax=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - java.lang.Integer::<init>@-1 (line 1106)
+                      ; - java.lang.Integer::valueOf@28 (line 1083)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@92 (line 383)
+  0x0000025b00076d78: 04e6 5c07 | e96a fbff 
+
+  0x0000025b00076d80: ;   {metadata({method} {0x0000025b0f4198d8} '<init>' '()V' in 'java/lang/Number')}
+  0x0000025b00076d80: ff49 bad0 | 9841 0f5b | 0200 004c | 8954 2408 | 48c7 0424 | ffff ffff 
+
+  0x0000025b00076d98: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076d98: e8e3 e55c 
+
+  0x0000025b00076d9c: ; ImmutableOopMap {r8=Oop rbx=Oop r9=Oop rax=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - java.lang.Number::<init>@-1 (line 59)
+                      ; - java.lang.Integer::<init>@1 (line 1106)
+                      ; - java.lang.Integer::valueOf@28 (line 1083)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@92 (line 383)
+  0x0000025b00076d9c: 07e9 85fb 
+
+  0x0000025b00076da0: ;   {metadata({method} {0x0000025b0f476c60} '<init>' '()V' in 'java/lang/Object')}
+  0x0000025b00076da0: ffff 49ba | 586c 470f | 5b02 0000 | 4c89 5424 | 0848 c704 | 24ff ffff 
+
+  0x0000025b00076db8: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076db8: ffe8 c2e5 
+
+  0x0000025b00076dbc: ; ImmutableOopMap {r8=Oop rbx=Oop r9=Oop rax=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - java.lang.Object::<init>@-1 (line 45)
+                      ; - java.lang.Number::<init>@1 (line 59)
+                      ; - java.lang.Integer::<init>@1 (line 1106)
+                      ; - java.lang.Integer::valueOf@28 (line 1083)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@92 (line 383)
+  0x0000025b00076dbc: 5c07 e9a0 
+
+  0x0000025b00076dc0: ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076dc0: fbff ffe8 
+
+  0x0000025b00076dc4: ; ImmutableOopMap {r8=Oop rbx=Oop r9=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*aaload {reexecute=0 rethrow=0 return_oop=0}
+                      ; - java.lang.Integer::valueOf@21 (line 1082)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@92 (line 383)
+  0x0000025b00076dc4: 388b 5c07 
+
+  0x0000025b00076dc8: ;   {metadata({method} {0x0000025b7a551c18} 'trace' '(Ljava/lang/Object;)V' in 'org/apache/commons/logging/impl/Slf4jLogFactory$Slf4jLocationAwareLog')}
+  0x0000025b00076dc8: 49ba 101c | 557a 5b02 | 0000 4c89 | 5424 0848 | c704 24ff 
+
+  0x0000025b00076ddc: ;   {runtime_call counter_overflow Runtime1 stub}
+  0x0000025b00076ddc: ffff ffe8 
+
+  0x0000025b00076de0: ; ImmutableOopMap {rax=Oop rdx=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*synchronization entry
+                      ; - org.apache.commons.logging.impl.Slf4jLogFactory$Slf4jLocationAwareLog::trace@-1 (line 131)
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@98 (line 383)
+  0x0000025b00076de0: 9ce5 5c07 | e92f fcff 
+
+  0x0000025b00076de8: ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076de8: ffe8 128b 
+
+  0x0000025b00076dec: ; ImmutableOopMap {rsi=Oop [128]=Oop [136]=Oop [144]=Oop [152]=Oop }
+                      ;*invokeinterface doFilter {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@107 (line 385)
+                      ;   {internal_word}
+  0x0000025b00076dec: 5c07 49ba | 346b 0700 | 5b02 0000 | 4d89 9760 
+
+  0x0000025b00076dfc: ;   {runtime_call SafepointBlob}
+  0x0000025b00076dfc: 0400 00e9 | fce8 5007 
+
+  0x0000025b00076e04: ;   {runtime_call throw_null_pointer_exception Runtime1 stub}
+  0x0000025b00076e04: e8f7 8a5c 
+
+  0x0000025b00076e08: ; ImmutableOopMap {r8=Oop r9=Oop rdx=Oop }
+                      ;*invokeinterface doFilter {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.springframework.security.web.FilterChainProxy$VirtualFilterChain::doFilter@17 (line 376)
+                      ;   {internal_word}
+  0x0000025b00076e08: 0749 ba04 | 6c07 005b | 0200 004d | 8997 6004 
+
+  0x0000025b00076e18: ;   {runtime_call SafepointBlob}
+  0x0000025b00076e18: 0000 e9e1 | e850 0749 | 8b87 f804 | 0000 49c7 | 87f8 0400 | 0000 0000 | 0049 c787 | 0005 0000 
+  0x0000025b00076e38: 0000 0000 | 4881 c4b0 | 0000 005d 
+
+  0x0000025b00076e44: ;   {runtime_call unwind_exception Runtime1 stub}
+  0x0000025b00076e44: e9b7 7b5c | 07f4 f4f4 | f4f4 f4f4 
+[Stub Code]
+  0x0000025b00076e50: ;   {no_reloc}
+  0x0000025b00076e50: 0f1f 4400 
+
+  0x0000025b00076e54: ;   {static_stub}
+  0x0000025b00076e54: 0048 bb00 | 0000 0000 
+
+  0x0000025b00076e5c: ;   {runtime_call nmethod}
+  0x0000025b00076e5c: 0000 00e9 | fbff ffff 
+
+  0x0000025b00076e64: ;   {static_stub}
+  0x0000025b00076e64: 9048 bb00 | 0000 0000 
+
+  0x0000025b00076e6c: ;   {runtime_call nmethod}
+  0x0000025b00076e6c: 0000 00e9 | fbff ffff 
+
+  0x0000025b00076e74: ;   {static_stub}
+  0x0000025b00076e74: 9048 bb00 | 0000 0000 
+
+  0x0000025b00076e7c: ;   {runtime_call nmethod}
+  0x0000025b00076e7c: 0000 00e9 | fbff ffff 
+
+  0x0000025b00076e84: ;   {static_stub}
+  0x0000025b00076e84: 9048 bb00 | 0000 0000 
+
+  0x0000025b00076e8c: ;   {runtime_call nmethod}
+  0x0000025b00076e8c: 0000 00e9 | fbff ffff 
+
+  0x0000025b00076e94: ;   {static_stub}
+  0x0000025b00076e94: 48bb 0000 | 0000 0000 
+
+  0x0000025b00076e9c: ;   {runtime_call nmethod}
+  0x0000025b00076e9c: 0000 e9fb 
+
+  0x0000025b00076ea0: ;   {static_stub}
+  0x0000025b00076ea0: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x0000025b00076eac: ;   {runtime_call nmethod}
+  0x0000025b00076eac: 00e9 fbff 
+
+  0x0000025b00076eb0: ;   {static_stub}
+  0x0000025b00076eb0: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x0000025b00076ebc: ;   {runtime_call nmethod}
+  0x0000025b00076ebc: e9fb ffff 
+
+  0x0000025b00076ec0: ;   {static_stub}
+  0x0000025b00076ec0: ff48 bb00 | 0000 0000 
+
+  0x0000025b00076ec8: ;   {runtime_call nmethod}
+  0x0000025b00076ec8: 0000 00e9 | fbff ffff 
+[Exception Handler]
+  0x0000025b00076ed0: ;   {runtime_call handle_exception_from_callee Runtime1 stub}
+  0x0000025b00076ed0: e8ab b15c 
+
+  0x0000025b00076ed4: ;   {external_word}
+  0x0000025b00076ed4: 0748 b990 | e270 3dfd | 7f00 0048 
+
+  0x0000025b00076ee0: ;   {runtime_call}
+  0x0000025b00076ee0: 83e4 f048 | b810 7933 | 3dfd 7f00 | 00ff d0f4 
+[Deopt Handler Code]
+  0x0000025b00076ef0: ;   {section_word}
+  0x0000025b00076ef0: 49ba f06e | 0700 5b02 | 0000 4152 
+
+  0x0000025b00076efc: ;   {runtime_call DeoptimizationBlob}
+  0x0000025b00076efc: e99f da50 | 07f4 f4f4 | f4f4 f4f4 
+[/MachCode]
+
+
+---------------  P R O C E S S  ---------------
+
+Threads class SMR info:
+_java_thread_list=0x0000025b79cab520, length=44, elements={
+0x0000025b792210b0, 0x0000025b79222ea0, 0x0000025b7922ae20, 0x0000025b7922b480,
+0x0000025b7922e5c0, 0x0000025b792300e0, 0x0000025b79235380, 0x0000025b79235bd0,
+0x0000025b793842f0, 0x0000025b79391a50, 0x0000025b79636420, 0x0000025b7f0000b0,
+0x0000025b7efd2ec0, 0x0000025b7efd0df0, 0x0000025b7efd2830, 0x0000025b7efd00d0,
+0x0000025b7ecede90, 0x0000025b7ececae0, 0x0000025b7ecf0c80, 0x0000025b7ecf1310,
+0x0000025b7ecf19a0, 0x0000025b7ecee520, 0x0000025b7ecef240, 0x0000025b7ecf2030,
+0x0000025b7eceebb0, 0x0000025b7ecf2d50, 0x0000025b7ecf26c0, 0x0000025b7ecef8d0,
+0x0000025b7ecf3a70, 0x0000025b7ecf4100, 0x0000025b7efd0760, 0x0000025b7efd4900,
+0x0000025b7efd3550, 0x0000025b7efd3be0, 0x0000025b7efd4270, 0x0000025b7efd21a0,
+0x0000025b7efd1480, 0x0000025b7efd4f90, 0x0000025b7efd1b10, 0x0000025b7efd7060,
+0x0000025b7efd76f0, 0x0000025b7efd5cb0, 0x0000025b7efd6340, 0x0000025b7efd5620
+}
+
+Java Threads: ( => current thread )
+  0x0000025b792210b0 JavaThread "Reference Handler"          daemon [_thread_blocked, id=14236, stack(0x0000005c39000000,0x0000005c39100000) (1024K)]
+  0x0000025b79222ea0 JavaThread "Finalizer"                  daemon [_thread_blocked, id=25404, stack(0x0000005c39100000,0x0000005c39200000) (1024K)]
+  0x0000025b7922ae20 JavaThread "Signal Dispatcher"          daemon [_thread_blocked, id=3488, stack(0x0000005c39200000,0x0000005c39300000) (1024K)]
+  0x0000025b7922b480 JavaThread "Attach Listener"            daemon [_thread_blocked, id=29980, stack(0x0000005c39300000,0x0000005c39400000) (1024K)]
+  0x0000025b7922e5c0 JavaThread "Service Thread"             daemon [_thread_blocked, id=24624, stack(0x0000005c39400000,0x0000005c39500000) (1024K)]
+  0x0000025b792300e0 JavaThread "Monitor Deflation Thread"   daemon [_thread_blocked, id=28396, stack(0x0000005c39500000,0x0000005c39600000) (1024K)]
+  0x0000025b79235380 JavaThread "C2 CompilerThread0"         daemon [_thread_blocked, id=18348, stack(0x0000005c39600000,0x0000005c39700000) (1024K)]
+  0x0000025b79235bd0 JavaThread "C1 CompilerThread0"         daemon [_thread_blocked, id=30548, stack(0x0000005c39700000,0x0000005c39800000) (1024K)]
+  0x0000025b793842f0 JavaThread "Notification Thread"        daemon [_thread_blocked, id=12080, stack(0x0000005c39800000,0x0000005c39900000) (1024K)]
+  0x0000025b79391a50 JavaThread "Common-Cleaner"             daemon [_thread_blocked, id=30564, stack(0x0000005c39900000,0x0000005c39a00000) (1024K)]
+  0x0000025b79636420 JavaThread "Jndi-Dns-address-change-listener" daemon [_thread_in_native, id=29276, stack(0x0000005c3aa00000,0x0000005c3ab00000) (1024K)]
+  0x0000025b7f0000b0 JavaThread "BufferPoolPruner-1-thread-1" daemon [_thread_blocked, id=4276, stack(0x0000005c3ab00000,0x0000005c3ac00000) (1024K)]
+  0x0000025b7efd2ec0 JavaThread "DestroyJavaVM"                     [_thread_blocked, id=30672, stack(0x0000005c38800000,0x0000005c38900000) (1024K)]
+  0x0000025b7efd0df0 JavaThread "File Watcher"               daemon [_thread_blocked, id=17832, stack(0x0000005c38700000,0x0000005c38800000) (1024K)]
+  0x0000025b7efd2830 JavaThread "File Watcher"               daemon [_thread_blocked, id=30316, stack(0x0000005c3ac00000,0x0000005c3ad00000) (1024K)]
+  0x0000025b7efd00d0 JavaThread "File Watcher"               daemon [_thread_in_vm, id=2172, stack(0x0000005c3ad00000,0x0000005c3ae00000) (1024K)]
+  0x0000025b7ecede90 JavaThread "Catalina-utility-1"                [_thread_blocked, id=29988, stack(0x0000005c3a700000,0x0000005c3a800000) (1024K)]
+  0x0000025b7ececae0 JavaThread "Catalina-utility-2"                [_thread_blocked, id=1780, stack(0x0000005c3a800000,0x0000005c3a900000) (1024K)]
+  0x0000025b7ecf0c80 JavaThread "container-3"                       [_thread_blocked, id=15428, stack(0x0000005c3a900000,0x0000005c3aa00000) (1024K)]
+  0x0000025b7ecf1310 JavaThread "cluster-6b2f674453267285bcff92fc-ac-8tyzcks-shard-00-02.fc21g7g.mongodb.net:27017" daemon [_thread_in_native, id=17840, stack(0x0000005c3af00000,0x0000005c3b000000) (1024K)]
+  0x0000025b7ecf19a0 JavaThread "cluster-6b2f674453267285bcff92fc-ac-8tyzcks-shard-00-00.fc21g7g.mongodb.net:27017" daemon [_thread_in_native, id=23824, stack(0x0000005c3b000000,0x0000005c3b100000) (1024K)]
+  0x0000025b7ecee520 JavaThread "cluster-6b2f674453267285bcff92fc-ac-8tyzcks-shard-00-01.fc21g7g.mongodb.net:27017" daemon [_thread_in_native, id=5280, stack(0x0000005c3b100000,0x0000005c3b200000) (1024K)]
+  0x0000025b7ecef240 JavaThread "cluster-rtt-ClusterId{value='6b2f674453267285bcff92fc', description='null'}-ac-8tyzcks-shard-00-02.fc21g7g.mongodb.net:27017" daemon [_thread_blocked, id=29716, stack(0x0000005c3b200000,0x0000005c3b300000) (1024K)]
+  0x0000025b7ecf2030 JavaThread "cluster-rtt-ClusterId{value='6b2f674453267285bcff92fc', description='null'}-ac-8tyzcks-shard-00-01.fc21g7g.mongodb.net:27017" daemon [_thread_blocked, id=29116, stack(0x0000005c3b300000,0x0000005c3b400000) (1024K)]
+  0x0000025b7eceebb0 JavaThread "cluster-rtt-ClusterId{value='6b2f674453267285bcff92fc', description='null'}-ac-8tyzcks-shard-00-00.fc21g7g.mongodb.net:27017" daemon [_thread_blocked, id=13060, stack(0x0000005c3b400000,0x0000005c3b500000) (1024K)]
+  0x0000025b7ecf2d50 JavaThread "MaintenanceTimer-11-thread-1" daemon [_thread_blocked, id=17512, stack(0x0000005c3b500000,0x0000005c3b600000) (1024K)]
+  0x0000025b7ecf26c0 JavaThread "MaintenanceTimer-13-thread-1" daemon [_thread_blocked, id=30516, stack(0x0000005c3b600000,0x0000005c3b700000) (1024K)]
+  0x0000025b7ecef8d0 JavaThread "MaintenanceTimer-12-thread-1" daemon [_thread_blocked, id=30272, stack(0x0000005c3b700000,0x0000005c3b800000) (1024K)]
+  0x0000025b7ecf3a70 JavaThread "HttpClient-5-SelectorManager" daemon [_thread_in_native, id=30232, stack(0x0000005c3b800000,0x0000005c3b900000) (1024K)]
+  0x0000025b7ecf4100 JavaThread "HttpClient-6-SelectorManager" daemon [_thread_in_native, id=13720, stack(0x0000005c3b900000,0x0000005c3ba00000) (1024K)]
+  0x0000025b7efd0760 JavaThread "File Watcher"               daemon [_thread_blocked, id=13000, stack(0x0000005c3ba00000,0x0000005c3bb00000) (1024K)]
+  0x0000025b7efd4900 JavaThread "http-nio-8085-exec-1"       daemon [_thread_blocked, id=25496, stack(0x0000005c3bc00000,0x0000005c3bd00000) (1024K)]
+  0x0000025b7efd3550 JavaThread "http-nio-8085-exec-2"       daemon [_thread_in_native, id=30400, stack(0x0000005c3bd00000,0x0000005c3be00000) (1024K)]
+  0x0000025b7efd3be0 JavaThread "http-nio-8085-exec-3"       daemon [_thread_in_native, id=29984, stack(0x0000005c3be00000,0x0000005c3bf00000) (1024K)]
+  0x0000025b7efd4270 JavaThread "http-nio-8085-exec-4"       daemon [_thread_in_native, id=1436, stack(0x0000005c3bf00000,0x0000005c3c000000) (1024K)]
+  0x0000025b7efd21a0 JavaThread "http-nio-8085-exec-5"       daemon [_thread_in_native, id=9132, stack(0x0000005c3c000000,0x0000005c3c100000) (1024K)]
+  0x0000025b7efd1480 JavaThread "http-nio-8085-exec-6"       daemon [_thread_in_native, id=30616, stack(0x0000005c3c100000,0x0000005c3c200000) (1024K)]
+=>0x0000025b7efd4f90 JavaThread "http-nio-8085-exec-7"       daemon [_thread_in_vm, id=27716, stack(0x0000005c3c200000,0x0000005c3c300000) (1024K)]
+  0x0000025b7efd1b10 JavaThread "http-nio-8085-exec-8"       daemon [_thread_in_native, id=17140, stack(0x0000005c3c300000,0x0000005c3c400000) (1024K)]
+  0x0000025b7efd7060 JavaThread "http-nio-8085-exec-9"       daemon [_thread_blocked, id=27280, stack(0x0000005c3c400000,0x0000005c3c500000) (1024K)]
+  0x0000025b7efd76f0 JavaThread "http-nio-8085-exec-10"      daemon [_thread_blocked, id=29024, stack(0x0000005c3c500000,0x0000005c3c600000) (1024K)]
+  0x0000025b7efd5cb0 JavaThread "http-nio-8085-Poller"       daemon [_thread_in_native, id=1296, stack(0x0000005c3c600000,0x0000005c3c700000) (1024K)]
+  0x0000025b7efd6340 JavaThread "http-nio-8085-Acceptor"     daemon [_thread_in_native, id=25020, stack(0x0000005c3c700000,0x0000005c3c800000) (1024K)]
+  0x0000025b7efd5620 JavaThread "scheduling-1"                      [_thread_blocked, id=30132, stack(0x0000005c3c800000,0x0000005c3c900000) (1024K)]
+Total: 44
+
+Other Threads:
+  0x0000025b792039b0 VMThread "VM Thread"                           [id=16468, stack(0x0000005c38f00000,0x0000005c39000000) (1024K)]
+  0x0000025b791ef2e0 WatcherThread "VM Periodic Task Thread"        [id=28724, stack(0x0000005c38e00000,0x0000005c38f00000) (1024K)]
+  0x0000025b6d894880 WorkerThread "GC Thread#0"                     [id=11136, stack(0x0000005c38900000,0x0000005c38a00000) (1024K)]
+  0x0000025b7e17c9e0 WorkerThread "GC Thread#1"                     [id=3420, stack(0x0000005c39c00000,0x0000005c39d00000) (1024K)]
+  0x0000025b79c53340 WorkerThread "GC Thread#2"                     [id=30576, stack(0x0000005c39d00000,0x0000005c39e00000) (1024K)]
+  0x0000025b79c536e0 WorkerThread "GC Thread#3"                     [id=27544, stack(0x0000005c39e00000,0x0000005c39f00000) (1024K)]
+  0x0000025b79c53a80 WorkerThread "GC Thread#4"                     [id=29892, stack(0x0000005c39f00000,0x0000005c3a000000) (1024K)]
+  0x0000025b79c53e20 WorkerThread "GC Thread#5"                     [id=12684, stack(0x0000005c3a000000,0x0000005c3a100000) (1024K)]
+  0x0000025b7e9259d0 WorkerThread "GC Thread#6"                     [id=18228, stack(0x0000005c3a300000,0x0000005c3a400000) (1024K)]
+  0x0000025b7eba8fa0 WorkerThread "GC Thread#7"                     [id=14548, stack(0x0000005c3a400000,0x0000005c3a500000) (1024K)]
+  0x0000025b7eb62c90 WorkerThread "GC Thread#8"                     [id=12964, stack(0x0000005c3a500000,0x0000005c3a600000) (1024K)]
+  0x0000025b7ec56e00 WorkerThread "GC Thread#9"                     [id=12348, stack(0x0000005c3a600000,0x0000005c3a700000) (1024K)]
+  0x0000025b6d8a53f0 ConcurrentGCThread "G1 Main Marker"            [id=10172, stack(0x0000005c38a00000,0x0000005c38b00000) (1024K)]
+  0x0000025b6d8a99f0 WorkerThread "G1 Conc#0"                       [id=12420, stack(0x0000005c38b00000,0x0000005c38c00000) (1024K)]
+  0x0000025b7ee9e1b0 WorkerThread "G1 Conc#1"                       [id=13968, stack(0x0000005c3a100000,0x0000005c3a200000) (1024K)]
+  0x0000025b7ee9e550 WorkerThread "G1 Conc#2"                       [id=28568, stack(0x0000005c3a200000,0x0000005c3a300000) (1024K)]
+  0x0000025b790be5d0 ConcurrentGCThread "G1 Refine#0"               [id=28272, stack(0x0000005c38c00000,0x0000005c38d00000) (1024K)]
+  0x0000025b790bf140 ConcurrentGCThread "G1 Service"                [id=4508, stack(0x0000005c38d00000,0x0000005c38e00000) (1024K)]
+Total: 18
+
+Threads with active compile tasks:
+Total: 0
+
+VM state: not at safepoint (normal execution)
+
+VM Mutex/Monitor currently owned by a thread:  ([mutex/lock_event])
+[0x00007ffd3d9c3458] Metaspace_lock - owner thread: 0x0000025b7efd4f90
+
+Heap address: 0x0000000704e00000, size: 4018 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+
+CDS archive(s) mapped at: [0x0000025b0f000000-0x0000025b0fc80000-0x0000025b0fc80000), size 13107200, SharedBaseAddress: 0x0000025b0f000000, ArchiveRelocationMode: 1.
+Compressed class space mapped at: 0x0000025b10000000-0x0000025b50000000, reserved size: 1073741824
+Narrow klass base: 0x0000025b0f000000, Narrow klass shift: 0, Narrow klass range: 0x100000000
+
+GC Precious Log:
+ CardTable entry size: 512
+ Card Set container configuration: InlinePtr #cards 4 size 8 Array Of Cards #cards 16 size 48 Howl #buckets 8 coarsen threshold 3686 Howl Bitmap #cards 512 size 80 coarsen threshold 460 Card regions per heap region 1 cards per card region 4096
+ CPUs: 12 total, 12 available
+ Memory: 16071M
+ Large Page Support: Disabled
+ NUMA Support: Disabled
+ Compressed Oops: Enabled (Zero based)
+ Heap Region Size: 2M
+ Heap Min Capacity: 8M
+ Heap Initial Capacity: 252M
+ Heap Max Capacity: 4018M
+ Pre-touch: Disabled
+ Parallel Workers: 10
+ Concurrent Workers: 3
+ Concurrent Refinement Workers: 10
+ Periodic GC: Disabled
+
+Heap:
+ garbage-first heap   total 90112K, used 54515K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 3 young (6144K), 1 survivors (2048K)
+ Metaspace       used 68752K, committed 69824K, reserved 1114112K
+  class space    used 8202K, committed 8704K, reserved 1048576K
+
+Heap Regions: E=young(eden), S=young(survivor), O=old, HS=humongous(starts), HC=humongous(continues), CS=collection set, F=free, TAMS=top-at-mark-start, PB=parsable bottom
+|   0|0x0000000704e00000, 0x0000000705000000, 0x0000000705000000|100%| O|  |TAMS 0x0000000704e00000| PB 0x0000000704e00000| Untracked 
+|   1|0x0000000705000000, 0x0000000705200000, 0x0000000705200000|100%| O|  |TAMS 0x0000000705000000| PB 0x0000000705000000| Untracked 
+|   2|0x0000000705200000, 0x00000007053ffff8, 0x0000000705400000| 99%| O|  |TAMS 0x0000000705200000| PB 0x0000000705200000| Untracked 
+|   3|0x0000000705400000, 0x0000000705600000, 0x0000000705600000|100%| O|  |TAMS 0x0000000705400000| PB 0x0000000705400000| Untracked 
+|   4|0x0000000705600000, 0x00000007057ffe10, 0x0000000705800000| 99%| O|  |TAMS 0x0000000705600000| PB 0x0000000705600000| Untracked 
+|   5|0x0000000705800000, 0x00000007059ffff0, 0x0000000705a00000| 99%| O|  |TAMS 0x0000000705800000| PB 0x0000000705800000| Untracked 
+|   6|0x0000000705a00000, 0x0000000705bfffe8, 0x0000000705c00000| 99%| O|  |TAMS 0x0000000705a00000| PB 0x0000000705a00000| Untracked 
+|   7|0x0000000705c00000, 0x0000000705dfffb8, 0x0000000705e00000| 99%| O|  |TAMS 0x0000000705c00000| PB 0x0000000705c00000| Untracked 
+|   8|0x0000000705e00000, 0x0000000705ffffc8, 0x0000000706000000| 99%| O|  |TAMS 0x0000000705e00000| PB 0x0000000705e00000| Untracked 
+|   9|0x0000000706000000, 0x00000007061fffe8, 0x0000000706200000| 99%| O|Cm|TAMS 0x0000000706000000| PB 0x0000000706000000| Complete 
+|  10|0x0000000706200000, 0x00000007063fffe8, 0x0000000706400000| 99%| O|  |TAMS 0x0000000706200000| PB 0x0000000706200000| Untracked 
+|  11|0x0000000706400000, 0x00000007065ffff0, 0x0000000706600000| 99%| O|Cm|TAMS 0x0000000706400000| PB 0x0000000706400000| Complete 
+|  12|0x0000000706600000, 0x00000007067fffe0, 0x0000000706800000| 99%| O|Cm|TAMS 0x0000000706600000| PB 0x0000000706600000| Complete 
+|  13|0x0000000706800000, 0x00000007069fffc0, 0x0000000706a00000| 99%| O|Cm|TAMS 0x0000000706800000| PB 0x0000000706800000| Complete 
+|  14|0x0000000706a00000, 0x0000000706c00000, 0x0000000706c00000|100%| O|  |TAMS 0x0000000706a00000| PB 0x0000000706a00000| Untracked 
+|  15|0x0000000706c00000, 0x0000000706e00000, 0x0000000706e00000|100%| O|  |TAMS 0x0000000706c00000| PB 0x0000000706c00000| Untracked 
+|  16|0x0000000706e00000, 0x0000000707000000, 0x0000000707000000|100%| O|  |TAMS 0x0000000706e00000| PB 0x0000000706e00000| Untracked 
+|  17|0x0000000707000000, 0x0000000707000000, 0x0000000707200000|  0%| F|  |TAMS 0x0000000707000000| PB 0x0000000707000000| Untracked 
+|  18|0x0000000707200000, 0x0000000707400000, 0x0000000707400000|100%| O|  |TAMS 0x0000000707200000| PB 0x0000000707200000| Untracked 
+|  19|0x0000000707400000, 0x0000000707600000, 0x0000000707600000|100%| O|Cm|TAMS 0x0000000707400000| PB 0x0000000707400000| Complete 
+|  20|0x0000000707600000, 0x0000000707800000, 0x0000000707800000|100%| O|  |TAMS 0x0000000707600000| PB 0x0000000707600000| Untracked 
+|  21|0x0000000707800000, 0x000000070793d190, 0x0000000707a00000| 61%| O|  |TAMS 0x0000000707800000| PB 0x0000000707800000| Untracked 
+|  22|0x0000000707a00000, 0x0000000707c00000, 0x0000000707c00000|100%|HS|  |TAMS 0x0000000707a00000| PB 0x0000000707a00000| Complete 
+|  23|0x0000000707c00000, 0x0000000707e00000, 0x0000000707e00000|100%|HC|  |TAMS 0x0000000707c00000| PB 0x0000000707c00000| Complete 
+|  24|0x0000000707e00000, 0x0000000708000000, 0x0000000708000000|100%|HS|  |TAMS 0x0000000707e00000| PB 0x0000000707e00000| Complete 
+|  25|0x0000000708000000, 0x0000000708200000, 0x0000000708200000|100%|HC|  |TAMS 0x0000000708000000| PB 0x0000000708000000| Complete 
+|  26|0x0000000708200000, 0x0000000708200000, 0x0000000708400000|  0%| F|  |TAMS 0x0000000708200000| PB 0x0000000708200000| Untracked 
+|  27|0x0000000708400000, 0x0000000708400000, 0x0000000708600000|  0%| F|  |TAMS 0x0000000708400000| PB 0x0000000708400000| Untracked 
+|  28|0x0000000708600000, 0x0000000708600000, 0x0000000708800000|  0%| F|  |TAMS 0x0000000708600000| PB 0x0000000708600000| Untracked 
+|  29|0x0000000708800000, 0x0000000708800000, 0x0000000708a00000|  0%| F|  |TAMS 0x0000000708800000| PB 0x0000000708800000| Untracked 
+|  30|0x0000000708a00000, 0x0000000708a00000, 0x0000000708c00000|  0%| F|  |TAMS 0x0000000708a00000| PB 0x0000000708a00000| Untracked 
+|  31|0x0000000708c00000, 0x0000000708c00000, 0x0000000708e00000|  0%| F|  |TAMS 0x0000000708c00000| PB 0x0000000708c00000| Untracked 
+|  32|0x0000000708e00000, 0x0000000708e00000, 0x0000000709000000|  0%| F|  |TAMS 0x0000000708e00000| PB 0x0000000708e00000| Untracked 
+|  33|0x0000000709000000, 0x0000000709000000, 0x0000000709200000|  0%| F|  |TAMS 0x0000000709000000| PB 0x0000000709000000| Untracked 
+|  34|0x0000000709200000, 0x0000000709200000, 0x0000000709400000|  0%| F|  |TAMS 0x0000000709200000| PB 0x0000000709200000| Untracked 
+|  35|0x0000000709400000, 0x0000000709400000, 0x0000000709600000|  0%| F|  |TAMS 0x0000000709400000| PB 0x0000000709400000| Untracked 
+|  36|0x0000000709600000, 0x0000000709600000, 0x0000000709800000|  0%| F|  |TAMS 0x0000000709600000| PB 0x0000000709600000| Untracked 
+|  37|0x0000000709800000, 0x0000000709800000, 0x0000000709a00000|  0%| F|  |TAMS 0x0000000709800000| PB 0x0000000709800000| Untracked 
+|  38|0x0000000709a00000, 0x0000000709a00000, 0x0000000709c00000|  0%| F|  |TAMS 0x0000000709a00000| PB 0x0000000709a00000| Untracked 
+|  99|0x0000000711400000, 0x0000000711400000, 0x0000000711600000|  0%| F|  |TAMS 0x0000000711400000| PB 0x0000000711400000| Untracked 
+| 100|0x0000000711600000, 0x0000000711600000, 0x0000000711800000|  0%| F|  |TAMS 0x0000000711600000| PB 0x0000000711600000| Untracked 
+| 101|0x0000000711800000, 0x0000000711a00000, 0x0000000711a00000|100%| S|CS|TAMS 0x0000000711800000| PB 0x0000000711800000| Complete 
+| 102|0x0000000711a00000, 0x0000000711b69690, 0x0000000711c00000| 70%| E|  |TAMS 0x0000000711a00000| PB 0x0000000711a00000| Complete 
+| 125|0x0000000714800000, 0x0000000714a00000, 0x0000000714a00000|100%| E|CS|TAMS 0x0000000714800000| PB 0x0000000714800000| Complete 
+
+Card table byte_map: [0x0000025b71ef0000,0x0000025b726d0000] _byte_map_base: 0x0000025b6e6c9000
+
+Marking Bits: (CMBitMap*) 0x0000025b6d894f80
+ Bits: [0x0000025b726d0000, 0x0000025b76598000)
+
+Polling page: 0x0000025b6b690000
+
+Metaspace:
+
+Usage:
+  Non-class:     59.13 MB used.
+      Class:      8.01 MB used.
+       Both:     67.14 MB used.
+
+Virtual space:
+  Non-class space:       64.00 MB reserved,      59.69 MB ( 93%) committed,  1 nodes.
+      Class space:        1.00 GB reserved,       8.50 MB ( <1%) committed,  1 nodes.
+             Both:        1.06 GB reserved,      68.19 MB (  6%) committed. 
+
+Chunk freelists:
+   Non-Class:  3.48 MB
+       Class:  7.33 MB
+        Both:  10.81 MB
+
+MaxMetaspaceSize: unlimited
+CompressedClassSpaceSize: 1.00 GB
+Initial GC threshold: 21.00 MB
+Current GC threshold: 113.44 MB
+CDS: on
+ - commit_granule_bytes: 65536.
+ - commit_granule_words: 8192.
+ - virtual_space_node_default_size: 8388608.
+ - enlarge_chunks_in_place: 1.
+ - use_allocation_guard: 0.
+
+
+Internal statistics:
+
+num_allocs_failed_limit: 6.
+num_arena_births: 1776.
+num_arena_deaths: 20.
+num_vsnodes_births: 2.
+num_vsnodes_deaths: 0.
+num_space_committed: 1091.
+num_space_uncommitted: 0.
+num_chunks_returned_to_freelist: 29.
+num_chunks_taken_from_freelist: 4630.
+num_chunk_merges: 5.
+num_chunk_splits: 2927.
+num_chunks_enlarged: 1889.
+num_inconsistent_stats: 0.
+
+CodeHeap 'non-profiled nmethods': size=120000Kb used=8238Kb max_used=8245Kb free=111761Kb
+ bounds [0x0000025b07ad0000, 0x0000025b082e0000, 0x0000025b0f000000]
+CodeHeap 'profiled nmethods': size=120000Kb used=21492Kb max_used=21619Kb free=98507Kb
+ bounds [0x0000025b00000000, 0x0000025b01550000, 0x0000025b07530000]
+CodeHeap 'non-nmethods': size=5760Kb used=1663Kb max_used=1721Kb free=4096Kb
+ bounds [0x0000025b07530000, 0x0000025b077a0000, 0x0000025b07ad0000]
+CodeCache: size=245760Kb, used=31393Kb, max_used=31585Kb, free=214364Kb
+ total_blobs=10287, nmethods=9586, adapters=603, full_count=0
+Compilation: enabled, stopped_count=0, restarted_count=0
+
+Compilation events (20 events):
+Event: 1492.675 Thread 0x0000025b79235bd0 14416   !   3       org.springframework.data.mongodb.core.MongoTemplate$QueryCursorPreparer::prepare (486 bytes)
+Event: 1492.680 Thread 0x0000025b79235380 nmethod 14399 0x0000025b0818fe10 code [0x0000025b08190000, 0x0000025b08190988]
+Event: 1492.680 Thread 0x0000025b79235380 14382       4       sun.util.locale.LanguageTag::parseVariants (98 bytes)
+Event: 1492.683 Thread 0x0000025b79235bd0 nmethod 14416 0x0000025b01538610 code [0x0000025b01539120, 0x0000025b015401e0]
+Event: 1492.684 Thread 0x0000025b79235bd0 14415       3       org.springframework.data.mongodb.core.PropertyOperations::computeMappedFieldsForProjection (149 bytes)
+Event: 1492.685 Thread 0x0000025b79235bd0 nmethod 14415 0x0000025b00df9110 code [0x0000025b00df9480, 0x0000025b00dfabc8]
+Event: 1492.685 Thread 0x0000025b79235bd0 14417       3       org.springframework.data.mongodb.core.QueryOperations::createQueryContext (10 bytes)
+Event: 1492.685 Thread 0x0000025b79235bd0 nmethod 14417 0x0000025b009e2b10 code [0x0000025b009e2ce0, 0x0000025b009e30c0]
+Event: 1492.685 Thread 0x0000025b79235bd0 14418       3       org.springframework.data.projection.EntityProjection::isClosedProjection (39 bytes)
+Event: 1492.686 Thread 0x0000025b79235bd0 nmethod 14418 0x0000025b00efc410 code [0x0000025b00efc5e0, 0x0000025b00efc9a8]
+Event: 1492.686 Thread 0x0000025b79235bd0 14413       3       org.apache.catalina.connector.RequestFacade::getDispatcherType (12 bytes)
+Event: 1492.686 Thread 0x0000025b79235bd0 nmethod 14413 0x0000025b00c3d390 code [0x0000025b00c3d5a0, 0x0000025b00c3daf8]
+Event: 1492.686 Thread 0x0000025b79235bd0 14414       3       org.apache.catalina.connector.Request::isAsyncSupported (17 bytes)
+Event: 1492.691 Thread 0x0000025b79235380 nmethod 14382 0x0000025b0818f390 code [0x0000025b0818f580, 0x0000025b0818fad0]
+Event: 1492.691 Thread 0x0000025b79235380 14405       4       sun.util.locale.LocaleUtils::isAlpha (30 bytes)
+Event: 1492.692 Thread 0x0000025b79235bd0 nmethod 14414 0x0000025b00e19390 code [0x0000025b00e19540, 0x0000025b00e196e0]
+Event: 1492.708 Thread 0x0000025b79235380 nmethod 14405 0x0000025b07cffb10 code [0x0000025b07cffca0, 0x0000025b07cffd38]
+Event: 1492.708 Thread 0x0000025b79235380 14378       4       sun.util.locale.LanguageTag::parseExtlangs (114 bytes)
+Event: 1492.719 Thread 0x0000025b79235380 nmethod 14378 0x0000025b0818ec10 code [0x0000025b0818edc0, 0x0000025b0818f060]
+Event: 1492.719 Thread 0x0000025b79235380 14379       4       sun.util.locale.LanguageTag::parseScript (55 bytes)
+
+GC Heap History (20 events):
+Event: 1347.012 GC heap before
+{Heap before GC invocations=67 (full 1):
+ garbage-first heap   total 79872K, used 67935K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 13 young (26624K), 1 survivors (2048K)
+ Metaspace       used 65824K, committed 66880K, reserved 1114112K
+  class space    used 7963K, committed 8448K, reserved 1048576K
+}
+Event: 1347.015 GC heap after
+{Heap after GC invocations=68 (full 1):
+ garbage-first heap   total 79872K, used 45277K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 1 young (2048K), 1 survivors (2048K)
+ Metaspace       used 65824K, committed 66880K, reserved 1114112K
+  class space    used 7963K, committed 8448K, reserved 1048576K
+}
+Event: 1389.740 GC heap before
+{Heap before GC invocations=68 (full 1):
+ garbage-first heap   total 79872K, used 69853K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 13 young (26624K), 1 survivors (2048K)
+ Metaspace       used 65868K, committed 66880K, reserved 1114112K
+  class space    used 7968K, committed 8448K, reserved 1048576K
+}
+Event: 1389.743 GC heap after
+{Heap after GC invocations=69 (full 1):
+ garbage-first heap   total 79872K, used 44388K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 1 young (2048K), 1 survivors (2048K)
+ Metaspace       used 65868K, committed 66880K, reserved 1114112K
+  class space    used 7968K, committed 8448K, reserved 1048576K
+}
+Event: 1416.205 GC heap before
+{Heap before GC invocations=70 (full 1):
+ garbage-first heap   total 79872K, used 60772K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 10 young (20480K), 1 survivors (2048K)
+ Metaspace       used 65889K, committed 66944K, reserved 1114112K
+  class space    used 7969K, committed 8448K, reserved 1048576K
+}
+Event: 1416.419 GC heap after
+{Heap after GC invocations=71 (full 2):
+ garbage-first heap   total 79872K, used 31817K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 0 young (0K), 0 survivors (0K)
+ Metaspace       used 65889K, committed 66944K, reserved 1114112K
+  class space    used 7969K, committed 8448K, reserved 1048576K
+}
+Event: 1421.113 GC heap before
+{Heap before GC invocations=71 (full 2):
+ garbage-first heap   total 79872K, used 68681K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 19 young (38912K), 0 survivors (0K)
+ Metaspace       used 66858K, committed 67904K, reserved 1114112K
+  class space    used 8029K, committed 8512K, reserved 1048576K
+}
+Event: 1421.119 GC heap after
+{Heap after GC invocations=72 (full 2):
+ garbage-first heap   total 79872K, used 35702K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 2 young (4096K), 2 survivors (4096K)
+ Metaspace       used 66858K, committed 67904K, reserved 1114112K
+  class space    used 8029K, committed 8512K, reserved 1048576K
+}
+Event: 1424.166 GC heap before
+{Heap before GC invocations=73 (full 2):
+ garbage-first heap   total 79872K, used 66422K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 17 young (34816K), 2 survivors (4096K)
+ Metaspace       used 67216K, committed 68224K, reserved 1114112K
+  class space    used 8047K, committed 8512K, reserved 1048576K
+}
+Event: 1424.177 GC heap after
+{Heap after GC invocations=74 (full 2):
+ garbage-first heap   total 79872K, used 39809K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 3 young (6144K), 3 survivors (6144K)
+ Metaspace       used 67216K, committed 68224K, reserved 1114112K
+  class space    used 8047K, committed 8512K, reserved 1048576K
+}
+Event: 1425.956 GC heap before
+{Heap before GC invocations=74 (full 2):
+ garbage-first heap   total 79872K, used 62337K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 14 young (28672K), 3 survivors (6144K)
+ Metaspace       used 67922K, committed 68928K, reserved 1114112K
+  class space    used 8094K, committed 8576K, reserved 1048576K
+}
+Event: 1425.964 GC heap after
+{Heap after GC invocations=75 (full 2):
+ garbage-first heap   total 79872K, used 42202K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 2 young (4096K), 2 survivors (4096K)
+ Metaspace       used 67922K, committed 68928K, reserved 1114112K
+  class space    used 8094K, committed 8576K, reserved 1048576K
+}
+Event: 1433.136 GC heap before
+{Heap before GC invocations=75 (full 2):
+ garbage-first heap   total 79872K, used 66778K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 14 young (28672K), 2 survivors (4096K)
+ Metaspace       used 68113K, committed 69120K, reserved 1114112K
+  class space    used 8109K, committed 8576K, reserved 1048576K
+}
+Event: 1433.141 GC heap after
+{Heap after GC invocations=76 (full 2):
+ garbage-first heap   total 79872K, used 43808K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 1 young (2048K), 1 survivors (2048K)
+ Metaspace       used 68113K, committed 69120K, reserved 1114112K
+  class space    used 8109K, committed 8576K, reserved 1048576K
+}
+Event: 1451.200 GC heap before
+{Heap before GC invocations=77 (full 2):
+ garbage-first heap   total 79872K, used 68384K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 13 young (26624K), 1 survivors (2048K)
+ Metaspace       used 68358K, committed 69376K, reserved 1114112K
+  class space    used 8143K, committed 8640K, reserved 1048576K
+}
+Event: 1451.203 GC heap after
+{Heap after GC invocations=78 (full 2):
+ garbage-first heap   total 79872K, used 43828K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 1 young (2048K), 1 survivors (2048K)
+ Metaspace       used 68358K, committed 69376K, reserved 1114112K
+  class space    used 8143K, committed 8640K, reserved 1048576K
+}
+Event: 1490.707 GC heap before
+{Heap before GC invocations=78 (full 2):
+ garbage-first heap   total 79872K, used 68404K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 13 young (26624K), 1 survivors (2048K)
+ Metaspace       used 68437K, committed 69568K, reserved 1114112K
+  class space    used 8163K, committed 8704K, reserved 1048576K
+}
+Event: 1490.713 GC heap after
+{Heap after GC invocations=79 (full 2):
+ garbage-first heap   total 79872K, used 43867K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 1 young (2048K), 1 survivors (2048K)
+ Metaspace       used 68437K, committed 69568K, reserved 1114112K
+  class space    used 8163K, committed 8704K, reserved 1048576K
+}
+Event: 1492.165 GC heap before
+{Heap before GC invocations=79 (full 2):
+ garbage-first heap   total 79872K, used 45915K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 3 young (6144K), 1 survivors (2048K)
+ Metaspace       used 68618K, committed 69696K, reserved 1114112K
+  class space    used 8194K, committed 8704K, reserved 1048576K
+}
+Event: 1492.169 GC heap after
+{Heap after GC invocations=80 (full 2):
+ garbage-first heap   total 79872K, used 44275K [0x0000000704e00000, 0x0000000800000000)
+  region size 2048K, 1 young (2048K), 1 survivors (2048K)
+ Metaspace       used 68618K, committed 69696K, reserved 1114112K
+  class space    used 8194K, committed 8704K, reserved 1048576K
+}
+
+Dll operation events (10 events):
+Event: 0.019 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\java.dll
+Event: 0.149 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\zip.dll
+Event: 0.407 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\zip.dll
+Event: 0.429 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\net.dll
+Event: 0.438 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\nio.dll
+Event: 0.699 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\jimage.dll
+Event: 1.620 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\management.dll
+Event: 1.655 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\management_ext.dll
+Event: 3.711 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\sunmscapi.dll
+Event: 18.022 Loaded shared library C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\extnet.dll
+
+Deoptimization events (20 events):
+Event: 1426.337 Thread 0x0000025b7eced170 Uncommon trap: trap_request=0xffffffcc fr.pc=0x0000025b082a0a64 relative=0x00000000000004e4
+Event: 1426.337 Thread 0x0000025b7eced170 Uncommon trap: reason=intrinsic_or_type_checked_inlining action=make_not_entrant pc=0x0000025b082a0a64 method=java.util.stream.SpinedBuffer.copyInto([Ljava/lang/Object;I)V @ 125 c2
+Event: 1426.337 Thread 0x0000025b7eced170 DEOPT PACKING pc=0x0000025b082a0a64 sp=0x0000005c39bfcd40
+Event: 1426.337 Thread 0x0000025b7eced170 DEOPT UNPACKING pc=0x0000025b075846a2 sp=0x0000005c39bfcb88 mode 2
+Event: 1426.523 Thread 0x0000025b7eced170 Uncommon trap: trap_request=0xffffffcc fr.pc=0x0000025b082a60ec relative=0x00000000000003ec
+Event: 1426.523 Thread 0x0000025b7eced170 Uncommon trap: reason=intrinsic_or_type_checked_inlining action=make_not_entrant pc=0x0000025b082a60ec method=java.util.stream.SpinedBuffer.copyInto([Ljava/lang/Object;I)V @ 51 c2
+Event: 1426.524 Thread 0x0000025b7eced170 DEOPT PACKING pc=0x0000025b082a60ec sp=0x0000005c39bfc390
+Event: 1426.524 Thread 0x0000025b7eced170 DEOPT UNPACKING pc=0x0000025b075846a2 sp=0x0000005c39bfc1e8 mode 2
+Event: 1426.534 Thread 0x0000025b7eced170 Uncommon trap: trap_request=0xffffffcc fr.pc=0x0000025b082a7f00 relative=0x0000000000000400
+Event: 1426.534 Thread 0x0000025b7eced170 Uncommon trap: reason=intrinsic_or_type_checked_inlining action=make_not_entrant pc=0x0000025b082a7f00 method=java.util.stream.SpinedBuffer.copyInto([Ljava/lang/Object;I)V @ 51 c2
+Event: 1426.534 Thread 0x0000025b7eced170 DEOPT PACKING pc=0x0000025b082a7f00 sp=0x0000005c39bfc310
+Event: 1426.534 Thread 0x0000025b7eced170 DEOPT UNPACKING pc=0x0000025b075846a2 sp=0x0000005c39bfc1e0 mode 2
+Event: 1426.574 Thread 0x0000025b7eced170 Uncommon trap: trap_request=0xffffffcc fr.pc=0x0000025b082a54b0 relative=0x0000000000000450
+Event: 1426.574 Thread 0x0000025b7eced170 Uncommon trap: reason=intrinsic_or_type_checked_inlining action=make_not_entrant pc=0x0000025b082a54b0 method=java.util.stream.SpinedBuffer.copyInto([Ljava/lang/Object;I)V @ 125 c2
+Event: 1426.574 Thread 0x0000025b7eced170 DEOPT PACKING pc=0x0000025b082a54b0 sp=0x0000005c39bfc260
+Event: 1426.574 Thread 0x0000025b7eced170 DEOPT UNPACKING pc=0x0000025b075846a2 sp=0x0000005c39bfc200 mode 2
+Event: 1492.732 Thread 0x0000025b7efd4f90 Uncommon trap: trap_request=0xffffff76 fr.pc=0x0000025b07d844ec relative=0x000000000000164c
+Event: 1492.732 Thread 0x0000025b7efd4f90 Uncommon trap: reason=predicate action=maybe_recompile pc=0x0000025b07d844ec method=org.springframework.util.StringUtils.tokenizeToStringArray(Ljava/lang/String;Ljava/lang/String;ZZ)[Ljava/lang/String; @ 33 c2
+Event: 1492.732 Thread 0x0000025b7efd4f90 DEOPT PACKING pc=0x0000025b07d844ec sp=0x0000005c3c2fbc80
+Event: 1492.732 Thread 0x0000025b7efd4f90 DEOPT UNPACKING pc=0x0000025b075846a2 sp=0x0000005c3c2fbc68 mode 2
+
+Classes loaded (20 events):
+Event: 1187.194 Loading class sun/nio/cs/Surrogate
+Event: 1187.194 Loading class sun/nio/cs/Surrogate done
+Event: 1187.194 Loading class java/nio/StringCharBuffer
+Event: 1187.194 Loading class java/nio/StringCharBuffer done
+Event: 1187.625 Loading class java/text/ParsePosition
+Event: 1187.625 Loading class java/text/ParsePosition done
+Event: 1187.629 Loading class java/time/format/DateTimeParseContext
+Event: 1187.629 Loading class java/time/format/DateTimeParseContext done
+Event: 1187.629 Loading class java/time/format/Parsed
+Event: 1187.629 Loading class java/time/format/Parsed done
+Event: 1206.078 Loading class java/util/stream/ReferencePipeline$4
+Event: 1206.079 Loading class java/util/stream/ReferencePipeline$4 done
+Event: 1206.080 Loading class java/util/stream/ReduceOps$8
+Event: 1206.083 Loading class java/util/stream/ReduceOps$8 done
+Event: 1206.083 Loading class java/util/stream/ReduceOps$7ReducingSink
+Event: 1206.083 Loading class java/util/stream/ReduceOps$7ReducingSink done
+Event: 1206.083 Loading class java/util/stream/ReferencePipeline$4$1
+Event: 1206.083 Loading class java/util/stream/ReferencePipeline$4$1 done
+Event: 1230.634 Loading class sun/reflect/generics/tree/BooleanSignature
+Event: 1230.634 Loading class sun/reflect/generics/tree/BooleanSignature done
+
+Classes unloaded (10 events):
+Event: 31.910 Thread 0x0000025b792039b0 Unloading class 0x0000025b1052dc00 'java/lang/invoke/LambdaForm$DMH+0x0000025b1052dc00'
+Event: 31.910 Thread 0x0000025b792039b0 Unloading class 0x0000025b1052c400 'java/lang/invoke/LambdaForm$MH+0x0000025b1052c400'
+Event: 31.910 Thread 0x0000025b792039b0 Unloading class 0x0000025b1052c800 'java/lang/invoke/LambdaForm$MH+0x0000025b1052c800'
+Event: 31.910 Thread 0x0000025b792039b0 Unloading class 0x0000025b1050cc00 'java/lang/invoke/LambdaForm$DMH+0x0000025b1050cc00'
+Event: 31.910 Thread 0x0000025b792039b0 Unloading class 0x0000025b1050c000 'java/lang/invoke/LambdaForm$DMH+0x0000025b1050c000'
+Event: 667.027 Thread 0x0000025b792039b0 Unloading class 0x0000025b10798800 'org/apache/catalina/loader/JdbcLeakPrevention'
+Event: 667.027 Thread 0x0000025b792039b0 Unloading class 0x0000025b10790000 'org/apache/catalina/loader/JdbcLeakPrevention'
+Event: 671.439 Thread 0x0000025b792039b0 Unloading class 0x0000025b1079a800 'org/apache/catalina/loader/JdbcLeakPrevention'
+Event: 808.910 Thread 0x0000025b792039b0 Unloading class 0x0000025b1076c000 'org/apache/catalina/loader/JdbcLeakPrevention'
+Event: 1492.216 Thread 0x0000025b792039b0 Unloading class 0x0000025b10860800 'org/apache/catalina/loader/JdbcLeakPrevention'
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (20 events):
+Event: 697.577 Thread 0x0000025b7efd0760 Implicit null exception at 0x0000025b07bd204c to 0x0000025b07bd2868
+Event: 714.611 Thread 0x0000025b7efd0760 Implicit null exception at 0x0000025b081ac3c4 to 0x0000025b081ae434
+Event: 1184.976 Thread 0x0000025b7ecede90 Exception <a 'java/lang/NoSuchMethodError'{0x0000000711b1d4d0}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeStatic(java.lang.Object, java.lang.Object, java.lang.Object, int, int)'> (0x0000000711b1d4d0) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 1184.976 Thread 0x0000025b7ecede90 Exception <a 'java/lang/NoSuchMethodError'{0x0000000711b20c98}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeStaticInit(java.lang.Object, java.lang.Object, java.lang.Object, int, int)'> (0x0000000711b20c98) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 1185.262 Thread 0x0000025b7fb7d950 Exception <a 'java/lang/NoSuchMethodError'{0x00000007118d41f0}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, long)'> (0x00000007118d41f0) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 1185.262 Thread 0x0000025b7fb7d950 Exception <a 'java/lang/NoSuchMethodError'{0x00000007118d7978}: 'java.lang.Object java.lang.invoke.Invokers$Holder.linkToTargetMethod(java.lang.Object, java.lang.Object, java.lang.Object, long, java.lang.Object)'> (0x00000007118d7978) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 1186.586 Thread 0x0000025b7fb7d950 Exception <a 'java/lang/NoSuchMethodError'{0x0000000707e69c70}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object)'> (0x0000000707e69c70) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 1186.963 Thread 0x0000025b7fb7f390 Implicit null exception at 0x0000025b07af977d to 0x0000025b07af98f4
+Event: 1416.168 Thread 0x0000025b7efd1480 Exception <a 'java/io/IOException'{0x0000000708eac088}> (0x0000000708eac088) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1416.171 Thread 0x0000025b7efd5cb0 Exception <a 'java/lang/InterruptedException'{0x000000070914ec98}: sleep interrupted> (0x000000070914ec98) 
+thrown [s\src\hotspot\share\prims\jvm.cpp, line 3074]
+Event: 1416.182 Thread 0x0000025b7efd76f0 Exception <a 'java/lang/InterruptedException'{0x00000007091483b8}: sleep interrupted> (0x00000007091483b8) 
+thrown [s\src\hotspot\share\prims\jvm.cpp, line 3074]
+Event: 1416.183 Thread 0x0000025b7efd3be0 Exception <a 'java/io/IOException'{0x0000000708ea43f8}> (0x0000000708ea43f8) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1416.191 Thread 0x0000025b7efd5620 Exception <a 'java/lang/InterruptedException'{0x0000000709148b58}: sleep interrupted> (0x0000000709148b58) 
+thrown [s\src\hotspot\share\prims\jvm.cpp, line 3074]
+Event: 1416.193 Thread 0x0000025b7efd6340 Exception <a 'java/io/IOException'{0x0000000708eb3f70}> (0x0000000708eb3f70) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1416.198 Thread 0x0000025b7efd21a0 Exception <a 'java/lang/InterruptedException'{0x0000000708a29990}: sleep interrupted> (0x0000000708a29990) 
+thrown [s\src\hotspot\share\prims\jvm.cpp, line 3074]
+Event: 1416.580 Thread 0x0000025b7eced170 Exception <a 'sun/nio/fs/WindowsException'{0x00000007148c9008}> (0x00000007148c9008) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1421.346 Thread 0x0000025b7eced170 Exception <a 'java/io/FileNotFoundException'{0x0000000711ba01f8}> (0x0000000711ba01f8) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1421.578 Thread 0x0000025b7eced170 Exception <a 'java/io/FileNotFoundException'{0x000000071193cdd8}> (0x000000071193cdd8) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1421.989 Thread 0x0000025b7eced170 Exception <a 'sun/nio/fs/WindowsException'{0x00000007116e03d0}> (0x00000007116e03d0) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1422.413 Thread 0x0000025b7eced170 Implicit null exception at 0x0000025b080e2a92 to 0x0000025b080e4f34
+
+ZGC Phase Switch (0 events):
+No events
+
+VM Operations (20 events):
+Event: 1444.221 Executing VM operation: Cleanup
+Event: 1444.221 Executing VM operation: Cleanup done
+Event: 1445.221 Executing VM operation: Cleanup
+Event: 1445.221 Executing VM operation: Cleanup done
+Event: 1445.622 Executing VM operation: HandshakeAllThreads (HandshakeForDeflation)
+Event: 1445.622 Executing VM operation: HandshakeAllThreads (HandshakeForDeflation) done
+Event: 1445.622 Executing VM operation: RendezvousGCThreads
+Event: 1445.622 Executing VM operation: RendezvousGCThreads done
+Event: 1451.200 Executing VM operation: G1CollectForAllocation (G1 Evacuation Pause)
+Event: 1451.203 Executing VM operation: G1CollectForAllocation (G1 Evacuation Pause) done
+Event: 1488.223 Executing VM operation: Cleanup
+Event: 1488.223 Executing VM operation: Cleanup done
+Event: 1490.707 Executing VM operation: G1CollectForAllocation (G1 Evacuation Pause)
+Event: 1490.713 Executing VM operation: G1CollectForAllocation (G1 Evacuation Pause) done
+Event: 1492.165 Executing VM operation: G1TryInitiateConcMark (G1 Humongous Allocation)
+Event: 1492.169 Executing VM operation: G1TryInitiateConcMark (G1 Humongous Allocation) done
+Event: 1492.215 Executing VM operation: G1PauseRemark
+Event: 1492.240 Executing VM operation: G1PauseRemark done
+Event: 1492.256 Executing VM operation: G1PauseCleanup
+Event: 1492.256 Executing VM operation: G1PauseCleanup done
+
+Memory protections (0 events):
+No events
+
+Nmethod flushes (20 events):
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00a4fd10
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00c6ce90
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00c6ec10
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00efc410
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b004ff690
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b0083fc10
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00a12290
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00aec490
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b0105dc90
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00049010
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b000cf810
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b000f1110
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00372790
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00449290
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b0055cd90
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b0094cd10
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00ac4a10
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00beb090
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00c12710
+Event: 1492.239 Thread 0x0000025b792039b0 flushing  nmethod 0x0000025b00c3d390
+
+Events (20 events):
+Event: 1426.699 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd4900
+Event: 1426.701 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd3550
+Event: 1426.704 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd3be0
+Event: 1426.706 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd4270
+Event: 1426.710 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd21a0
+Event: 1426.716 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd1480
+Event: 1426.757 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd4f90
+Event: 1426.762 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd1b10
+Event: 1426.764 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd7060
+Event: 1426.809 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd76f0
+Event: 1426.819 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd5cb0
+Event: 1426.821 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd6340
+Event: 1426.825 Thread 0x0000025b7eced170 Thread added: 0x0000025b7efd5620
+Event: 1445.070 Thread 0x0000025b7eced170 Thread exited: 0x0000025b7eced170
+Event: 1445.070 Thread 0x0000025b7eced800 Thread exited: 0x0000025b7eced800
+Event: 1482.281 Thread 0x0000025b7ecf05f0 Thread exited: 0x0000025b7ecf05f0
+Event: 1492.030 Thread 0x0000025b79235bd0 Thread added: 0x0000025b7eb4ee00
+Event: 1492.243 Thread 0x0000025b5017adf0 Thread exited: 0x0000025b5017adf0
+Event: 1492.243 Thread 0x0000025b7efd69d0 Thread exited: 0x0000025b7efd69d0
+Event: 1492.273 Thread 0x0000025b7eb4ee00 Thread exited: 0x0000025b7eb4ee00
+
+
+Dynamic libraries:
+0x00007ff6f4350000 - 0x00007ff6f435e000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\javaw.exe
+0x00007ffe20c50000 - 0x00007ffe20ebc000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ffe0fa10000 - 0x00007ffe0fa31000 	C:\Program Files\Avast Software\Avast\aswhook.dll
+0x00007ffe1ee30000 - 0x00007ffe1eefb000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ffe1e110000 - 0x00007ffe1e519000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ffe1ddf0000 - 0x00007ffe1df3c000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffd9b800000 - 0x00007ffd9b81e000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\VCRUNTIME140.dll
+0x00007ffd9a770000 - 0x00007ffd9a788000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\jli.dll
+0x00007ffe201b0000 - 0x00007ffe2038e000 	C:\WINDOWS\System32\USER32.dll
+0x00007ffe1df50000 - 0x00007ffe1df77000 	C:\WINDOWS\System32\win32u.dll
+0x00007ffe1e970000 - 0x00007ffe1e99b000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ffe1e660000 - 0x00007ffe1e789000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ffe1e520000 - 0x00007ffe1e5c3000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ffdf7a80000 - 0x00007ffdf7d11000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9818_none_3e071914e3359bdd\COMCTL32.dll
+0x00007ffe1f8b0000 - 0x00007ffe1f959000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ffe20bd0000 - 0x00007ffe20c01000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ffdd5fb0000 - 0x00007ffdd5fbc000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\vcruntime140_1.dll
+0x00007ffd97740000 - 0x00007ffd977cd000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\msvcp140.dll
+0x00007ffd3cd10000 - 0x00007ffd3daa7000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\server\jvm.dll
+0x00007ffe1ea10000 - 0x00007ffe1eacc000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ffe20100000 - 0x00007ffe201a8000 	C:\WINDOWS\System32\sechost.dll
+0x00007ffe1ef10000 - 0x00007ffe1f028000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ffe209d0000 - 0x00007ffe20a50000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ffe16f60000 - 0x00007ffe16f96000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ffe10760000 - 0x00007ffe1076b000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ffe1dc40000 - 0x00007ffe1dc9e000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ffe1dc20000 - 0x00007ffe1dc35000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ffe1ca60000 - 0x00007ffe1ca7b000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ffdf7a00000 - 0x00007ffdf7a0a000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\jimage.dll
+0x00007ffe1b4d0000 - 0x00007ffe1b71c000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ffe1fb60000 - 0x00007ffe1ff05000 	C:\WINDOWS\System32\combase.dll
+0x00007ffe1ebb0000 - 0x00007ffe1ec8a000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ffe14f10000 - 0x00007ffe14f4b000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ffe1e850000 - 0x00007ffe1e8fc000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007ffdf79e0000 - 0x00007ffdf79ff000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\java.dll
+0x00007ffe1f0f0000 - 0x00007ffe1f8a0000 	C:\WINDOWS\System32\SHELL32.dll
+0x00007ffe1b800000 - 0x00007ffe1c0c0000 	C:\WINDOWS\SYSTEM32\windows.storage.dll
+0x00007ffe1ec90000 - 0x00007ffe1ed88000 	C:\WINDOWS\System32\SHCORE.dll
+0x00007ffe1e9a0000 - 0x00007ffe1ea08000 	C:\WINDOWS\System32\shlwapi.dll
+0x00007ffe1dd00000 - 0x00007ffe1dd29000 	C:\WINDOWS\SYSTEM32\profapi.dll
+0x00007ffdf79c0000 - 0x00007ffdf79d8000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\zip.dll
+0x00007ffdf79b0000 - 0x00007ffdf79c0000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\net.dll
+0x00007ffe127b0000 - 0x00007ffe128d3000 	C:\WINDOWS\SYSTEM32\WINHTTP.dll
+0x00007ffe1d030000 - 0x00007ffe1d09b000 	C:\WINDOWS\system32\mswsock.dll
+0x00007ffdf7990000 - 0x00007ffdf79a6000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\nio.dll
+0x00007ffdd5990000 - 0x00007ffdd599a000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\management.dll
+0x00007ffdce670000 - 0x00007ffdce67b000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\management_ext.dll
+0x00007ffe1ef00000 - 0x00007ffe1ef08000 	C:\WINDOWS\System32\PSAPI.DLL
+0x00007ffdf7970000 - 0x00007ffdf797e000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\sunmscapi.dll
+0x00007ffe1df80000 - 0x00007ffe1e0fe000 	C:\WINDOWS\System32\CRYPT32.dll
+0x00007ffe1d590000 - 0x00007ffe1d5c0000 	C:\WINDOWS\SYSTEM32\ncrypt.dll
+0x00007ffe1d540000 - 0x00007ffe1d57f000 	C:\WINDOWS\SYSTEM32\NTASN1.dll
+0x00007ffe1d360000 - 0x00007ffe1d37b000 	C:\WINDOWS\SYSTEM32\CRYPTSP.dll
+0x00007ffe1c9c0000 - 0x00007ffe1c9f9000 	C:\WINDOWS\system32\rsaenh.dll
+0x00007ffe1d0d0000 - 0x00007ffe1d104000 	C:\WINDOWS\SYSTEM32\USERENV.dll
+0x00007ffe1dcd0000 - 0x00007ffe1dcfa000 	C:\WINDOWS\SYSTEM32\bcrypt.dll
+0x00007ffe1d340000 - 0x00007ffe1d34c000 	C:\WINDOWS\SYSTEM32\CRYPTBASE.dll
+0x00007ffe1c400000 - 0x00007ffe1c433000 	C:\WINDOWS\SYSTEM32\IPHLPAPI.DLL
+0x00007ffe1eb10000 - 0x00007ffe1eb1a000 	C:\WINDOWS\System32\NSI.dll
+0x00007ffe12c40000 - 0x00007ffe12c5e000 	C:\WINDOWS\SYSTEM32\dhcpcsvc6.DLL
+0x00007ffe124a0000 - 0x00007ffe124c5000 	C:\WINDOWS\SYSTEM32\dhcpcsvc.DLL
+0x00007ffe1c490000 - 0x00007ffe1c5dc000 	C:\WINDOWS\SYSTEM32\DNSAPI.dll
+0x00007ffe1ce10000 - 0x00007ffe1ce1d000 	C:\WINDOWS\SYSTEM32\DSPARSE.dll
+0x00007ffdf6ab0000 - 0x00007ffdf6ab9000 	C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\extnet.dll
+0x00007ffdff3d0000 - 0x00007ffdff3d8000 	C:\WINDOWS\system32\wshunix.dll
+0x00007ffe12120000 - 0x00007ffe1212b000 	C:\Windows\System32\rasadhlp.dll
+0x00007ffe118e0000 - 0x00007ffe11966000 	C:\WINDOWS\System32\fwpuclnt.dll
+
+JVMTI agents: none
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin;C:\WINDOWS\SYSTEM32;C:\Program Files\Avast Software\Avast;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9818_none_3e071914e3359bdd;C:\Users\Naveen\.p2\pool\plugins\org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412\jre\bin\server
+
+VM Arguments:
+jvm_args: -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -XX:+ShowCodeDetailsInExceptionMessages 
+java_command: com.example.atomy_india.AtomyIndiaApplication
+java_class_path (initial): C:\Users\Naveen\Desktop\Forge\Atomy_india\atomy_india\target\classes;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-security\4.1.1\spring-boot-starter-security-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter\4.1.1\spring-boot-starter-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-logging\4.1.1\spring-boot-starter-logging-4.1.1.jar;C:\Users\Naveen\.m2\repository\ch\qos\logback\logback-classic\1.5.38\logback-classic-1.5.38.jar;C:\Users\Naveen\.m2\repository\ch\qos\logback\logback-core\1.5.38\logback-core-1.5.38.jar;C:\Users\Naveen\.m2\repository\org\apache\logging\log4j\log4j-to-slf4j\2.25.5\log4j-to-slf4j-2.25.5.jar;C:\Users\Naveen\.m2\repository\org\apache\logging\log4j\log4j-api\2.25.5\log4j-api-2.25.5.jar;C:\Users\Naveen\.m2\repository\org\slf4j\jul-to-slf4j\2.0.18\jul-to-slf4j-2.0.18.jar;C:\Users\Naveen\.m2\repository\jakarta\annotation\jakarta.annotation-api\3.0.0\jakarta.annotation-api-3.0.0.jar;C:\Users\Naveen\.m2\repository\org\yaml\snakeyaml\2.6\snakeyaml-2.6.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-security\4.1.1\spring-boot-security-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\security\spring-security-config\7.1.1\spring-security-config-7.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\security\spring-security-core\7.1.1\spring-security-core-7.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\security\spring-security-crypto\7.1.1\spring-security-crypto-7.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\security\spring-security-web\7.1.1\spring-security-web-7.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-expression\7.0.9\spring-expression-7.0.9.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-aop\7.0.9\spring-aop-7.0.9.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-beans\7.0.9\spring-beans-7.0.9.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-core\7.0.9\spring-core-7.0.9.jar;C:\Users\Naveen\.m2\repository\commons-logging\commons-logging\1.3.6\commons-logging-1.3.6.jar;C:\Users\Naveen\.m2\repository\org\jspecify\jspecify\1.0.1\jspecify-1.0.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-webmvc\4.1.1\spring-boot-starter-webmvc-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-jackson\4.1.1\spring-boot-starter-jackson-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-jackson\4.1.1\spring-boot-jackson-4.1.1.jar;C:\Users\Naveen\.m2\repository\tools\jackson\core\jackson-databind\3.1.5\jackson-databind-3.1.5.jar;C:\Users\Naveen\.m2\repository\com\fasterxml\jackson\core\jackson-annotations\2.21\jackson-annotations-2.21.jar;C:\Users\Naveen\.m2\repository\tools\jackson\core\jackson-core\3.1.5\jackson-core-3.1.5.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-tomcat\4.1.1\spring-boot-starter-tomcat-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-tomcat-runtime\4.1.1\spring-boot-starter-tomcat-runtime-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\apache\tomcat\embed\tomcat-embed-core\11.0.24\tomcat-embed-core-11.0.24.jar;C:\Users\Naveen\.m2\repository\org\apache\tomcat\embed\tomcat-embed-el\11.0.24\tomcat-embed-el-11.0.24.jar;C:\Users\Naveen\.m2\repository\org\apache\tomcat\embed\tomcat-embed-websocket\11.0.24\tomcat-embed-websocket-11.0.24.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-tomcat\4.1.1\spring-boot-tomcat-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-http-converter\4.1.1\spring-boot-http-converter-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-web\7.0.9\spring-web-7.0.9.jar;C:\Users\Naveen\.m2\repository\io\micrometer\micrometer-observation\1.17.1\micrometer-observation-1.17.1.jar;C:\Users\Naveen\.m2\repository\io\micrometer\micrometer-commons\1.17.1\micrometer-commons-1.17.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-webmvc\4.1.1\spring-boot-webmvc-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-servlet\4.1.1\spring-boot-servlet-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-webmvc\7.0.9\spring-webmvc-7.0.9.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-websocket\4.1.1\spring-boot-starter-websocket-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-websocket\4.1.1\spring-boot-websocket-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-messaging\7.0.9\spring-messaging-7.0.9.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-websocket\7.0.9\spring-websocket-7.0.9.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-data-mongodb\4.1.1\spring-boot-starter-data-mongodb-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-starter-mongodb\4.1.1\spring-boot-starter-mongodb-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-mongodb\4.1.1\spring-boot-mongodb-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\mongodb\mongodb-driver-sync\5.8.1\mongodb-driver-sync-5.8.1.jar;C:\Users\Naveen\.m2\repository\org\mongodb\bson\5.8.1\bson-5.8.1.jar;C:\Users\Naveen\.m2\repository\org\mongodb\mongodb-driver-core\5.8.1\mongodb-driver-core-5.8.1.jar;C:\Users\Naveen\.m2\repository\org\mongodb\bson-record-codec\5.8.1\bson-record-codec-5.8.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-data-mongodb\4.1.1\spring-boot-data-mongodb-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-data-commons\4.1.1\spring-boot-data-commons-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-persistence\4.1.1\spring-boot-persistence-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\data\spring-data-commons\4.1.1\spring-data-commons-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-transaction\4.1.1\spring-boot-transaction-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-tx\7.0.9\spring-tx-7.0.9.jar;C:\Users\Naveen\.m2\repository\org\springframework\data\spring-data-mongodb\5.1.1\spring-data-mongodb-5.1.1.jar;C:\Users\Naveen\.m2\repository\org\slf4j\slf4j-api\2.0.18\slf4j-api-2.0.18.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-devtools\4.1.1\spring-boot-devtools-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot\4.1.1\spring-boot-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\spring-context\7.0.9\spring-context-7.0.9.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-autoconfigure\4.1.1\spring-boot-autoconfigure-4.1.1.jar;C:\Users\Naveen\.m2\repository\org\springframework\boot\spring-boot-web-server\4.1.1\spring-boot-web-server-4.1.1.jar
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 4                                         {product} {ergonomic}
+     uint ConcGCThreads                            = 3                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 10                                        {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 2097152                                   {product} {ergonomic}
+    uintx GCDrainStackTargetSize                   = 64                                        {product} {ergonomic}
+   size_t InitialHeapSize                          = 264241152                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MaxHeapSize                              = 4213178368                                {product} {ergonomic}
+   size_t MaxNewSize                               = 2527068160                                {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 2097152                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 5839372                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122909434                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 122909434                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+     bool ShowCodeDetailsInExceptionMessages       = true                                   {manageable} {command line}
+   size_t SoftMaxHeapSize                          = 4213178368                             {manageable} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Environment Variables:
+JAVA_HOME=C:\Program Files\Java\jdk-23
+PATH=C:/Users/Naveen/.p2/pool/plugins/org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412/jre/bin/server;C:/Users/Naveen/.p2/pool/plugins/org.eclipse.justj.openjdk.hotspot.jre.full.win32.x86_64_21.0.8.v20250724-1412/jre/bin;C:\Program Files\Python313\Scripts\;C:\Program Files\Python313\;C:\Program Files\Common Files\Oracle\Java\javapath;C:\oracle\product\10.2.0\db_2\bin;C:\oracle\product\10.2.0\db_1\bin;C:\Program Files (x86)\Common Files\Intel\Shared Libraries\redist\intel64\compiler;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files\dotnet\;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\Java\jdk-23\bin;C:\Program Files\Java\jdk-17.0.2\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\Git\cmd;C:\Program Files\MySQL\MySQL Server 8.0\bin;C:\Program Files\PuTTY\;C:\Program Files\nodejs\;C:\Program Files\MySQL\MySQL Shell 8.0\bin\;C:\Users\Naveen\AppData\Local\Programs\Python\Python313\Scripts\;C:\Users\Naveen\AppData\Local\Programs\Python\Python313\;C:\Users\Naveen\AppData\Local\Microsoft\WindowsApps;C:\Users\Naveen\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\Naveen\AppData\Local\GitHubDesktop\bin;C:\Users\Naveen\AppData\Local\Programs\Antigravity IDE\bin;C:\Users\Naveen\AppData\Roaming\npm;C:\src\flutter\bin;;C:\Users\Naveen\Desktop;
+USERNAME=Naveen
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 154 Stepping 3, GenuineIntel
+TMP=C:\Users\Naveen\AppData\Local\Temp
+TEMP=C:\Users\Naveen\AppData\Local\Temp
+
+
+
+
+Periodic native trim disabled
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 26100 (10.0.26100.9974)
+OS uptime: 0 days 1:15 hours
+Hyper-V role detected
+
+CPU: total 12 (initial active 12) (6 cores per cpu, 2 threads per core) family 6 model 154 stepping 3 microcode 0x430, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, sha, fma, vzeroupper, clflush, clflushopt, clwb, hv, serialize, rdtscp, rdpid, fsrm, f16c, cet_ibt, cet_ss
+Processor Information for processor 0
+  Max Mhz: 2000, Current Mhz: 2000, Mhz Limit: 2000
+Processor Information for processor 1
+  Max Mhz: 2000, Current Mhz: 2000, Mhz Limit: 2000
+Processor Information for processor 2
+  Max Mhz: 2000, Current Mhz: 2000, Mhz Limit: 2000
+Processor Information for processor 3
+  Max Mhz: 2000, Current Mhz: 2000, Mhz Limit: 2000
+Processor Information for processor 4
+  Max Mhz: 2000, Current Mhz: 2000, Mhz Limit: 2000
+Processor Information for processor 5
+  Max Mhz: 2000, Current Mhz: 2000, Mhz Limit: 2000
+Processor Information for processor 6
+  Max Mhz: 2000, Current Mhz: 2000, Mhz Limit: 2000
+Processor Information for processor 7
+  Max Mhz: 2000, Current Mhz: 2000, Mhz Limit: 2000
+Processor Information for processor 8
+  Max Mhz: 2000, Current Mhz: 1500, Mhz Limit: 1500
+Processor Information for processor 9
+  Max Mhz: 2000, Current Mhz: 1500, Mhz Limit: 1500
+Processor Information for processor 10
+  Max Mhz: 2000, Current Mhz: 1500, Mhz Limit: 1500
+Processor Information for processor 11
+  Max Mhz: 2000, Current Mhz: 1500, Mhz Limit: 1500
+
+Memory: 4k page, system-wide physical 16071M (482M free)
+TotalPageFile size 29479M (AvailPageFile size 0M)
+current process WorkingSet (physical memory assigned to process): 294M, peak: 303M
+current process commit charge ("private bytes"): 344M, peak: 397M
+
+vm_info: OpenJDK 64-Bit Server VM (21.0.8+9-LTS) for windows-amd64 JRE (21.0.8+9-LTS), built on 2025-07-15T00:00:00Z by "admin" with MS VC++ 17.7 (VS2022)
+
+END.

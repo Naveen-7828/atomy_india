@@ -333,19 +333,26 @@ class _CentralHubPurchaseFlowState extends State<_CentralHubPurchaseFlow> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Central Hub Catalog',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark),
-                  ),
-                  Text(
-                    'Tap any product to view details & purchase stock',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                  ),
-                ],
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Central Hub Catalog',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                    ),
+                    Text(
+                      'Tap any product to view details & purchase stock',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
@@ -1043,16 +1050,6 @@ class _ProductReviewsPageState extends State<_ProductReviewsPage> {
       final pid = '${v['productId'] ?? ''}'.trim();
       if (pid.isNotEmpty) ids.add(pid);
     }
-    // Include starter video products from ReelsTab (first match for each keyword)
-    for (final kw in ['hemo', 'absolute', 'fame', 'foam']) {
-      for (final p in widget.catalog) {
-        if ('${p['name'] ?? ''}'.toLowerCase().contains(kw)) {
-          final pid = '${p['id'] ?? ''}'.trim();
-          if (pid.isNotEmpty) ids.add(pid);
-          break;
-        }
-      }
-    }
     return ids;
   }
 
@@ -1098,19 +1095,26 @@ class _ProductReviewsPageState extends State<_ProductReviewsPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Product Reviews',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark),
-                  ),
-                  Text(
-                    'Tap any product to read all verified reviews',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                  ),
-                ],
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Product Reviews',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                    ),
+                    Text(
+                      'Tap any product to read all verified reviews',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(

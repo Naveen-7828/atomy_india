@@ -1494,3 +1494,57 @@ export async function toggleLikeReviewVideoApi(id, increment = true) {
   }
   return null;
 }
+
+/**
+ * Request AI translations & synced subtitles (en, ta, hi) for a review video
+ */
+export async function translateReviewVideoApi(id, force = false) {
+  let lastError = null;
+  for (const base of getReviewVideoBases()) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+      const res = await fetch(
+        `${base}/review-videos/${encodeURIComponent(id)}/translate?force=${force}`,
+        { method: 'POST', signal: controller.signal }
+      );
+      clearTimeout(timeoutId);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        _activeReviewVideoBase = base;
+        return data;
+      }
+      lastError = new Error(data.error || data.message || `Translation failed (${res.status})`);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError || new Error('Translation unavailable');
+}
+
+/**
+ * Request AI voice dubbing (WAV audio) for a review video in en, ta, or hi
+ */
+export async function dubReviewVideoApi(id, lang, force = false) {
+  let lastError = null;
+  for (const base of getReviewVideoBases()) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+      const res = await fetch(
+        `${base}/review-videos/${encodeURIComponent(id)}/dub?lang=${encodeURIComponent(lang)}&force=${force}`,
+        { method: 'POST', signal: controller.signal }
+      );
+      clearTimeout(timeoutId);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        _activeReviewVideoBase = base;
+        return data;
+      }
+      lastError = new Error(data.error || data.message || `Dubbing failed (${res.status})`);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError || new Error('Voice dubbing unavailable');
+}
