@@ -11,6 +11,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.gridfs.GridFsResource;
 import org.springframework.data.mongodb.gridfs.GridFsTemplate;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpRange;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -64,6 +66,15 @@ public class ReviewVideoController {
                             contains(v.getAuthorName(), ql) ||
                             contains(v.getCategory(), ql))
                     .collect(Collectors.toList());
+        }
+
+        for (ReviewVideo v : videos) {
+            String st = v.getTranslationStatus();
+            if ((st == null || st.isBlank() || "NONE".equalsIgnoreCase(st))
+                    && v.getFileId() != null && !v.getFileId().isBlank()
+                    && (v.getTranslations() == null || v.getTranslations().isEmpty())) {
+                translationService.processVideoInBackground(v.getId());
+            }
         }
 
         return ResponseEntity.ok(videos);
@@ -141,7 +152,7 @@ public class ReviewVideoController {
     }
 
     @GetMapping("/stream/{fileId}")
-    public ResponseEntity<?> streamVideo(@PathVariable String fileId) {
+    public ResponseEntity<?> streamVideo(@PathVariable String fileId, @RequestHeader HttpHeaders headers) {
         try {
             GridFSFile gridFsFile = gridFsTemplate.findOne(new Query(Criteria.where("_id").is(new ObjectId(fileId))));
             if (gridFsFile == null) {
@@ -149,10 +160,32 @@ public class ReviewVideoController {
             }
             GridFsResource resource = gridFsTemplate.getResource(gridFsFile);
             String ct = resource.getContentType() != null ? resource.getContentType() : "video/mp4";
+            MediaType mediaType = MediaType.parseMediaType(ct);
+            long contentLength = gridFsFile.getLength();
+            List<HttpRange> ranges = headers != null ? headers.getRange() : List.of();
+            if (ranges != null && !ranges.isEmpty() && contentLength > 0) {
+                HttpRange range = ranges.get(0);
+                long start = range.getRangeStart(contentLength);
+                long end = Math.min(range.getRangeEnd(contentLength), contentLength - 1);
+                long chunkSize = Math.min(2L * 1024L * 1024L, end - start + 1);
+                long rangeEnd = start + chunkSize - 1;
+                try (java.io.InputStream is = resource.getInputStream()) {
+                    is.skipNBytes(start);
+                    byte[] buffer = is.readNBytes((int) chunkSize);
+                    return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                            .contentType(mediaType)
+                            .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                            .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + (start + buffer.length - 1) + "/" + contentLength)
+                            .contentLength(buffer.length)
+                            .body(buffer);
+                } catch (IOException e) {
+                    return ResponseEntity.internalServerError().body(Map.of("error", "Failed to stream video range"));
+                }
+            }
             return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(ct))
+                    .contentType(mediaType)
                     .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                    .contentLength(gridFsFile.getLength())
+                    .contentLength(contentLength)
                     .body(resource);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", "Invalid file ID"));

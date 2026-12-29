@@ -566,6 +566,38 @@ export async function fetchWarehousePurchases(distributorId) {
   return res.json();
 }
 
+export async function fetchCentralHubLocation() {
+  const res = await fetch(`${API_BASE}/distributor/central-hub-location`);
+  if (!res.ok) throw new Error('Failed to load central hub location');
+  return res.json();
+}
+
+export async function updateCentralHubLocation(payload) {
+  const res = await fetch(`${API_BASE}/distributor/central-hub-location`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to update central hub location');
+  }
+  return res.json();
+}
+
+export async function updateWarehousePurchasePickup(purchaseOrderId, payload) {
+  const res = await fetch(`${API_BASE}/distributor/warehouse-purchases/${encodeURIComponent(purchaseOrderId)}/pickup`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to update pickup details');
+  }
+  return res.json();
+}
+
 export async function purchaseWarehouseStock(distributorId, items, paymentMethod = 'ONLINE_UPI', paymentReference = '') {
   const res = await fetch(`${API_BASE}/distributor/warehouse-purchase`, {
     method: 'POST',
@@ -582,6 +614,83 @@ export async function purchaseWarehouseStock(distributorId, items, paymentMethod
     throw new Error(err.error || 'Failed to complete warehouse purchase');
   }
   return res.json();
+}
+
+export function resolveReviewMediaUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  const origin = API_BASE.replace(/\/api$/, '');
+  return `${origin}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+export async function fetchReviewVideos() {
+  const res = await fetch(`${API_BASE}/review-videos`);
+  if (!res.ok) return [];
+  const data = await res.json().catch(() => []);
+  return Array.isArray(data) ? data : [];
+}
+
+export async function uploadReviewVideo(formData) {
+  const res = await fetch(`${API_BASE}/review-videos/upload`, {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Failed to upload review video');
+  return data;
+}
+
+export async function toggleLikeReviewVideo(id, increment = true) {
+  const res = await fetch(`${API_BASE}/review-videos/${encodeURIComponent(id)}/like?increment=${increment}`, {
+    method: 'POST',
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function translateReviewVideo(id) {
+  const controller = new AbortController();
+  const tid = setTimeout(() => controller.abort(), 90000);
+  try {
+    const res = await fetch(`${API_BASE}/review-videos/${encodeURIComponent(id)}/translate`, {
+      method: 'POST',
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Translation failed');
+    return data;
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
+export async function dubReviewVideo(id, lang) {
+  const controller = new AbortController();
+  const tid = setTimeout(() => controller.abort(), 90000);
+  try {
+    const res = await fetch(`${API_BASE}/review-videos/${encodeURIComponent(id)}/dub?lang=${encodeURIComponent(lang)}`, {
+      method: 'POST',
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Dubbing failed');
+    return data;
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
+export async function fetchCustomerReviewsSummary() {
+  const res = await fetch(`${API_BASE}/customer/reviews/summary`);
+  if (!res.ok) return {};
+  return res.json().catch(() => ({}));
+}
+
+export async function fetchProductReviews(productId) {
+  const res = await fetch(`${API_BASE}/customer/reviews?productId=${encodeURIComponent(productId)}`);
+  if (!res.ok) return [];
+  const data = await res.json().catch(() => []);
+  return Array.isArray(data) ? data : [];
 }
 
 export async function fetchReferralTree(distributorId) {

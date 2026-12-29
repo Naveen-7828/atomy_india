@@ -2175,33 +2175,90 @@ class _MenuHubScreenState extends State<MenuHubScreen> {
 
   Widget _buildNoticesView() {
     if (widget.notices.isEmpty) {
-      return const Center(child: Text('No notices published.', style: TextStyle(color: AppColors.textMuted)));
+      return RefreshIndicator(
+        onRefresh: () async => widget.onRefresh(),
+        child: ListView(
+          children: const [
+            SizedBox(height: 120),
+            Center(
+              child: Text('No notices published.', style: TextStyle(color: AppColors.textMuted)),
+            ),
+          ],
+        ),
+      );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 105),
-      itemCount: widget.notices.length,
-      itemBuilder: (_, idx) {
-        final n = widget.notices[idx];
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.amberBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('${n['title'] ?? 'Central Notice'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
-              if (n['message'] != null) ...[
-                const SizedBox(height: 6),
-                Text('${n['message']}', style: const TextStyle(fontSize: 13, color: AppColors.textBody)),
+    return RefreshIndicator(
+      onRefresh: () async => widget.onRefresh(),
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 105),
+        itemCount: widget.notices.length,
+        itemBuilder: (_, idx) {
+          final n = widget.notices[idx];
+          final cat = '${n['category'] ?? 'COMPANY'}'.toUpperCase();
+          final isPinned = n['pinned'] == true;
+          final dateStr = '${n['updatedAt'] ?? n['createdAt'] ?? ''}'.split('T').first;
+          final img = '${n['imageUrl'] ?? ''}'.trim();
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: isPinned ? AppColors.amber : AppColors.amberBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.amberBg,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        cat,
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.amber),
+                      ),
+                    ),
+                    if (isPinned) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'PINNED',
+                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.primary),
+                        ),
+                      ),
+                    ],
+                    const Spacer(),
+                    if (dateStr.isNotEmpty)
+                      Text(dateStr, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('${n['title'] ?? 'Central Notice'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                if (n['message'] != null && '${n['message']}'.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text('${n['message']}', style: const TextStyle(fontSize: 13, color: AppColors.textBody, height: 1.35)),
+                ],
+                if (img.startsWith('http')) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(img, height: 150, width: double.infinity, fit: BoxFit.cover),
+                  ),
+                ],
               ],
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 

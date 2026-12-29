@@ -21,6 +21,9 @@ import {
 import {
   fetchWarehousePurchases,
   fetchDistributorList,
+  fetchCentralHubLocation,
+  updateCentralHubLocation,
+  updateWarehousePurchasePickup,
 } from '../../services/distributorService';
 import DeliveryChallanModal from '../Distributor/DeliveryChallanModal';
 import './FinanceSettlementPage.css';
@@ -58,22 +61,98 @@ export default function AdminDistributorOrdersPage({ distributors = [] }) {
   const [methodFilter, setMethodFilter] = useState('ALL');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [challanOrder, setChallanOrder] = useState(null);
+  const [centralHubCfg, setCentralHubCfg] = useState({
+    centralHubName: 'Atomy India Central Hub (Gurugram)',
+    centralHubLocation: 'Plot 42, Sector 18, Udyog Vihar Phase IV, Gurugram, Haryana - 122015',
+    centralHubTimings: 'Mon - Sat, 9:30 AM - 6:30 PM',
+    centralHubContact: '+91 1800-120-2866',
+  });
+  const [editingHubCfg, setEditingHubCfg] = useState(false);
+  const [savingHubCfg, setSavingHubCfg] = useState(false);
+  const [orderPickupForm, setOrderPickupForm] = useState({
+    centralHubName: '',
+    centralHubLocation: '',
+    centralHubTimings: '',
+    centralHubContact: '',
+    pickupStatus: 'READY_FOR_PICKUP',
+    pickupNotes: '',
+  });
+  const [savingOrderPickup, setSavingOrderPickup] = useState(false);
+  const [pickupBannerMsg, setPickupBannerMsg] = useState('');
 
   const loadOrders = async () => {
     setLoading(true);
     try {
-      const [poList, distRes] = await Promise.all([
+      const [poList, distRes, hubCfgRes] = await Promise.all([
         fetchWarehousePurchases(),
         Array.isArray(distributors) && distributors.length > 0
           ? Promise.resolve(distributors)
           : fetchDistributorList(),
+        fetchCentralHubLocation().catch(() => null),
       ]);
       setOrders(Array.isArray(poList) ? poList : []);
       if (Array.isArray(distRes)) setLoadedDistributors(distRes);
+      if (hubCfgRes && hubCfgRes.centralHubLocation) {
+        setCentralHubCfg(hubCfgRes);
+      }
     } catch {
       setOrders([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedOrder) {
+      setOrderPickupForm({
+        centralHubName: selectedOrder.centralHubName || centralHubCfg.centralHubName || '',
+        centralHubLocation: selectedOrder.centralHubLocation || centralHubCfg.centralHubLocation || '',
+        centralHubTimings: selectedOrder.centralHubTimings || centralHubCfg.centralHubTimings || '',
+        centralHubContact: selectedOrder.centralHubContact || centralHubCfg.centralHubContact || '',
+        pickupStatus: selectedOrder.pickupStatus || 'READY_FOR_PICKUP',
+        pickupNotes: selectedOrder.pickupNotes || '',
+      });
+      setPickupBannerMsg('');
+    }
+  }, [selectedOrder]);
+
+  const handleSaveDefaultCentralHub = async (e) => {
+    e.preventDefault();
+    if (!centralHubCfg.centralHubLocation.trim()) return;
+    setSavingHubCfg(true);
+    try {
+      const saved = await updateCentralHubLocation(centralHubCfg);
+      setCentralHubCfg(saved);
+      setEditingHubCfg(false);
+      setPickupBannerMsg('Default Central Hub pickup location updated for all new distributor orders.');
+    } catch (err) {
+      setPickupBannerMsg(err.message || 'Failed to update Central Hub location');
+    } finally {
+      setSavingHubCfg(false);
+    }
+  };
+
+  const handleSaveOrderPickup = async (e) => {
+    e.preventDefault();
+    if (!selectedOrder) return;
+    setSavingOrderPickup(true);
+    setPickupBannerMsg('');
+    try {
+      const updated = await updateWarehousePurchasePickup(
+        selectedOrder.purchaseOrderId || selectedOrder.id,
+        orderPickupForm
+      );
+      setOrders((prev) =>
+        prev.map((o) =>
+          (o.purchaseOrderId || o.id) === (updated.purchaseOrderId || updated.id) ? { ...o, ...updated } : o
+        )
+      );
+      setSelectedOrder((prev) => (prev ? { ...prev, ...updated } : prev));
+      setPickupBannerMsg('Central Hub pickup location & status saved!');
+    } catch (err) {
+      setPickupBannerMsg(err.message || 'Failed to save pickup details');
+    } finally {
+      setSavingOrderPickup(false);
     }
   };
 
@@ -281,6 +360,80 @@ export default function AdminDistributorOrdersPage({ distributors = [] }) {
           </div>
         </div>
 
+        {/* Central Hub Direct Pickup Management Card */}
+        <div className="ado-detail-card" style={{ marginTop: 16 }}>
+          <h3>
+            <MapPin size={17} />
+            <span>Direct Central Hub Pickup Location &amp; Status</span>
+          </h3>
+          <p style={{ fontSize: 12.5, color: '#475569', margin: '0 0 12px' }}>
+            Distributor orders are fulfilled by <strong>Direct Central Hub Pickup Only</strong>. Pickup Code:{' '}
+            <strong>{selectedOrder.pickupCode || 'PKP-HUB'}</strong>
+          </p>
+          {pickupBannerMsg && (
+            <div style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 8, background: '#ecfdf5', color: '#065f46', fontSize: 12.5, fontWeight: 600 }}>
+              {pickupBannerMsg}
+            </div>
+          )}
+          <form onSubmit={handleSaveOrderPickup} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#475569', marginBottom: 4 }}>Central Hub Name</label>
+              <input
+                type="text"
+                value={orderPickupForm.centralHubName}
+                onChange={(e) => setOrderPickupForm((p) => ({ ...p, centralHubName: e.target.value }))}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#475569', marginBottom: 4 }}>Pickup Status</label>
+              <select
+                value={orderPickupForm.pickupStatus}
+                onChange={(e) => setOrderPickupForm((p) => ({ ...p, pickupStatus: e.target.value }))}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff' }}
+              >
+                <option value="PREPARING">PREPARING</option>
+                <option value="READY_FOR_PICKUP">READY FOR PICKUP</option>
+                <option value="PICKED_UP">PICKED UP</option>
+              </select>
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#475569', marginBottom: 4 }}>Central Hub Pickup Address</label>
+              <input
+                type="text"
+                required
+                value={orderPickupForm.centralHubLocation}
+                onChange={(e) => setOrderPickupForm((p) => ({ ...p, centralHubLocation: e.target.value }))}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#475569', marginBottom: 4 }}>Pickup Timings</label>
+              <input
+                type="text"
+                value={orderPickupForm.centralHubTimings}
+                onChange={(e) => setOrderPickupForm((p) => ({ ...p, centralHubTimings: e.target.value }))}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#475569', marginBottom: 4 }}>Central Hub Contact</label>
+              <input
+                type="text"
+                value={orderPickupForm.centralHubContact}
+                onChange={(e) => setOrderPickupForm((p) => ({ ...p, centralHubContact: e.target.value }))}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              />
+            </div>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="ado-overview-btn" disabled={savingOrderPickup}>
+                <CheckCircle2 size={14} />
+                <span>{savingOrderPickup ? 'Saving...' : 'Save Central Hub Pickup Details'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
         {/* Ordered Products Breakdown */}
         <div className="ado-table-wrap">
           <div className="ado-table-title">
@@ -349,6 +502,76 @@ export default function AdminDistributorOrdersPage({ distributors = [] }) {
           <RefreshCw size={15} />
           <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
         </button>
+      </div>
+
+      {/* Default Central Hub Direct Pickup Location Banner */}
+      <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 12, padding: '14px 16px', marginBottom: 18 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, color: '#08267e', fontSize: 14 }}>
+              <MapPin size={16} />
+              <span>Central Hub Direct Pickup Location (All Distributor Orders)</span>
+            </div>
+            <div style={{ fontSize: 13, color: '#334155', marginTop: 4 }}>
+              <strong>{centralHubCfg.centralHubName}</strong> — {centralHubCfg.centralHubLocation}
+            </div>
+            <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+              Timings: {centralHubCfg.centralHubTimings} · Contact: {centralHubCfg.centralHubContact}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="ado-back-btn"
+            onClick={() => setEditingHubCfg((v) => !v)}
+          >
+            <MapPin size={14} />
+            <span>{editingHubCfg ? 'Close Editor' : 'Edit Central Hub Location'}</span>
+          </button>
+        </div>
+        {pickupBannerMsg && !selectedOrder && (
+          <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: '#ecfdf5', color: '#065f46', fontSize: 12.5, fontWeight: 600 }}>
+            {pickupBannerMsg}
+          </div>
+        )}
+        {editingHubCfg && (
+          <form onSubmit={handleSaveDefaultCentralHub} style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            <input
+              type="text"
+              placeholder="Central Hub Name"
+              value={centralHubCfg.centralHubName}
+              onChange={(e) => setCentralHubCfg((p) => ({ ...p, centralHubName: e.target.value }))}
+              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            />
+            <input
+              type="text"
+              placeholder="Timings (e.g. Mon - Sat, 9:30 AM - 6:30 PM)"
+              value={centralHubCfg.centralHubTimings}
+              onChange={(e) => setCentralHubCfg((p) => ({ ...p, centralHubTimings: e.target.value }))}
+              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            />
+            <input
+              type="text"
+              placeholder="Contact Number"
+              value={centralHubCfg.centralHubContact}
+              onChange={(e) => setCentralHubCfg((p) => ({ ...p, centralHubContact: e.target.value }))}
+              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            />
+            <input
+              type="text"
+              required
+              placeholder="Full Central Hub Pickup Address"
+              value={centralHubCfg.centralHubLocation}
+              onChange={(e) => setCentralHubCfg((p) => ({ ...p, centralHubLocation: e.target.value }))}
+              style={{ gridColumn: '1 / -1', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            />
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="ado-overview-btn" disabled={savingHubCfg}>
+                <CheckCircle2 size={14} />
+                <span>{savingHubCfg ? 'Saving...' : 'Save Central Hub Location'}</span>
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* KPI Cards */}
@@ -493,6 +716,10 @@ export default function AdminDistributorOrdersPage({ distributors = [] }) {
                     <div className="ado-hub-name">{ord.hubName}</div>
                     <div className="ado-sub-text">
                       {ord.distributorName} · PIN {ord.pincode}
+                    </div>
+                    <div className="ado-sub-text" style={{ color: '#0369a1', fontWeight: 600, marginTop: 2 }}>
+                      <MapPin size={11} style={{ marginRight: 3, verticalAlign: 'middle' }} />
+                      Pickup: {String(ord.pickupStatus || 'READY_FOR_PICKUP').replace(/_/g, ' ')} · {ord.pickupCode || 'PKP'}
                     </div>
                   </td>
                   <td>

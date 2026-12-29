@@ -1542,7 +1542,6 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
   const NAV_ITEMS = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard, isLocked: isSubstituteStandby },
     { id: 'inventory', label: isEditingProductView ? 'Catalog Editor (Active)' : 'Inventory & Stock', icon: Boxes, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
-    { id: 'purchase', label: 'Purchase Stock', icon: ShoppingBag, isLocked: isSubstituteStandby || isPrimaryMyselfOnLeave },
     { id: 'orders', label: 'Orders', icon: Package, hasAlertDot: (!isSubstituteStandby && delayedOrders.length > 0), isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
     { id: 'customers', label: 'Customer Details', icon: Users, isLocked: isSubstituteStandby },
     { id: 'support', label: 'Customer Support', icon: Headphones, isLocked: isSubstituteStandby, isLeaveViewOnly: isPrimaryMyselfOnLeave },
@@ -1589,6 +1588,12 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
         }}
         onMarkAllNotifsAsRead={handleMarkAllNotificationsAsRead}
         onDismissNotif={handleDismissNotificationFromHeader}
+        onOpenPurchasePortal={() => {
+          setIsEditingProductView(false);
+          setActiveTab((prev) => (prev === 'purchase' ? 'overview' : 'purchase'));
+        }}
+        isPurchasePortalActive={activeTab === 'purchase'}
+        isPurchasePortalLocked={isSubstituteStandby || isPrimaryMyselfOnLeave}
       />
 
       {/* 2. Top Emergency / High-Priority Alert Banner (Hits hard with audio chime) */}
@@ -1626,7 +1631,8 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
         </div>
       )}
 
-      {/* 3. Operational Quick Action Bar (Top Utilities matching Super Admin) */}
+      {/* 3. Operational Quick Action Bar (Hidden when in standalone Purchase Portal) */}
+      {activeTab !== 'purchase' && (
       <div className="admin-quick-strip">
         <div className="quick-strip-left">
           {/* Mobile Hamburger Menu Button on Top Left below Header */}
@@ -1677,6 +1683,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
           </a>
         </div>
       </div>
+      )}
 
       {/* Mobile-Only Substitute Co-Manager Status Pill */}
       {isSubDistributor && (
@@ -1798,7 +1805,22 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
         </div>
       )}
 
-      {/* 3. Connected Two-Column Layout */}
+      {/* 3. Separate Full-Width Purchase Portal Dashboard OR Connected Two-Column Operations Console */}
+      {activeTab === 'purchase' ? (
+        <main style={{ padding: '20px 24px 36px', maxWidth: '1600px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+          <DistributorPurchasePage
+            distributor={currentDist}
+            stockInterestsByProduct={stockInterests?.byProductCounts || {}}
+            onInventoryUpdated={() => {
+              setRefreshInventoryKey((k) => k + 1);
+              loadDistributorData && loadDistributorData(true);
+            }}
+            onBackToHub={() => setActiveTab('overview')}
+            isStandby={isSubstituteStandby}
+            isLeaveLocked={isPrimaryMyselfOnLeave}
+          />
+        </main>
+      ) : (
       <div className="admin-connected-body">
         {/* Left Master Sidebar */}
         <aside className="admin-master-sidebar">
@@ -2224,6 +2246,7 @@ export default function DistributorDashboard({ distributorUser, onLogout, onBack
           )}
         </main>
       </div>
+      )}
 
       {/* 4. Tracking Modal for Dispatch */}
       {selectedOrderForTracking && (

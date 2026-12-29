@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/distributor_api.dart';
 import '../services/product_details_helper.dart';
 import '../theme/app_theme.dart';
@@ -252,7 +253,7 @@ class _CentralHubPurchaseFlowState extends State<_CentralHubPurchaseFlow> {
     setState(() => _paying = true);
     try {
       final ref = 'HPO-FLT-${DateTime.now().millisecondsSinceEpoch % 1000000}';
-      await DistributorApi.purchaseWarehouseStock(
+      final res = await DistributorApi.purchaseWarehouseStock(
         distributorId: widget.distributorId,
         items: [
           {'productId': prod['id'], 'quantity': _qty},
@@ -262,14 +263,116 @@ class _CentralHubPurchaseFlowState extends State<_CentralHubPurchaseFlow> {
       );
       if (!mounted) return;
       widget.onInventoryUpdated();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Deposit confirmed ($ref) — Stock added to Hub!')),
-      );
+      final po = res['purchaseOrder'] is Map
+          ? Map<String, dynamic>.from(res['purchaseOrder'] as Map)
+          : <String, dynamic>{};
+      final pickup = res['centralHubPickup'] is Map
+          ? Map<String, dynamic>.from(res['centralHubPickup'] as Map)
+          : <String, dynamic>{};
+      final hubName = '${pickup['centralHubName'] ?? po['centralHubName'] ?? 'Atomy India Central Hub'}';
+      final hubLoc = '${pickup['centralHubLocation'] ?? po['centralHubLocation'] ?? ''}';
+      final pickupCode = '${pickup['pickupCode'] ?? po['pickupCode'] ?? ref}';
+      final timings = '${pickup['centralHubTimings'] ?? po['centralHubTimings'] ?? ''}';
+      final contact = '${pickup['centralHubContact'] ?? po['centralHubContact'] ?? ''}';
+
       setState(() {
         _inPayment = false;
         _selectedProduct = null;
         _qty = 1;
       });
+
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: const Row(
+            children: [
+              Icon(Icons.store_mall_directory_rounded, color: AppColors.primary),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Central Hub Pickup Ready',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Your order is confirmed for Direct Central Hub Pickup Only.',
+                style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hubName,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    if (hubLoc.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        hubLoc,
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.35),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Text(
+                      'Pickup Code: $pickupCode',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    if (timings.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text('Timings: $timings', style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                    ],
+                    if (contact.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text('Contact: $contact', style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            if (hubLoc.isNotEmpty)
+              TextButton.icon(
+                onPressed: () async {
+                  final uri = Uri.parse(
+                    'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(hubLoc)}',
+                  );
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                },
+                icon: const Icon(Icons.location_on_outlined, size: 18),
+                label: const Text('Open Map'),
+              ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, User, ShoppingCart, ChevronDown, ChevronUp, Menu, Globe, X, Bell, Sparkles, Clock, Heart, ArrowRight } from 'lucide-react';
+import { Search, User, ShoppingCart, ShoppingBag, LayoutDashboard, ChevronDown, ChevronUp, Menu, Globe, X, Bell, Sparkles, Clock, Heart, ArrowRight } from 'lucide-react';
 import { MenuToggleIcon } from '../FloatingToolbar/FloatingToolbar';
 import { ALL_CATALOG_PRODUCTS } from '../../data/mockData';
 import PhoenixFlight from './PhoenixFlight';
@@ -68,7 +68,10 @@ export default function Header({
   onMarkAllNotifsAsRead = null,
   onDismissNotif = null,
   onDismissTickets = null,
-  onDismissStockAlerts = null
+  onDismissStockAlerts = null,
+  onOpenPurchasePortal = null,
+  isPurchasePortalActive = false,
+  isPurchasePortalLocked = false
 }) {
   const [activePortal, setActivePortal] = useState('mall');
   const [searchQuery, setSearchQuery] = useState('');
@@ -615,6 +618,43 @@ export default function Header({
             <div className="header-actions">
               {currentView === 'admin' ? (
                 <div className="admin-master-actions-group">
+                  {onOpenPurchasePortal && (
+                    <button
+                      type="button"
+                      disabled={isPurchasePortalLocked && !isPurchasePortalActive}
+                      onClick={onOpenPurchasePortal}
+                      title={isPurchasePortalActive ? 'Return to Hub Console' : 'Open Central Hub Purchase Portal'}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '7px',
+                        padding: '8px 16px',
+                        borderRadius: '999px',
+                        border: '1.5px solid rgba(255,255,255,0.85)',
+                        background: '#ffffff',
+                        color: '#08267e',
+                        fontSize: '13px',
+                        fontWeight: 800,
+                        cursor: (isPurchasePortalLocked && !isPurchasePortalActive) ? 'not-allowed' : 'pointer',
+                        opacity: (isPurchasePortalLocked && !isPurchasePortalActive) ? 0.55 : 1,
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+                      }}
+                    >
+                      {isPurchasePortalActive ? (
+                        <>
+                          <LayoutDashboard size={15} strokeWidth={2.3} />
+                          <span>Hub Console</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingBag size={15} strokeWidth={2.3} />
+                          <span>Purchase Stock</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
                   {/* Master Navbar Notification Bell */}
                   <div className="admin-master-notif-wrap" ref={adminNotifRef}>
                     <button

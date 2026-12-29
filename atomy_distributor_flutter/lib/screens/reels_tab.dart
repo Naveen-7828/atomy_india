@@ -1045,7 +1045,6 @@ class _ReelsTabState extends State<ReelsTab> {
     if (!next) return;
     setState(() {
       _dubLang = targetLang;
-      if (_lang == 'orig') _lang = targetLang;
     });
     final id = '${video['id'] ?? ''}';
     if (id.isEmpty || id.startsWith('sample-')) return;
@@ -1130,9 +1129,11 @@ class _ReelsTabState extends State<ReelsTab> {
     }
   }
 
-  Future<void> _openLanguageOptionsModal(Map<String, dynamic> video) async {
+  Future<void> _openLanguageOptionsModal(Map<String, dynamic> video, {bool? showDubOnly}) async {
     final id = '${video['id'] ?? ''}';
     final langItems = _langOptions.where((opt) => opt.$1 != 'orig').toList();
+    final showSub = showDubOnly != true;
+    final showDub = showDubOnly != false && !id.startsWith('sample-');
 
     await showModalBottomSheet<void>(
       context: context,
@@ -1153,6 +1154,7 @@ class _ReelsTabState extends State<ReelsTab> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (showSub) ...[
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -1219,8 +1221,9 @@ class _ReelsTabState extends State<ReelsTab> {
                       ),
                     ),
                   ),
-                  if (!id.startsWith('sample-')) ...[
-                    const SizedBox(height: 16),
+                  ],
+                  if (showDub) ...[
+                    if (showSub) const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -1329,6 +1332,10 @@ class _ReelsTabState extends State<ReelsTab> {
         _currentPage = i;
         _currentTimeSec = 0;
         _translateError = null;
+        _lang = 'orig';
+        _subtitleEnabled = false;
+        _dubEnabled = false;
+        _dubLang = '';
       }),
       itemBuilder: (context, index) {
         final video = videos[index];
@@ -1377,7 +1384,11 @@ class _ReelsTabState extends State<ReelsTab> {
                 c1: c1,
                 c2: c2,
                 onPositionChanged: (sec) {
-                  if (mounted && index == _currentPage && (sec - _currentTimeSec).abs() >= 0.25) {
+                  if (mounted &&
+                      _subtitleEnabled &&
+                      _lang != 'orig' &&
+                      index == _currentPage &&
+                      (sec - _currentTimeSec).abs() >= 0.25) {
                     setState(() => _currentTimeSec = sec);
                   }
                 },
@@ -1450,10 +1461,17 @@ class _ReelsTabState extends State<ReelsTab> {
                   ),
                   const SizedBox(height: 16),
                   _ReelAction(
-                    icon: Icons.more_vert_rounded,
-                    color: (_subtitleEnabled || _dubEnabled) ? AppColors.accentGold : Colors.white,
-                    label: 'CC / Lang',
-                    onTap: () => _openLanguageOptionsModal(video),
+                    icon: Icons.subtitles_outlined,
+                    color: _subtitleEnabled ? AppColors.accentGold : Colors.white,
+                    label: 'Subtitle',
+                    onTap: () => _openLanguageOptionsModal(video, showDubOnly: false),
+                  ),
+                  const SizedBox(height: 16),
+                  _ReelAction(
+                    icon: Icons.translate_rounded,
+                    color: _dubEnabled ? const Color(0xFF10B981) : Colors.white,
+                    label: 'Dub',
+                    onTap: () => _openLanguageOptionsModal(video, showDubOnly: true),
                   ),
                 ],
               ),
@@ -1712,10 +1730,15 @@ class _NetworkReelPlayerState extends State<_NetworkReelPlayer> {
         final dCtrl = _dubController;
         if (widget.isActive && dCtrl != null && dCtrl.value.isInitialized) {
           final looped = pos.inMilliseconds < 600 && _lastVideoPos.inSeconds >= 2;
+          final dDur = dCtrl.value.duration;
           if (looped) {
             dCtrl.seekTo(pos).then((_) {
               if (ctrl.value.isPlaying) dCtrl.play();
             });
+          } else if (dDur != Duration.zero && pos >= dDur) {
+            if (dCtrl.value.isPlaying) dCtrl.pause();
+          } else if (dCtrl.value.isPlaying && (dCtrl.value.position - pos).abs().inMilliseconds > 400) {
+            dCtrl.seekTo(pos);
           }
         }
         _lastVideoPos = pos;

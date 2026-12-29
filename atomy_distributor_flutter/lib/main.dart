@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/services.dart';
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'screens/home_tab.dart';
 import 'screens/login_screen.dart';
@@ -129,7 +130,7 @@ class DistributorShell extends StatefulWidget {
   State<DistributorShell> createState() => _DistributorShellState();
 }
 
-class _DistributorShellState extends State<DistributorShell> {
+class _DistributorShellState extends State<DistributorShell> with WidgetsBindingObserver {
   AppSection _activeSection = AppSection.ficPartner;
   int _partnerTabIndex = 2; // 0: Orders, 1: Menu sub-page, 2: Home (center), 3: Refer, 4: Hub
   bool _menuDrawerOpen = false;
@@ -138,6 +139,9 @@ class _DistributorShellState extends State<DistributorShell> {
   String? _activeMenuSubPage;
   String? _focusOrderId;
   bool _loading = false;
+  bool _hasLoadedOnce = false;
+  bool _syncing = false;
+  Timer? _pollTimer;
 
   bool _handleBodyScroll(ScrollNotification notification) {
     final isHome = _activeSection == AppSection.ficPartner && _partnerTabIndex == 2;
@@ -176,16 +180,47 @@ class _DistributorShellState extends State<DistributorShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _profile = Map<String, dynamic>.from(widget.session);
     _loadDashboard();
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _loadDashboard(silent: true),
+    );
   }
 
-  Future<void> _loadDashboard() async {
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadDashboard(silent: true);
+    }
+  }
+
+  Future<void> _loadDashboard({bool silent = false}) async {
     final id = _distributorId;
-    if (id.isEmpty) return;
-    setState(() => _loading = true);
+    if (id.isEmpty || _syncing) return;
+    _syncing = true;
+    if (!silent) {
+      setState(() => _loading = true);
+    }
     var failures = 0;
     String? lastError;
+
+    final prevOrderIds = _orders
+        .map((o) => '${o['orderId'] ?? o['orderNumber'] ?? o['id'] ?? ''}'.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet();
+    final prevNoticeIds = _notices
+        .map((n) => '${n['id'] ?? ''}'.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet();
 
     T captureError<T>(Object e, T fallback) {
       failures++;
@@ -216,19 +251,77 @@ class _DistributorShellState extends State<DistributorShell> {
       ]);
       if (mounted) {
         final fetchedProfile = results[0] as Map<String, dynamic>;
+        final newOrders = results[2] as List<Map<String, dynamic>>;
+        final newNotices = results[7] as List<Map<String, dynamic>>;
+
+        final arrivedOrders = _hasLoadedOnce
+            ? newOrders.where((o) {
+                final oid = '${o['orderId'] ?? o['orderNumber'] ?? o['id'] ?? ''}'.trim();
+                return oid.isNotEmpty && !prevOrderIds.contains(oid);
+              }).toList()
+            : <Map<String, dynamic>>[];
+
+        final arrivedNotices = _hasLoadedOnce
+            ? newNotices.where((n) {
+                final nid = '${n['id'] ?? ''}'.trim();
+                return nid.isNotEmpty && !prevNoticeIds.contains(nid);
+              }).toList()
+            : <Map<String, dynamic>>[];
+
         setState(() {
           if (fetchedProfile.isNotEmpty) {
             _profile = {..._profile, ...fetchedProfile};
           }
           _stats = results[1] as Map<String, dynamic>;
-          _orders = results[2] as List<Map<String, dynamic>>;
+          _orders = newOrders;
           _inventory = results[3] as List<Map<String, dynamic>>;
           _customers = results[4] as List<Map<String, dynamic>>;
           _memberships = results[5] as List<Map<String, dynamic>>;
           _tickets = results[6] as List<Map<String, dynamic>>;
-          _notices = results[7] as List<Map<String, dynamic>>;
+          _notices = newNotices;
+          _hasLoadedOnce = true;
         });
-        if (failures == 8 && lastError != null) {
+
+        if (arrivedOrders.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: AppColors.primary,
+              content: Text(
+                arrivedOrders.length == 1
+                    ? 'New customer order #${arrivedOrders.first['orderId'] ?? arrivedOrders.first['id'] ?? ''} received!'
+                    : '${arrivedOrders.length} new customer orders received!',
+              ),
+              action: SnackBarAction(
+                label: 'View',
+                textColor: Colors.white,
+                onPressed: () => setState(() {
+                  _activeSection = AppSection.ficPartner;
+                  _partnerTabIndex = 0;
+                }),
+              ),
+            ),
+          );
+        } else if (arrivedNotices.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: const Color(0xFFB45309),
+              content: Text(
+                'New Admin Notice: ${arrivedNotices.first['title'] ?? 'Update'}',
+              ),
+              action: SnackBarAction(
+                label: 'Read',
+                textColor: Colors.white,
+                onPressed: () => setState(() {
+                  _activeSection = AppSection.ficPartner;
+                  _activeMenuSubPage = 'notices';
+                  _partnerTabIndex = 1;
+                }),
+              ),
+            ),
+          );
+        }
+
+        if (!silent && failures == 8 && lastError != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Could not load data from server: $lastError'),
@@ -242,7 +335,8 @@ class _DistributorShellState extends State<DistributorShell> {
         }
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      _syncing = false;
+      if (mounted && !silent) setState(() => _loading = false);
     }
   }
 

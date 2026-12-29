@@ -33,7 +33,7 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   Set<String> _dismissedOrderIds = {};
-  bool _noticeDismissed = false;
+  String _dismissedNoticeId = '';
 
   String get _dismissKey {
     final id = '${widget.session['distributorId'] ?? widget.session['id'] ?? 'hub'}';
@@ -176,7 +176,8 @@ class _HomeTabState extends State<HomeTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
         children: [
-          if (notices.isNotEmpty && !_noticeDismissed) ...[
+          if (notices.isNotEmpty &&
+              _dismissedNoticeId != '${notices.first['id'] ?? notices.first['title'] ?? ''}') ...[
             Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
               decoration: BoxDecoration(
@@ -219,7 +220,9 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   const SizedBox(width: 4),
                   InkWell(
-                    onTap: () => setState(() => _noticeDismissed = true),
+                    onTap: () => setState(() {
+                      _dismissedNoticeId = '${notices.first['id'] ?? notices.first['title'] ?? ''}';
+                    }),
                     borderRadius: BorderRadius.circular(16),
                     child: const Padding(
                       padding: EdgeInsets.all(4),

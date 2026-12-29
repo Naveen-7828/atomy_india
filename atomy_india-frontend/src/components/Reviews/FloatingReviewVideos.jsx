@@ -51,7 +51,8 @@ export default function FloatingReviewVideos({
   const [dubEnabled, setDubEnabled] = useState(false);
   const [dubLang, setDubLang] = useState('');
   const [dubbingId, setDubbingId] = useState('');
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [subMenuOpen, setSubMenuOpen] = useState(false);
+  const [dubMenuOpen, setDubMenuOpen] = useState(false);
   const [translatingId, setTranslatingId] = useState('');
   const [translateError, setTranslateError] = useState('');
   const [currentTimeSec, setCurrentTimeSec] = useState(0);
@@ -118,7 +119,13 @@ export default function FloatingReviewVideos({
     const idx = Math.round(el.scrollTop / el.clientHeight);
     if (idx !== activeIndex) {
       setActiveIndex(idx);
-      setMoreMenuOpen(false);
+      setSubMenuOpen(false);
+      setDubMenuOpen(false);
+      setLang('orig');
+      setSubtitleEnabled(false);
+      setDubEnabled(false);
+      setDubLang('');
+      setCurrentTimeSec(0);
     }
   };
 
@@ -200,7 +207,6 @@ export default function FloatingReviewVideos({
       return;
     }
     setDubLang(targetLang);
-    if (lang === 'orig') setLang(targetLang);
     const id = String(v.id || '');
     if (id.startsWith('sample-')) return;
     if (v.translations?.[targetLang]?.dubbedAudioUrl) return;
@@ -578,7 +584,9 @@ export default function FloatingReviewVideos({
                               const t = e.currentTarget.currentTime || 0;
                               const prevT = lastVideoTimeRef.current;
                               lastVideoTimeRef.current = t;
-                              setCurrentTimeSec(t);
+                              if (subtitleEnabled && lang !== 'orig') {
+                                setCurrentTimeSec(t);
+                              }
                               const audEl = dubAudioRef.current;
                               if (audEl && dubbedUrl && audEl.duration) {
                                 const looped = t < 0.8 && prevT > 2.0;
@@ -588,7 +596,7 @@ export default function FloatingReviewVideos({
                                 } else if (!audEl.paused) {
                                   if (t >= audEl.duration) {
                                     audEl.pause();
-                                  } else if (Math.abs((audEl.currentTime || 0) - t) > 0.65) {
+                                  } else if (Math.abs((audEl.currentTime || 0) - t) > 0.35) {
                                     try { audEl.currentTime = t; } catch {}
                                   }
                                 }
@@ -644,15 +652,51 @@ export default function FloatingReviewVideos({
                         <button
                           type="button"
                           className="frv-rail-btn"
-                          aria-label="Subtitles and language options"
-                          onClick={() => setMoreMenuOpen((prev) => !prev)}
+                          aria-label="Subtitles"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDubMenuOpen(false);
+                            setSubMenuOpen((prev) => !prev);
+                          }}
                           style={{
-                            borderColor: (subtitleEnabled || dubEnabled) ? '#f59e0b' : undefined,
-                            color: (subtitleEnabled || dubEnabled) ? '#f59e0b' : '#ffffff',
+                            borderColor: subtitleEnabled ? '#f59e0b' : undefined,
+                            color: subtitleEnabled ? '#f59e0b' : '#ffffff',
                           }}
                         >
-                          ⋮
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                            <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
+                          </svg>
                         </button>
+                        <span className="frv-rail-label">Subtitle</span>
+                        {!id.startsWith('sample-') && (
+                          <>
+                            <button
+                              type="button"
+                              className="frv-rail-btn"
+                              aria-label="Voice dubbing language"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSubMenuOpen(false);
+                                setDubMenuOpen((prev) => !prev);
+                              }}
+                              style={{
+                                borderColor: dubEnabled ? '#10b981' : undefined,
+                                color: dubEnabled ? '#10b981' : '#ffffff',
+                              }}
+                            >
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="m5 8 6 6" />
+                                <path d="m4 14 6-6 2-3" />
+                                <path d="M2 5h12" />
+                                <path d="M7 2h1" />
+                                <path d="m22 22-5-10-5 10" />
+                                <path d="M14 18h6" />
+                              </svg>
+                            </button>
+                            <span className="frv-rail-label">Dub</span>
+                          </>
+                        )}
                         {idx < filtered.length - 1 && (
                           <button
                             type="button"
@@ -665,7 +709,7 @@ export default function FloatingReviewVideos({
                         )}
                       </div>
 
-                      {moreMenuOpen && idx === activeIndex && (
+                      {subMenuOpen && idx === activeIndex && (
                         <div className="frv-more-menu" onClick={(e) => e.stopPropagation()}>
                           <div className="frv-more-section">
                             <div className="frv-more-row">
@@ -684,7 +728,7 @@ export default function FloatingReviewVideos({
                               onChange={(e) => handleSelectLanguage(v, e.target.value, true)}
                               aria-label="Select subtitle language"
                             >
-                              <option value="" disabled>
+                              <option value="" disabled hidden>
                                 Subtitle
                               </option>
                               {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
@@ -694,36 +738,38 @@ export default function FloatingReviewVideos({
                               ))}
                             </select>
                           </div>
+                        </div>
+                      )}
 
-                          {!id.startsWith('sample-') && (
-                            <div className="frv-more-section">
-                              <div className="frv-more-row">
-                                <span className="frv-more-title">Language</span>
-                                <button
-                                  type="button"
-                                  className={`frv-toggle-pill${dubEnabled ? ' on' : ''}`}
-                                  onClick={() => handleToggleDubbing(v)}
-                                >
-                                  {isDubbing ? '...' : dubEnabled ? 'ON' : 'OFF'}
-                                </button>
-                              </div>
-                              <select
-                                className={`frv-lang-select${dubEnabled ? ' translated' : ''}`}
-                                value={dubEnabled && dubLang ? dubLang : ''}
-                                onChange={(e) => handleToggleDubbing(v, e.target.value)}
-                                aria-label="Select voice language"
+                      {dubMenuOpen && idx === activeIndex && !id.startsWith('sample-') && (
+                        <div className="frv-more-menu" onClick={(e) => e.stopPropagation()}>
+                          <div className="frv-more-section">
+                            <div className="frv-more-row">
+                              <span className="frv-more-title">Voice Dubbing</span>
+                              <button
+                                type="button"
+                                className={`frv-toggle-pill${dubEnabled ? ' on' : ''}`}
+                                onClick={() => handleToggleDubbing(v)}
                               >
-                                <option value="" disabled>
-                                  Language
-                                </option>
-                                {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
-                                  <option key={opt.code} value={opt.code}>
-                                    {getLangLabel(v, opt.code)}
-                                  </option>
-                                ))}
-                              </select>
+                                {isDubbing ? '...' : dubEnabled ? 'ON' : 'OFF'}
+                              </button>
                             </div>
-                          )}
+                            <select
+                              className={`frv-lang-select${dubEnabled ? ' translated' : ''}`}
+                              value={dubEnabled && dubLang ? dubLang : ''}
+                              onChange={(e) => handleToggleDubbing(v, e.target.value)}
+                              aria-label="Select voice language"
+                            >
+                              <option value="" disabled hidden>
+                                Language
+                              </option>
+                              {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
+                                <option key={opt.code} value={opt.code}>
+                                  {getLangLabel(v, opt.code)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
                         </div>
                       )}
 
@@ -732,6 +778,7 @@ export default function FloatingReviewVideos({
                           <audio
                             ref={dubAudioRef}
                             src={dubbedUrl}
+                            preload="auto"
                             autoPlay
                             onLoadedMetadata={(e) => {
                               const vidEl = videoRefs.current[idx];

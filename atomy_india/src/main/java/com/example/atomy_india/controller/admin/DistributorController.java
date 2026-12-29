@@ -55,6 +55,64 @@ public class DistributorController {
     @Autowired(required = false)
     private FicdIdService ficdIdService;
 
+    @Autowired(required = false)
+    private org.springframework.data.mongodb.core.MongoTemplate mongoTemplate;
+
+    private Map<String, String> getCentralHubConfig() {
+        Map<String, String> cfg = new LinkedHashMap<>();
+        cfg.put("centralHubName", "Atomy India Central Hub (Gurugram)");
+        cfg.put("centralHubLocation", "Plot 42, Sector 18, Udyog Vihar Phase IV, Gurugram, Haryana - 122015");
+        cfg.put("centralHubTimings", "Mon - Sat, 9:30 AM - 6:30 PM");
+        cfg.put("centralHubContact", "+91 1800-120-2866");
+        if (mongoTemplate != null) {
+            try {
+                org.bson.Document doc = mongoTemplate.findById("DEFAULT_CENTRAL_HUB", org.bson.Document.class, "central_hub_settings");
+                if (doc != null) {
+                    if (doc.getString("centralHubName") != null && !doc.getString("centralHubName").isBlank()) {
+                        cfg.put("centralHubName", doc.getString("centralHubName"));
+                    }
+                    if (doc.getString("centralHubLocation") != null && !doc.getString("centralHubLocation").isBlank()) {
+                        cfg.put("centralHubLocation", doc.getString("centralHubLocation"));
+                    }
+                    if (doc.getString("centralHubTimings") != null && !doc.getString("centralHubTimings").isBlank()) {
+                        cfg.put("centralHubTimings", doc.getString("centralHubTimings"));
+                    }
+                    if (doc.getString("centralHubContact") != null && !doc.getString("centralHubContact").isBlank()) {
+                        cfg.put("centralHubContact", doc.getString("centralHubContact"));
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return cfg;
+    }
+
+    private void applyDefaultPickupFields(HubPurchaseOrder po, Map<String, String> hubCfg) {
+        if (po == null) return;
+        if (po.getFulfillmentMode() == null || po.getFulfillmentMode().isBlank()) {
+            po.setFulfillmentMode("CENTRAL_HUB_PICKUP");
+        }
+        if (po.getCentralHubName() == null || po.getCentralHubName().isBlank()) {
+            po.setCentralHubName(hubCfg.get("centralHubName"));
+        }
+        if (po.getCentralHubLocation() == null || po.getCentralHubLocation().isBlank()) {
+            po.setCentralHubLocation(hubCfg.get("centralHubLocation"));
+        }
+        if (po.getCentralHubTimings() == null || po.getCentralHubTimings().isBlank()) {
+            po.setCentralHubTimings(hubCfg.get("centralHubTimings"));
+        }
+        if (po.getCentralHubContact() == null || po.getCentralHubContact().isBlank()) {
+            po.setCentralHubContact(hubCfg.get("centralHubContact"));
+        }
+        if (po.getPickupStatus() == null || po.getPickupStatus().isBlank()) {
+            po.setPickupStatus("READY_FOR_PICKUP");
+        }
+        if (po.getPickupCode() == null || po.getPickupCode().isBlank()) {
+            String raw = po.getPurchaseOrderId() != null ? po.getPurchaseOrderId().replaceAll("\\D+", "") : "";
+            String suffix = raw.length() >= 6 ? raw.substring(raw.length() - 6) : String.valueOf(Math.abs(Objects.hashCode(po.getId())) % 900000 + 100000);
+            po.setPickupCode("PKP-" + suffix);
+        }
+    }
+
     private void notifyInterestedCustomersIfBackInStock(String distributorId, String productId, String productName, int newStockQty) {
         if (stockInterestRequestRepository == null || newStockQty < 2 || distributorId == null || productId == null) {
             return;
@@ -1503,11 +1561,46 @@ public class DistributorController {
         return ResponseEntity.ok(catalog);
     }
 
+    @GetMapping("/central-hub-location")
+    public ResponseEntity<?> getCentralHubLocation() {
+        return ResponseEntity.ok(getCentralHubConfig());
+    }
+
+    @PutMapping("/central-hub-location")
+    public ResponseEntity<?> updateCentralHubLocation(@RequestBody Map<String, Object> payload) {
+        Map<String, String> current = getCentralHubConfig();
+        String name = payload != null && payload.get("centralHubName") != null
+                ? payload.get("centralHubName").toString().trim() : current.get("centralHubName");
+        String location = payload != null && payload.get("centralHubLocation") != null
+                ? payload.get("centralHubLocation").toString().trim() : current.get("centralHubLocation");
+        String timings = payload != null && payload.get("centralHubTimings") != null
+                ? payload.get("centralHubTimings").toString().trim() : current.get("centralHubTimings");
+        String contact = payload != null && payload.get("centralHubContact") != null
+                ? payload.get("centralHubContact").toString().trim() : current.get("centralHubContact");
+
+        if (location.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Central Hub pickup location is required"));
+        }
+
+        if (mongoTemplate != null) {
+            org.bson.Document doc = new org.bson.Document("_id", "DEFAULT_CENTRAL_HUB")
+                    .append("centralHubName", name.isEmpty() ? current.get("centralHubName") : name)
+                    .append("centralHubLocation", location)
+                    .append("centralHubTimings", timings.isEmpty() ? current.get("centralHubTimings") : timings)
+                    .append("centralHubContact", contact.isEmpty() ? current.get("centralHubContact") : contact)
+                    .append("updatedAt", LocalDateTime.now().toString());
+            mongoTemplate.save(doc, "central_hub_settings");
+        }
+        return ResponseEntity.ok(getCentralHubConfig());
+    }
+
     @GetMapping("/warehouse-purchases")
     public ResponseEntity<?> getWarehousePurchases(@RequestParam(required = false) String distributorId) {
         if (hubPurchaseOrderRepository == null) {
             return ResponseEntity.ok(Collections.emptyList());
         }
+        Map<String, String> hubCfg = getCentralHubConfig();
+        List<HubPurchaseOrder> list;
         if (distributorId != null && !distributorId.trim().isEmpty()) {
             Optional<DistributorUser> distOpt = findDistributor(distributorId);
             String targetId = distOpt.map(d -> {
@@ -1516,9 +1609,55 @@ public class DistributorController {
                 }
                 return d.getDistributorId();
             }).orElse(distributorId.trim());
-            return ResponseEntity.ok(hubPurchaseOrderRepository.findByDistributorIdOrderByPurchasedAtDesc(targetId));
+            list = hubPurchaseOrderRepository.findByDistributorIdOrderByPurchasedAtDesc(targetId);
+        } else {
+            list = hubPurchaseOrderRepository.findAllByOrderByPurchasedAtDesc();
         }
-        return ResponseEntity.ok(hubPurchaseOrderRepository.findAllByOrderByPurchasedAtDesc());
+        for (HubPurchaseOrder po : list) {
+            applyDefaultPickupFields(po, hubCfg);
+        }
+        return ResponseEntity.ok(list);
+    }
+
+    @PutMapping("/warehouse-purchases/{purchaseOrderId}/pickup")
+    public ResponseEntity<?> updateWarehousePurchasePickup(
+            @PathVariable String purchaseOrderId,
+            @RequestBody Map<String, Object> payload) {
+        if (hubPurchaseOrderRepository == null) {
+            return ResponseEntity.status(503).body(Map.of("error", "Purchase repository unavailable"));
+        }
+        Optional<HubPurchaseOrder> opt = hubPurchaseOrderRepository.findByPurchaseOrderId(purchaseOrderId);
+        if (opt.isEmpty()) {
+            opt = hubPurchaseOrderRepository.findById(purchaseOrderId);
+        }
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Distributor purchase order not found"));
+        }
+        HubPurchaseOrder po = opt.get();
+        applyDefaultPickupFields(po, getCentralHubConfig());
+
+        if (payload != null) {
+            if (payload.get("centralHubName") != null && !payload.get("centralHubName").toString().trim().isEmpty()) {
+                po.setCentralHubName(payload.get("centralHubName").toString().trim());
+            }
+            if (payload.get("centralHubLocation") != null && !payload.get("centralHubLocation").toString().trim().isEmpty()) {
+                po.setCentralHubLocation(payload.get("centralHubLocation").toString().trim());
+            }
+            if (payload.get("centralHubTimings") != null) {
+                po.setCentralHubTimings(payload.get("centralHubTimings").toString().trim());
+            }
+            if (payload.get("centralHubContact") != null) {
+                po.setCentralHubContact(payload.get("centralHubContact").toString().trim());
+            }
+            if (payload.get("pickupStatus") != null && !payload.get("pickupStatus").toString().trim().isEmpty()) {
+                po.setPickupStatus(payload.get("pickupStatus").toString().trim().toUpperCase());
+            }
+            if (payload.get("pickupNotes") != null) {
+                po.setPickupNotes(payload.get("pickupNotes").toString().trim());
+            }
+        }
+        HubPurchaseOrder saved = hubPurchaseOrderRepository.save(po);
+        return ResponseEntity.ok(saved);
     }
 
     @PostMapping("/warehouse-purchase")
@@ -1604,8 +1743,10 @@ public class DistributorController {
             return ResponseEntity.badRequest().body(Map.of("error", "No valid products found in purchase request."));
         }
 
+        Map<String, String> hubCfg = getCentralHubConfig();
+        String poId = "HPO-" + System.currentTimeMillis();
         HubPurchaseOrder hpo = new HubPurchaseOrder();
-        hpo.setPurchaseOrderId("HPO-" + System.currentTimeMillis());
+        hpo.setPurchaseOrderId(poId);
         hpo.setDistributorId(effectiveHubId);
         hpo.setDistributorName(dist.getContactPerson() != null ? dist.getContactPerson() : dist.getEmail());
         hpo.setHubName(dist.getBusinessName() != null ? dist.getBusinessName() : "Regional Hub");
@@ -1619,6 +1760,13 @@ public class DistributorController {
                 : "PAY-HPO-" + System.currentTimeMillis());
         hpo.setStatus("COMPLETED");
         hpo.setPurchasedAt(LocalDateTime.now());
+        hpo.setFulfillmentMode("CENTRAL_HUB_PICKUP");
+        hpo.setCentralHubName(hubCfg.get("centralHubName"));
+        hpo.setCentralHubLocation(hubCfg.get("centralHubLocation"));
+        hpo.setCentralHubTimings(hubCfg.get("centralHubTimings"));
+        hpo.setCentralHubContact(hubCfg.get("centralHubContact"));
+        hpo.setPickupCode("PKP-" + poId.substring(Math.max(4, poId.length() - 6)));
+        hpo.setPickupStatus("READY_FOR_PICKUP");
 
         if (hubPurchaseOrderRepository != null) {
             hpo = hubPurchaseOrderRepository.save(hpo);
@@ -1640,8 +1788,18 @@ public class DistributorController {
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "Warehouse stock purchased! Products have been added to your Hub Inventory.",
+                "message", "Warehouse stock purchased! Ready for Direct Central Hub Pickup.",
                 "purchaseOrder", hpo,
+                "purchaseOrderId", hpo.getPurchaseOrderId(),
+                "centralHubPickup", Map.of(
+                        "fulfillmentMode", hpo.getFulfillmentMode(),
+                        "centralHubName", hpo.getCentralHubName(),
+                        "centralHubLocation", hpo.getCentralHubLocation(),
+                        "centralHubTimings", hpo.getCentralHubTimings(),
+                        "centralHubContact", hpo.getCentralHubContact(),
+                        "pickupCode", hpo.getPickupCode(),
+                        "pickupStatus", hpo.getPickupStatus()
+                ),
                 "initialStockCompleted", dist.getInitialStockCompleted()
         ));
     }

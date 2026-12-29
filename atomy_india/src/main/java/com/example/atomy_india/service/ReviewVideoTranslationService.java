@@ -24,6 +24,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class ReviewVideoTranslationService {
@@ -43,52 +44,61 @@ public class ReviewVideoTranslationService {
     @Autowired
     private ReviewVideoRepository reviewVideoRepository;
 
+    private final Set<String> inFlightIds = ConcurrentHashMap.newKeySet();
+
     @Async
     public void processVideoInBackground(String videoId) {
         if (geminiApiKey == null || geminiApiKey.trim().isEmpty() || videoId == null || videoId.isBlank()) {
             return;
         }
-        Optional<ReviewVideo> opt = reviewVideoRepository.findById(videoId);
-        if (opt.isEmpty()) return;
-        ReviewVideo video = opt.get();
-        video.setTranslationStatus("PROCESSING");
-        reviewVideoRepository.save(video);
+        if (!inFlightIds.add(videoId)) {
+            return;
+        }
+        try {
+            Optional<ReviewVideo> opt = reviewVideoRepository.findById(videoId);
+            if (opt.isEmpty()) return;
+            ReviewVideo video = opt.get();
+            video.setTranslationStatus("PROCESSING");
+            reviewVideoRepository.save(video);
 
-        for (int attempt = 1; attempt <= 3; attempt++) {
-            try {
-                TranslationResult result = generateTranslations(video);
-                if (result.originalLanguage != null && !result.originalLanguage.isBlank()) {
-                    video.setOriginalLanguage(result.originalLanguage);
-                }
-                video.getTranslations().putAll(result.tracks);
-                String origLang = video.getOriginalLanguage() != null ? video.getOriginalLanguage().trim().toLowerCase() : "";
-                for (String lang : List.of("en", "ta", "hi")) {
-                    if (lang.equals(origLang)) continue; // Never dub the original spoken language
-                    TranslatedTrack track = video.getTranslations().get(lang);
-                    if (track != null && (track.getDubbedAudioUrl() == null || track.getDubbedAudioUrl().isBlank())) {
-                        try {
-                            String fileId = generateDubbedAudioToGridFs(video, lang, track);
-                            track.setDubbedAudioFileId(fileId);
-                            track.setDubbedAudioUrl("/api/review-videos/stream/" + fileId);
-                        } catch (Exception ignored) {}
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    TranslationResult result = generateTranslations(video);
+                    if (result.originalLanguage != null && !result.originalLanguage.isBlank()) {
+                        video.setOriginalLanguage(result.originalLanguage);
                     }
-                }
-                video.setTranslationStatus("READY");
-                reviewVideoRepository.save(video);
-                return;
-            } catch (Exception e) {
-                if (attempt < 3) {
-                    try {
-                        Thread.sleep(attempt * 5000L);
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                        break;
+                    video.getTranslations().putAll(result.tracks);
+                    String origLang = video.getOriginalLanguage() != null ? video.getOriginalLanguage().trim().toLowerCase() : "";
+                    for (String lang : List.of("en", "ta", "hi")) {
+                        if (lang.equals(origLang)) continue; // Never dub the original spoken language
+                        TranslatedTrack track = video.getTranslations().get(lang);
+                        if (track != null && (track.getDubbedAudioUrl() == null || track.getDubbedAudioUrl().isBlank())) {
+                            try {
+                                String fileId = generateDubbedAudioToGridFs(video, lang, track);
+                                track.setDubbedAudioFileId(fileId);
+                                track.setDubbedAudioUrl("/api/review-videos/stream/" + fileId);
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                    video.setTranslationStatus("READY");
+                    reviewVideoRepository.save(video);
+                    return;
+                } catch (Exception e) {
+                    if (attempt < 3) {
+                        try {
+                            Thread.sleep(attempt * 5000L);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
                     }
                 }
             }
+            video.setTranslationStatus("FAILED");
+            reviewVideoRepository.save(video);
+        } finally {
+            inFlightIds.remove(videoId);
         }
-        video.setTranslationStatus("FAILED");
-        reviewVideoRepository.save(video);
     }
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -132,13 +142,25 @@ public class ReviewVideoTranslationService {
                 + "}";
 
         List<Map<String, Object>> parts = new ArrayList<>();
-        if (videoBytes != null && videoBytes.length > 0 && videoBytes.length <= 18 * 1024 * 1024) {
-            parts.add(Map.of(
-                    "inline_data", Map.of(
-                            "mime_type", mimeType,
-                            "data", Base64.getEncoder().encodeToString(videoBytes)
-                    )
-            ));
+        if (videoBytes != null && videoBytes.length > 0) {
+            if (videoBytes.length <= 15 * 1024 * 1024) {
+                parts.add(Map.of(
+                        "inline_data", Map.of(
+                                "mime_type", mimeType,
+                                "data", Base64.getEncoder().encodeToString(videoBytes)
+                        )
+                ));
+            } else {
+                String fileUri = uploadToGeminiFilesApi(videoBytes, mimeType, safe(video.getTitle()));
+                if (fileUri != null && !fileUri.isBlank()) {
+                    parts.add(Map.of(
+                            "file_data", Map.of(
+                                    "mime_type", mimeType,
+                                    "file_uri", fileUri
+                            )
+                    ));
+                }
+            }
         }
         parts.add(Map.of("text", prompt));
 
@@ -247,6 +269,57 @@ public class ReviewVideoTranslationService {
             }
         } catch (Exception ignored) {}
         return null;
+    }
+
+    private String uploadToGeminiFilesApi(byte[] bytes, String mimeType, String displayName) {
+        try {
+            String startUrl = "https://generativelanguage.googleapis.com/upload/v1beta/files?key=" + geminiApiKey.trim();
+            String metaJson = mapper.writeValueAsString(Map.of("file", Map.of("display_name", displayName.isEmpty() ? "review_video" : displayName)));
+            HttpRequest startReq = HttpRequest.newBuilder()
+                    .uri(URI.create(startUrl))
+                    .timeout(Duration.ofSeconds(30))
+                    .header("X-Goog-Upload-Protocol", "resumable")
+                    .header("X-Goog-Upload-Command", "start")
+                    .header("X-Goog-Upload-Header-Content-Length", String.valueOf(bytes.length))
+                    .header("X-Goog-Upload-Header-Content-Type", mimeType)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(metaJson))
+                    .build();
+            HttpResponse<String> startResp = httpClient.send(startReq, HttpResponse.BodyHandlers.ofString());
+            String uploadUrl = startResp.headers().firstValue("x-goog-upload-url").orElse("");
+            if (uploadUrl.isBlank()) return null;
+
+            HttpRequest uploadReq = HttpRequest.newBuilder()
+                    .uri(URI.create(uploadUrl))
+                    .timeout(Duration.ofSeconds(120))
+                    .header("X-Goog-Upload-Offset", "0")
+                    .header("X-Goog-Upload-Command", "upload, finalize")
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(bytes))
+                    .build();
+            HttpResponse<String> uploadResp = httpClient.send(uploadReq, HttpResponse.BodyHandlers.ofString());
+            if (uploadResp.statusCode() < 200 || uploadResp.statusCode() >= 300) return null;
+            JsonNode root = mapper.readTree(uploadResp.body());
+            String fileUri = root.path("file").path("uri").asString("");
+            String fileName = root.path("file").path("name").asString("");
+            String state = root.path("file").path("state").asString("");
+            for (int i = 0; i < 15 && "PROCESSING".equalsIgnoreCase(state) && !fileName.isBlank(); i++) {
+                Thread.sleep(2000);
+                HttpRequest pollReq = HttpRequest.newBuilder()
+                        .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/" + fileName + "?key=" + geminiApiKey.trim()))
+                        .timeout(Duration.ofSeconds(15))
+                        .GET()
+                        .build();
+                HttpResponse<String> pollResp = httpClient.send(pollReq, HttpResponse.BodyHandlers.ofString());
+                if (pollResp.statusCode() >= 200 && pollResp.statusCode() < 300) {
+                    JsonNode p = mapper.readTree(pollResp.body());
+                    state = p.path("state").asString("");
+                    if (!p.path("uri").asString("").isBlank()) fileUri = p.path("uri").asString("");
+                }
+            }
+            return "FAILED".equalsIgnoreCase(state) ? null : fileUri;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private String safe(String s) {

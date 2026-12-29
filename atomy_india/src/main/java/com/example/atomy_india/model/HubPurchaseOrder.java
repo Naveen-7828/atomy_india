@@ -49,6 +49,30 @@ public class HubPurchaseOrder {
     @Field("purchased_at")
     private LocalDateTime purchasedAt = LocalDateTime.now();
 
+    @Field("fulfillment_mode")
+    private String fulfillmentMode = "CENTRAL_HUB_PICKUP";
+
+    @Field("central_hub_name")
+    private String centralHubName;
+
+    @Field("central_hub_location")
+    private String centralHubLocation;
+
+    @Field("central_hub_timings")
+    private String centralHubTimings;
+
+    @Field("central_hub_contact")
+    private String centralHubContact;
+
+    @Field("pickup_code")
+    private String pickupCode;
+
+    @Field("pickup_status")
+    private String pickupStatus = "READY_FOR_PICKUP";
+
+    @Field("pickup_notes")
+    private String pickupNotes;
+
     public static class HubPurchaseItem {
         private String productId;
         private String productName;
@@ -114,4 +138,28 @@ public class HubPurchaseOrder {
 
     public LocalDateTime getPurchasedAt() { return purchasedAt; }
     public void setPurchasedAt(LocalDateTime purchasedAt) { this.purchasedAt = purchasedAt; }
+
+    public String getFulfillmentMode() { return fulfillmentMode; }
+    public void setFulfillmentMode(String fulfillmentMode) { this.fulfillmentMode = fulfillmentMode; }
+
+    public String getCentralHubName() { return centralHubName; }
+    public void setCentralHubName(String centralHubName) { this.centralHubName = centralHubName; }
+
+    public String getCentralHubLocation() { return centralHubLocation; }
+    public void setCentralHubLocation(String centralHubLocation) { this.centralHubLocation = centralHubLocation; }
+
+    public String getCentralHubTimings() { return centralHubTimings; }
+    public void setCentralHubTimings(String centralHubTimings) { this.centralHubTimings = centralHubTimings; }
+
+    public String getCentralHubContact() { return centralHubContact; }
+    public void setCentralHubContact(String centralHubContact) { this.centralHubContact = centralHubContact; }
+
+    public String getPickupCode() { return pickupCode; }
+    public void setPickupCode(String pickupCode) { this.pickupCode = pickupCode; }
+
+    public String getPickupStatus() { return pickupStatus; }
+    public void setPickupStatus(String pickupStatus) { this.pickupStatus = pickupStatus; }
+
+    public String getPickupNotes() { return pickupNotes; }
+    public void setPickupNotes(String pickupNotes) { this.pickupNotes = pickupNotes; }
 }

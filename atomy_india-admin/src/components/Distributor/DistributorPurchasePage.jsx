@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ShoppingBag,
   Search,
@@ -23,11 +23,27 @@ import {
   FileText,
   ChevronUp,
   ChevronDown,
+  Star,
+  Video,
+  Heart,
+  Share2,
+  Upload,
+  Languages,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   fetchWarehouseCatalog,
   fetchWarehousePurchases,
   purchaseWarehouseStock,
+  fetchReviewVideos,
+  uploadReviewVideo,
+  toggleLikeReviewVideo,
+  translateReviewVideo,
+  dubReviewVideo,
+  resolveReviewMediaUrl,
+  fetchCustomerReviewsSummary,
+  fetchProductReviews,
 } from '../../services/distributorService';
 import DeliveryChallanModal from './DeliveryChallanModal';
 import './DistributorPurchasePage.css';
@@ -45,12 +61,47 @@ export default function DistributorPurchasePage({
   distributor,
   stockInterestsByProduct = {},
   onInventoryUpdated,
+  onBackToHub,
   isStandby = false,
   isLeaveLocked = false,
 }) {
-  const [subTab, setSubTab] = useState('catalog'); // 'catalog' | 'payment' | 'history'
+  const [subTab, setSubTab] = useState('catalog'); // 'catalog' | 'payment' | 'reviews' | 'reels' | 'history'
   const [catalog, setCatalog] = useState([]);
   const [purchases, setPurchases] = useState([]);
+  const [reviewSummary, setReviewSummary] = useState({});
+  const [selectedReviewProd, setSelectedReviewProd] = useState(null);
+  const [productReviews, setProductReviews] = useState([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
+  // Review Videos (Reels) state
+  const [videos, setVideos] = useState([]);
+  const [loadingVideos, setLoadingVideos] = useState(false);
+  const [videoSearch, setVideoSearch] = useState('');
+  const [videoCategory, setVideoCategory] = useState('ALL');
+  const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+  const [likedVideoIds, setLikedVideoIds] = useState({});
+  const [videoLang, setVideoLang] = useState('orig');
+  const [videoSubEnabled, setVideoSubEnabled] = useState(false);
+  const [videoDubEnabled, setVideoDubEnabled] = useState(false);
+  const [videoDubLang, setVideoDubLang] = useState('');
+  const [translatingId, setTranslatingId] = useState('');
+  const [dubbingId, setDubbingId] = useState('');
+  const [videoTimeSec, setVideoTimeSec] = useState(0);
+  const [videoError, setVideoError] = useState('');
+  const [videoLoading, setVideoLoading] = useState(false);
+  const [reelSubMenuOpen, setReelSubMenuOpen] = useState(false);
+  const [reelDubMenuOpen, setReelDubMenuOpen] = useState(false);
+  const [reelSearchMode, setReelSearchMode] = useState(false);
+  const [showVideoUpload, setShowVideoUpload] = useState(false);
+  const [uploadFile, setUploadFile] = useState(null);
+  const [uploadTitle, setUploadTitle] = useState('');
+  const [uploadDesc, setUploadDesc] = useState('');
+  const [uploadCat, setUploadCat] = useState('Health Care');
+  const [uploadProdId, setUploadProdId] = useState('');
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const reelVideoRef = useRef(null);
+  const reelDubAudioRef = useRef(null);
+  const lastReelTimeRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
@@ -76,12 +127,16 @@ export default function DistributorPurchasePage({
   const loadData = async () => {
     setLoading(true);
     try {
-      const [catRes, purRes] = await Promise.all([
+      const [catRes, purRes, sumRes, vidRes] = await Promise.all([
         fetchWarehouseCatalog(),
         distId ? fetchWarehousePurchases(distId) : Promise.resolve([]),
+        fetchCustomerReviewsSummary().catch(() => ({})),
+        fetchReviewVideos().catch(() => []),
       ]);
       setCatalog(Array.isArray(catRes) ? catRes : []);
       setPurchases(Array.isArray(purRes) ? purRes : []);
+      setReviewSummary(sumRes && typeof sumRes === 'object' ? sumRes : {});
+      setVideos(Array.isArray(vidRes) ? vidRes : []);
     } catch (err) {
       setToast({ type: 'error', text: err.message || 'Failed to load warehouse catalog' });
     } finally {
@@ -92,6 +147,177 @@ export default function DistributorPurchasePage({
   useEffect(() => {
     loadData();
   }, [distId]);
+
+  const openProductReviewsTab = async (prod) => {
+    setSelectedReviewProd(prod);
+    setSubTab('reviews');
+    setLoadingReviews(true);
+    try {
+      const list = await fetchProductReviews(prod.id);
+      setProductReviews(Array.isArray(list) ? list : []);
+    } catch {
+      setProductReviews([]);
+    } finally {
+      setLoadingReviews(false);
+    }
+  };
+
+  const openVideoForProduct = (prodId) => {
+    setVideoSearch('');
+    setVideoCategory('ALL');
+    const idx = videos.findIndex((v) => String(v.productId || '') === String(prodId || ''));
+    setActiveVideoIdx(idx >= 0 ? idx : 0);
+    setSubTab('reels');
+  };
+
+  const filteredVideos = useMemo(() => {
+    return videos.filter((v) => {
+      if (videoCategory !== 'ALL' && !String(v.category || '').toLowerCase().includes(videoCategory.toLowerCase())) {
+        return false;
+      }
+      if (videoSearch.trim()) {
+        const q = videoSearch.trim().toLowerCase();
+        const hay = `${v.title || ''} ${v.description || ''} ${v.productName || ''} ${v.authorName || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [videos, videoCategory, videoSearch]);
+
+  const activeVideo = filteredVideos[activeVideoIdx] || null;
+
+  const handleToggleReelLike = async (v) => {
+    const id = String(v.id || '');
+    const wasLiked = Boolean(likedVideoIds[id]);
+    setLikedVideoIds((prev) => ({ ...prev, [id]: !wasLiked }));
+    const updated = await toggleLikeReviewVideo(id, !wasLiked);
+    if (updated && updated.likesCount != null) {
+      setVideos((prev) => prev.map((it) => (String(it.id) === id ? { ...it, likesCount: updated.likesCount } : it)));
+    }
+  };
+
+  const handleSelectVideoLang = async (v, targetLang) => {
+    setVideoLang(targetLang);
+    setVideoError('');
+    if (targetLang === 'orig') {
+      setVideoSubEnabled(false);
+      return;
+    }
+    setVideoSubEnabled(true);
+    const id = String(v.id || '');
+    if (!v.translations?.[targetLang]) {
+      setTranslatingId(id);
+      try {
+        const updated = await translateReviewVideo(id);
+        if (updated?.translations) {
+          setVideos((prev) =>
+            prev.map((it) =>
+              String(it.id) === id
+                ? { ...it, originalLanguage: updated.originalLanguage || it.originalLanguage, translations: updated.translations }
+                : it
+            )
+          );
+        }
+      } catch (e) {
+        setVideoError(e.message || 'Translation failed');
+      } finally {
+        setTranslatingId('');
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (subTab !== 'reels' || reelSearchMode) return;
+    setVideoLang('orig');
+    setVideoSubEnabled(false);
+    setVideoDubEnabled(false);
+    setVideoDubLang('');
+    setVideoTimeSec(0);
+    setVideoError('');
+    setReelSubMenuOpen(false);
+    setReelDubMenuOpen(false);
+    if (reelDubAudioRef.current) {
+      reelDubAudioRef.current.pause();
+    }
+    const el = reelVideoRef.current;
+    if (el) {
+      el.play().catch(() => {
+        el.muted = true;
+        el.play().catch(() => {});
+      });
+    }
+  }, [subTab, activeVideoIdx, reelSearchMode]);
+
+  const handleToggleVideoDub = async (v, overrideLang = null) => {
+    const next = overrideLang ? true : !videoDubEnabled;
+    const orig = String(v.originalLanguage || '').trim().toLowerCase();
+    const targetLang = overrideLang || videoDubLang || (orig === 'ta' ? 'en' : 'ta');
+    if (orig && targetLang === orig) {
+      setVideoDubEnabled(false);
+      setVideoDubLang(targetLang);
+      if (reelDubAudioRef.current) reelDubAudioRef.current.pause();
+      return;
+    }
+    setVideoDubEnabled(next);
+    if (!next) {
+      if (reelDubAudioRef.current) reelDubAudioRef.current.pause();
+      return;
+    }
+    setVideoDubLang(targetLang);
+    const id = String(v.id || '');
+    if (v.translations?.[targetLang]?.dubbedAudioUrl) return;
+    setDubbingId(id);
+    setVideoError('');
+    try {
+      const updated = await dubReviewVideo(id, targetLang);
+      if (updated?.translations) {
+        setVideos((prev) =>
+          prev.map((it) =>
+            String(it.id) === id
+              ? { ...it, originalLanguage: updated.originalLanguage || it.originalLanguage, translations: updated.translations }
+              : it
+          )
+        );
+      }
+    } catch (e) {
+      setVideoError(e.message || 'Dubbing failed');
+      setVideoDubEnabled(false);
+    } finally {
+      setDubbingId('');
+    }
+  };
+
+  const handleUploadReviewVideo = async (e) => {
+    e.preventDefault();
+    if (!uploadFile || !uploadTitle.trim()) return;
+    const chosenProd = catalog.find((p) => String(p.id) === String(uploadProdId)) || catalog[0] || {};
+    setUploadingVideo(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', uploadFile);
+      fd.append('title', uploadTitle.trim());
+      fd.append('description', uploadDesc.trim());
+      fd.append('productId', chosenProd.id || '');
+      fd.append('productName', chosenProd.name || '');
+      fd.append('productImage', chosenProd.image || '');
+      fd.append('category', uploadCat);
+      fd.append('authorId', distId);
+      fd.append('authorName', distributor?.contactPerson || distributor?.businessName || 'FIC Partner');
+      fd.append('authorRole', 'PARTNER');
+      const saved = await uploadReviewVideo(fd);
+      setVideos((prev) => [saved, ...prev]);
+      setActiveVideoIdx(0);
+      setShowVideoUpload(false);
+      setUploadFile(null);
+      setUploadTitle('');
+      setUploadDesc('');
+      setToast({ type: 'success', text: 'Review video uploaded! Visible to Customers & Partners.' });
+    } catch (err) {
+      setToast({ type: 'error', text: err.message || 'Failed to upload review video' });
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
 
   const categories = useMemo(() => {
     const s = new Set(catalog.map((p) => p.categoryId).filter(Boolean));
@@ -138,9 +364,21 @@ export default function DistributorPurchasePage({
 
   const updateQty = (pid, nextQty, maxStock = null) => {
     if (isReadOnly) return;
-    let clean = Math.max(0, Math.floor(Number(nextQty) || 0));
-    const cap = maxStock !== null && maxStock !== undefined ? Math.min(10, Math.max(0, Number(maxStock))) : 10;
-    clean = Math.min(clean, cap);
+    const raw = Math.max(0, Math.floor(Number(nextQty) || 0));
+    const stockLimit = maxStock !== null && maxStock !== undefined ? Math.max(0, Number(maxStock)) : 10;
+    const cap = Math.min(10, stockLimit);
+    if (raw > 10) {
+      setToast({
+        type: 'error',
+        text: 'Maximum limit reached: Only 10 units per product can be ordered at a time.',
+      });
+    } else if (raw > stockLimit) {
+      setToast({
+        type: 'error',
+        text: `Only ${stockLimit} unit(s) available in Central Hub stock.`,
+      });
+    }
+    const clean = Math.min(raw, cap);
     setCartQty((prev) => {
       const copy = { ...prev };
       if (clean <= 0) delete copy[pid];
@@ -193,13 +431,21 @@ export default function DistributorPurchasePage({
           ? trimmedBankRef
           : `HPO-PAY-${Date.now().toString().slice(-6)}`;
       const res = await purchaseWarehouseStock(distId, payloadItems, paymentMethod, ref);
+      const po = res.purchaseOrder || res.order || {};
+      const pickup = res.centralHubPickup || {};
       setCompletedOrder({
-        purchaseOrderId: res.purchaseOrderId || res.order?.purchaseOrderId || `HPO-${Date.now().toString().slice(-6)}`,
+        purchaseOrderId: res.purchaseOrderId || po.purchaseOrderId || `HPO-${Date.now().toString().slice(-6)}`,
         paymentReference: ref,
         paymentMethod,
         totalAmount: cartSummary.totalCost,
         totalUnits: cartSummary.totalUnits,
         itemCount: cartItems.length,
+        centralHubName: pickup.centralHubName || po.centralHubName || 'Atomy India Central Hub',
+        centralHubLocation: pickup.centralHubLocation || po.centralHubLocation || '',
+        centralHubTimings: pickup.centralHubTimings || po.centralHubTimings || '',
+        centralHubContact: pickup.centralHubContact || po.centralHubContact || '',
+        pickupCode: pickup.pickupCode || po.pickupCode || '',
+        pickupStatus: pickup.pickupStatus || po.pickupStatus || 'READY_FOR_PICKUP',
         items: cartItems.map((it) => ({
           name: it.product.name,
           quantity: it.quantity,
@@ -222,23 +468,38 @@ export default function DistributorPurchasePage({
 
   return (
     <div className="dp-purchase-page">
-      {subTab !== 'payment' && (
-        <div className="dp-header-row">
-          <div>
-            <h2 className="content-title">Warehouse Stock Deposit &amp; Challan</h2>
-            <p className="content-subtitle">
-              Stock your hub via Delivery Challan &amp; Refundable Stock Deposit (No B2B GST).
-            </p>
+      {subTab !== 'payment' && subTab !== 'reels' && (
+        <div className="dp-header-row" style={{ background: '#ffffff', padding: '14px 18px', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div>
+              <h2 className="content-title" style={{ margin: 0 }}>Central Hub Purchase Portal</h2>
+            </div>
           </div>
 
-          <div className="dp-tabs">
+          <div className="dp-tabs" style={{ flexWrap: 'wrap' }}>
             <button
               type="button"
               className={`dp-tab-btn ${subTab === 'catalog' ? 'active' : ''}`}
               onClick={() => setSubTab('catalog')}
             >
               <ShoppingBag size={15} />
-              <span>Buy Warehouse Stock</span>
+              <span>Purchase ({catalog.length})</span>
+            </button>
+            <button
+              type="button"
+              className={`dp-tab-btn ${subTab === 'reviews' ? 'active' : ''}`}
+              onClick={() => setSubTab('reviews')}
+            >
+              <Star size={15} />
+              <span>Reviews</span>
+            </button>
+            <button
+              type="button"
+              className={`dp-tab-btn ${subTab === 'reels' ? 'active' : ''}`}
+              onClick={() => setSubTab('reels')}
+            >
+              <Video size={15} />
+              <span>Review Vdo&apos;s ({videos.length})</span>
             </button>
             <button
               type="button"
@@ -246,7 +507,7 @@ export default function DistributorPurchasePage({
               onClick={() => setSubTab('history')}
             >
               <History size={15} />
-              <span>Purchase History ({purchases.length})</span>
+              <span>History ({purchases.length})</span>
             </button>
           </div>
         </div>
@@ -297,11 +558,11 @@ export default function DistributorPurchasePage({
       )}
 
       {subTab === 'catalog' && (
-        <div className="dp-split-layout">
-          {/* Left: Warehouse Product Catalog */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Full-Width 5-Per-Row Warehouse Product Catalog */}
           <div className="dp-catalog-col">
-            <div className="dp-filter-bar">
-              <div className="dp-search-box">
+            <div className="dp-filter-bar" style={{ alignItems: 'center' }}>
+              <div className="dp-search-box" style={{ flex: '1 1 280px', maxWidth: '560px' }}>
                 <Search size={16} />
                 <input
                   type="text"
@@ -313,6 +574,7 @@ export default function DistributorPurchasePage({
 
               <select
                 className="dp-cat-select"
+                style={{ minWidth: '210px' }}
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
               >
@@ -323,6 +585,22 @@ export default function DistributorPurchasePage({
                   </option>
                 ))}
               </select>
+
+              <div
+                style={{
+                  marginLeft: 'auto',
+                  padding: '8px 14px',
+                  borderRadius: '10px',
+                  background: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  color: '#08267e',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Total Hub Products: {filteredCatalog.length} / {catalog.length}
+              </div>
             </div>
 
             {loading ? (
@@ -333,6 +611,8 @@ export default function DistributorPurchasePage({
                   const qty = cartQty[prod.id] || 0;
                   const dp = Number(prod.dpPrice || prod.price || 0);
                   const mrp = Number(prod.price || dp);
+                  const hubStock = prod.warehouseStock ?? 500;
+                  const isLowStock = hubStock <= 20 && hubStock > 0;
 
                   return (
                     <div key={prod.id} className={`dp-product-card ${qty > 0 ? 'in-cart' : ''}`}>
@@ -367,7 +647,12 @@ export default function DistributorPurchasePage({
                         <div className="dp-price-row">
                           <div>
                             <span className="dp-dp-label">Hub Buy Price (DP)</span>
-                            <div className="dp-dp-val">₹{formatInr(dp)}</div>
+                            <div
+                              className="dp-dp-val"
+                              style={isLowStock ? { fontSize: '17px' } : { fontSize: '24px', marginTop: '4px' }}
+                            >
+                              ₹{formatInr(dp)}
+                            </div>
                           </div>
                           <div style={{ textAlign: 'right' }}>
                             <span className="dp-dp-label">Customer MRP</span>
@@ -375,10 +660,51 @@ export default function DistributorPurchasePage({
                           </div>
                         </div>
 
-                        <div className="dp-stock-meta">
-                          <span>Max 10 / order</span>
-                          {prod.pv > 0 && <span>{Number(prod.pv).toLocaleString('en-IN')} PV</span>}
-                        </div>
+                        {isLowStock && (
+                          <div className="dp-stock-meta">
+                            <span
+                              style={{
+                                background: '#fef2f2',
+                                color: '#dc2626',
+                                border: '1px solid #fecaca',
+                                borderRadius: '6px',
+                                padding: '2px 7px',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                              }}
+                            >
+                              Only {hubStock} left
+                            </span>
+                            {Number(reviewSummary[prod.id]?.reviewsCount || reviewSummary[prod.id]?.reviewCount || reviewSummary[prod.id]?.totalReviews || 0) > 0 && prod.pv > 0 && (
+                              <span>{Number(prod.pv).toLocaleString('en-IN')} PV</span>
+                            )}
+                          </div>
+                        )}
+                        {(() => {
+                          const rs = reviewSummary[prod.id] || {};
+                          const avg = Number(rs.rating || rs.averageRating || rs.avgRating || 0);
+                          const cnt = Number(rs.reviewsCount || rs.reviewCount || rs.totalReviews || 0);
+                          return (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 12 }}>
+                              {cnt > 0 ? (
+                                <span style={{ color: '#b45309', fontWeight: 700 }}>
+                                  ★ {avg.toFixed(1)} ({cnt})
+                                </span>
+                              ) : (
+                                <span style={{ color: '#475569', fontWeight: 700 }}>
+                                  {prod.pv > 0 ? `${Number(prod.pv).toLocaleString('en-IN')} PV` : ''}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openProductReviewsTab(prod)}
+                                style={{ border: 'none', background: 'transparent', color: '#08267e', fontWeight: 700, cursor: 'pointer', padding: 0, fontSize: 11.5 }}
+                              >
+                                Reviews →
+                              </button>
+                            </div>
+                          );
+                        })()}
 
                         <div className="dp-qty-controls">
                           {(prod.warehouseStock ?? 50) <= 0 ? (
@@ -405,7 +731,7 @@ export default function DistributorPurchasePage({
                               />
                               <button
                                 type="button"
-                                disabled={isReadOnly || qty >= Math.min(10, prod.warehouseStock ?? 50)}
+                                disabled={isReadOnly}
                                 onClick={() => updateQty(prod.id, qty + 1, prod.warehouseStock ?? 50)}
                               >
                                 <Plus size={14} />
@@ -421,48 +747,56 @@ export default function DistributorPurchasePage({
             )}
           </div>
 
-          {/* Right: Purchase Checkout Summary */}
-          <div className={`dp-cart-col ${cartItems.length > 0 ? 'has-items' : ''} ${isMobileSummaryOpen ? 'mobile-expanded' : ''}`}>
-            <div className="dp-cart-card">
-              <div className="dp-cart-header-row">
-                <h3>
-                  <ShoppingBag size={18} />
-                  <span>Hub Purchase Summary</span>
+          {/* Floating Bottom-Right Compact Purchase Checkout Summary */}
+          {cartItems.length > 0 && (
+          <div
+            className={`dp-cart-col has-items ${isMobileSummaryOpen ? 'mobile-expanded' : ''}`}
+            style={{
+              position: 'fixed',
+              top: 'auto',
+              left: 'auto',
+              right: '20px',
+              bottom: '18px',
+              width: '300px',
+              maxWidth: 'calc(100vw - 28px)',
+              zIndex: 900,
+              boxShadow: '0 14px 32px rgba(15, 23, 42, 0.22)',
+              borderRadius: '14px',
+            }}
+          >
+            <div className="dp-cart-card" style={{ margin: 0, padding: '12px', gap: '8px' }}>
+              <div className="dp-cart-header-row" style={{ marginBottom: 0 }}>
+                <h3 style={{ fontSize: '13.5px', margin: 0 }}>
+                  <ShoppingBag size={15} />
+                  <span>Summary ({cartSummary.totalUnits})</span>
                 </h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {cartItems.length > 0 && (
-                    <button
-                      type="button"
-                      className="dp-mobile-summary-toggle"
-                      onClick={() => setIsMobileSummaryOpen((v) => !v)}
-                    >
-                      <span>{isMobileSummaryOpen ? 'Hide' : `Items (${cartSummary.totalUnits})`}</span>
-                      {isMobileSummaryOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
-                    </button>
-                  )}
-                  {cartItems.length > 0 && (
-                    <button
-                      type="button"
-                      className="dp-clear-all-btn"
-                      onClick={() => {
-                        setCartQty({});
-                        setIsMobileSummaryOpen(false);
-                      }}
-                      title="Remove all items"
-                    >
-                      Clear All
-                    </button>
-                  )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <button
+                    type="button"
+                    className="dp-mobile-summary-toggle"
+                    style={{ display: 'inline-flex', padding: '3px 8px', fontSize: '11px' }}
+                    onClick={() => setIsMobileSummaryOpen((v) => !v)}
+                  >
+                    <span>{isMobileSummaryOpen ? 'Hide' : 'Items'}</span>
+                    {isMobileSummaryOpen ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="dp-clear-all-btn"
+                    style={{ fontSize: '11px', padding: '3px 6px' }}
+                    onClick={() => {
+                      setCartQty({});
+                      setIsMobileSummaryOpen(false);
+                    }}
+                    title="Remove all items"
+                  >
+                    Clear
+                  </button>
                 </div>
               </div>
 
-              {cartItems.length === 0 ? (
-                <p className="dp-cart-empty">
-                  Select products from the warehouse catalog to restock your hub inventory.
-                </p>
-              ) : (
-                <>
-                  <div className="dp-cart-items">
+              {isMobileSummaryOpen && (
+                  <div className="dp-cart-items" style={{ maxHeight: '135px', overflowY: 'auto', gap: '6px' }}>
                     {cartItems.map((it) => {
                       const maxAllowed = Math.min(10, it.product.warehouseStock ?? 50);
                       return (
@@ -518,15 +852,19 @@ export default function DistributorPurchasePage({
                       );
                     })}
                   </div>
+              )}
 
                   <div className="dp-cart-totals">
                     <div className="dp-total-row">
                       <span>Total Units</span>
                       <strong>{cartSummary.totalUnits}</strong>
                     </div>
-                    <div className="dp-total-row grand">
+                    <div
+                      className="dp-total-row grand"
+                      style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}
+                    >
                       <span>Refundable Stock Deposit</span>
-                      <strong>₹{formatInr(cartSummary.totalCost)}</strong>
+                      <strong style={{ fontSize: '18px' }}>₹{formatInr(cartSummary.totalCost)}</strong>
                     </div>
                   </div>
 
@@ -545,10 +883,9 @@ export default function DistributorPurchasePage({
                     </span>
                     {remainingForMin25k <= 0 && <ArrowRight size={16} />}
                   </button>
-                </>
-              )}
             </div>
           </div>
+          )}
         </div>
       )}
 
@@ -602,6 +939,25 @@ export default function DistributorPurchasePage({
                 </div>
               </div>
 
+              {completedOrder.centralHubLocation && (
+                <div style={{ margin: '14px 0', padding: '14px 16px', borderRadius: 12, background: '#eff6ff', border: '1.5px solid #bfdbfe', textAlign: 'left' }}>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                    Direct Central Hub Pickup Location
+                  </div>
+                  <div style={{ fontSize: 14.5, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>
+                    {completedOrder.centralHubName}
+                  </div>
+                  <div style={{ fontSize: 13, color: '#334155', marginTop: 3 }}>
+                    {completedOrder.centralHubLocation}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#475569', marginTop: 6, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                    {completedOrder.pickupCode && <span>Pickup Code: <strong>{completedOrder.pickupCode}</strong></span>}
+                    {completedOrder.centralHubTimings && <span>Timings: {completedOrder.centralHubTimings}</span>}
+                    {completedOrder.centralHubContact && <span>Contact: {completedOrder.centralHubContact}</span>}
+                  </div>
+                </div>
+              )}
+
               <div className="dp-success-actions">
                 <button
                   type="button"
@@ -646,10 +1002,11 @@ export default function DistributorPurchasePage({
                   </span>
                 </div>
 
-                <div className="dp-method-tabs">
+                <div className="dp-method-tabs" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' }}>
                   <button
                     type="button"
                     className={`dp-method-tab ${paymentMethod === 'ONLINE_UPI' ? 'active' : ''}`}
+                    style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 10px' }}
                     onClick={() => setPaymentMethod('ONLINE_UPI')}
                   >
                     <Smartphone size={17} />
@@ -658,6 +1015,7 @@ export default function DistributorPurchasePage({
                   <button
                     type="button"
                     className={`dp-method-tab ${paymentMethod === 'BANK_TRANSFER' ? 'active' : ''}`}
+                    style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 10px' }}
                     onClick={() => setPaymentMethod('BANK_TRANSFER')}
                   >
                     <Building2 size={17} />
@@ -666,6 +1024,7 @@ export default function DistributorPurchasePage({
                   <button
                     type="button"
                     className={`dp-method-tab ${paymentMethod === 'CARD' ? 'active' : ''}`}
+                    style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 10px' }}
                     onClick={() => setPaymentMethod('CARD')}
                   >
                     <CreditCard size={17} />
@@ -808,27 +1167,46 @@ export default function DistributorPurchasePage({
 
               <div className="dp-payment-summary-card">
                 <h3>Stock Deposit Summary ({cartSummary.totalUnits} units)</h3>
-                <div className="dp-payment-items-list">
+                <div className="dp-payment-items-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {cartItems.map((it) => (
-                    <div key={it.product.id} className="dp-payment-item-row">
-                      <div>
-                        <strong>{it.product.name}</strong>
-                        <span>{it.quantity} × ₹{formatInr(it.unitDp)} refundable deposit</span>
+                    <div
+                      key={it.product.id}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        paddingBottom: '10px',
+                        borderBottom: '1px solid #f1f5f9',
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                        <img
+                          src={it.product.image || FALLBACK_IMG}
+                          alt={it.product.name}
+                          style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', background: '#f8fafc', border: '1px solid #e2e8f0', flexShrink: 0 }}
+                          onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }}
+                        />
+                        <div style={{ minWidth: 0, textAlign: 'left' }}>
+                          <strong style={{ display: 'block', fontSize: 13.5, color: '#0f172a', lineHeight: 1.3 }}>{it.product.name}</strong>
+                          <span style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 2 }}>{it.quantity} × ₹{formatInr(it.unitDp)} refundable deposit</span>
+                        </div>
                       </div>
-                      <strong>₹{formatInr(it.lineTotal)}</strong>
+                      <strong style={{ fontSize: 14, color: '#0f172a', whiteSpace: 'nowrap' }}>₹{formatInr(it.lineTotal)}</strong>
                     </div>
                   ))}
                 </div>
-                <div className="dp-cart-totals">
-                  <div>
+                <div className="dp-cart-totals" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div className="dp-total-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
                     <span>Total Units</span>
                     <strong>{cartSummary.totalUnits}</strong>
                   </div>
-                  <div>
+                  <div className="dp-total-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
                     <span>B2B GST on Challan</span>
                     <strong>₹0.00 (Consignment)</strong>
                   </div>
-                  <div className="dp-total-pay">
+                  <div className="dp-total-row grand dp-total-pay" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', paddingTop: '8px', borderTop: '1px solid #e2e8f0' }}>
                     <span>Refundable Stock Deposit</span>
                     <strong>₹{formatInr(cartSummary.totalCost)}</strong>
                   </div>
@@ -837,6 +1215,621 @@ export default function DistributorPurchasePage({
                   Issued via Delivery Challan &amp; Stock Deposit Receipt (No B2B GST). Deposit + commission + delivery fee settled in Payouts.
                 </p>
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {subTab === 'reviews' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {selectedReviewProd ? (
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 18 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <button
+                    type="button"
+                    className="dp-secondary-btn"
+                    onClick={() => setSelectedReviewProd(null)}
+                  >
+                    <ArrowLeft size={14} />
+                    <span>All Products</span>
+                  </button>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#0f172a' }}>{selectedReviewProd.name}</h3>
+                    <div style={{ fontSize: 12.5, color: '#64748b' }}>Customer Ratings &amp; Reviews</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="dp-tab-btn active"
+                  onClick={() => openVideoForProduct(selectedReviewProd.id)}
+                >
+                  <Video size={15} />
+                  <span>Watch Review Vdo</span>
+                </button>
+              </div>
+              {loadingReviews ? (
+                <div style={{ padding: 24, color: '#64748b' }}>Loading product reviews...</div>
+              ) : productReviews.length === 0 ? (
+                <div style={{ padding: 24, color: '#64748b' }}>No customer reviews submitted for this product yet.</div>
+              ) : (
+                <div style={{ display: 'grid', gap: 10 }}>
+                  {productReviews.map((rev, i) => (
+                    <div key={rev.id || i} style={{ padding: 12, borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>
+                        <span>{rev.customerName || rev.userName || 'Verified Customer'}</span>
+                        <span style={{ color: '#d97706' }}>{'★'.repeat(Math.max(1, Math.min(5, Number(rev.rating || 5))))}</span>
+                      </div>
+                      {rev.comment && <p style={{ margin: '6px 0 0', fontSize: 13, color: '#334155' }}>{rev.comment}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="dp-reviews-grid">
+              {catalog.map((prod) => {
+                const rs = reviewSummary[prod.id] || {};
+                const avg = Number(rs.rating || rs.averageRating || rs.avgRating || 0);
+                const cnt = Number(rs.reviewsCount || rs.reviewCount || rs.totalReviews || 0);
+                return (
+                  <div key={prod.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <img
+                        src={prod.image || FALLBACK_IMG}
+                        alt={prod.name}
+                        style={{ width: 54, height: 54, borderRadius: 8, objectFit: 'cover', background: '#f1f5f9' }}
+                        onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }}
+                      />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: '#0f172a' }}>{prod.name}</div>
+                        <div style={{ fontSize: 12, color: '#b45309', fontWeight: 700, marginTop: 2 }}>
+                          {cnt > 0 ? `★ ${avg.toFixed(1)} · ${cnt} review(s)` : '★ No reviews yet'}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        type="button"
+                        className="dp-secondary-btn"
+                        style={{ flex: 1, justifyContent: 'center', fontSize: 12 }}
+                        onClick={() => openProductReviewsTab(prod)}
+                      >
+                        Read Reviews
+                      </button>
+                      <button
+                        type="button"
+                        className="dp-tab-btn active"
+                        style={{ padding: '6px 12px', fontSize: 12 }}
+                        onClick={() => openVideoForProduct(prod.id)}
+                      >
+                        <Video size={13} />
+                        <span>Vdo</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {subTab === 'reels' && (
+        <div
+          onClick={() => {
+            setReelSubMenuOpen(false);
+            setReelDubMenuOpen(false);
+          }}
+          style={{ position: 'fixed', inset: 0, background: '#0b0f17', zIndex: 99999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '14px 20px' }}
+        >
+          {/* Top Bar: Back button left + Search/Category center + Upload button right corner */}
+          <div style={{ position: 'fixed', top: 14, left: 16, right: 16, zIndex: 100005, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, pointerEvents: 'none' }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (reelSearchMode) {
+                  setReelSearchMode(false);
+                } else {
+                  setReelSubMenuOpen(false);
+                  setReelDubMenuOpen(false);
+                  setSubTab('catalog');
+                }
+              }}
+              style={{
+                pointerEvents: 'auto',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '9px 16px',
+                borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.22)',
+                background: 'rgba(15,23,42,0.88)',
+                color: '#ffffff',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <ArrowLeft size={15} />
+              <span>{reelSearchMode ? 'Back to Reels' : 'Back'}</span>
+            </button>
+
+            <div style={{ pointerEvents: 'auto', display: 'flex', gap: 8, alignItems: 'center', background: 'rgba(15,23,42,0.85)', padding: '6px 12px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.16)', flex: '0 1 520px', width: '100%' }}>
+              <Search size={15} color="#94a3b8" style={{ flexShrink: 0 }} />
+              <input
+                type="text"
+                placeholder="Search review videos..."
+                value={videoSearch}
+                onFocus={() => setReelSearchMode(true)}
+                onChange={(e) => {
+                  setVideoSearch(e.target.value);
+                  setActiveVideoIdx(0);
+                  if (!reelSearchMode) setReelSearchMode(true);
+                }}
+                style={{ flex: 1, minWidth: 160, padding: '6px 10px', borderRadius: 999, border: 'none', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 13, outline: 'none' }}
+              />
+              <select
+                value={videoCategory}
+                onChange={(e) => { setVideoCategory(e.target.value); setActiveVideoIdx(0); }}
+                style={{ padding: '6px 12px', borderRadius: 999, border: 'none', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 12.5, outline: 'none' }}
+              >
+                {['ALL', 'HemoHIM', 'Health Care', 'Beauty', 'Personal Care', 'Food'].map((c) => (
+                  <option key={c} value={c} style={{ background: '#0f172a' }}>{c === 'ALL' ? 'All Categories' : c}</option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setUploadProdId(catalog[0]?.id || '');
+                setShowVideoUpload(true);
+              }}
+              style={{
+                pointerEvents: 'auto',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '9px 18px',
+                borderRadius: 999,
+                border: 'none',
+                background: '#2563eb',
+                color: '#fff',
+                fontSize: 13.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                boxShadow: '0 4px 14px rgba(37,99,235,0.35)',
+              }}
+            >
+              <Upload size={15} />
+              <span>+ Upload</span>
+            </button>
+          </div>
+
+          {reelSearchMode ? (
+            <div style={{ width: '100%', maxWidth: 1080, height: 'calc(100vh - 88px)', overflowY: 'auto', marginTop: 56, padding: '8px 4px' }}>
+              {filteredVideos.length === 0 ? (
+                <div style={{ textAlign: 'center', color: '#94a3b8', padding: 48 }}>No matching review videos found.</div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
+                  {filteredVideos.map((vid, idx) => {
+                    const mUrl = resolveReviewMediaUrl(vid.videoUrl);
+                    const isC = String(vid.authorRole || '').toUpperCase() === 'CUSTOMER';
+                    return (
+                      <button
+                        key={vid.id || idx}
+                        type="button"
+                        onClick={() => {
+                          setActiveVideoIdx(idx);
+                          setReelSearchMode(false);
+                        }}
+                        style={{ textAlign: 'left', background: '#111827', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', padding: 0, color: '#fff', display: 'flex', flexDirection: 'column' }}
+                      >
+                        <div style={{ position: 'relative', height: 280, background: '#000' }}>
+                          {mUrl ? (
+                            <video src={mUrl} muted playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          ) : (
+                            <img src={vid.productImage || FALLBACK_IMG} alt={vid.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          )}
+                          <span style={{ position: 'absolute', bottom: 8, left: 8, background: 'rgba(0,0,0,0.72)', padding: '3px 8px', borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>
+                            ▶ {vid.likesCount || 0}
+                          </span>
+                        </div>
+                        <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 700 }}>{vid.authorName || 'Atomy Member'}</span>
+                            <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: isC ? '#16a34a' : '#2563eb' }}>
+                              {isC ? 'Verified Customer' : 'FIC Partner'}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.3 }}>{vid.title}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : filteredVideos.length === 0 ? (
+            <div style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 16, padding: 32, textAlign: 'center', color: '#e2e8f0', maxWidth: 380 }}>
+              <div style={{ marginBottom: 14 }}>No review videos found.</div>
+              <button
+                type="button"
+                className="dp-tab-btn active"
+                onClick={() => {
+                  setUploadProdId(catalog[0]?.id || '');
+                  setShowVideoUpload(true);
+                }}
+              >
+                <Upload size={14} />
+                <span>Upload Review Vdo</span>
+              </button>
+            </div>
+          ) : (() => {
+            const v = activeVideo;
+            const id = String(v?.id || '');
+            const mediaUrl = resolveReviewMediaUrl(v?.videoUrl);
+            const isCust = String(v?.authorRole || '').toUpperCase() === 'CUSTOMER';
+            const isLiked = Boolean(likedVideoIds[id]);
+            const dubKey = videoDubLang || (videoLang !== 'orig' ? videoLang : '');
+            const dubUrl = videoDubEnabled && dubKey && v?.translations?.[dubKey]?.dubbedAudioUrl
+              ? resolveReviewMediaUrl(v.translations[dubKey].dubbedAudioUrl)
+              : '';
+            const track = videoLang !== 'orig' ? v?.translations?.[videoLang] : null;
+            const caps = Array.isArray(track?.captions) ? track.captions : [];
+            const hit = videoSubEnabled && videoLang !== 'orig'
+              ? caps.find((c) => videoTimeSec >= Number(c.startSec || 0) && videoTimeSec <= Number(c.endSec || 0))
+              : null;
+            const activeCap = hit?.text || (videoSubEnabled && videoLang !== 'orig' && caps.length > 0 && videoTimeSec === 0 ? caps[0].text : '');
+            const displayTitle = (videoLang !== 'orig' && track?.title) || v?.title;
+            const displayDesc = (videoLang !== 'orig' && track?.description) || v?.description;
+
+            return (
+              <div
+                style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 22, width: '100%', maxWidth: 1120, marginTop: 44 }}
+                onWheel={(e) => {
+                  if (Math.abs(e.deltaY) < 12) return;
+                  if (e.deltaY > 0 && activeVideoIdx < filteredVideos.length - 1) {
+                    setReelSubMenuOpen(false);
+                    setReelDubMenuOpen(false);
+                    setActiveVideoIdx((i) => i + 1);
+                  } else if (e.deltaY < 0 && activeVideoIdx > 0) {
+                    setReelSubMenuOpen(false);
+                    setReelDubMenuOpen(false);
+                    setActiveVideoIdx((i) => i - 1);
+                  }
+                }}
+              >
+                {/* Left Column (Outside Video): Author, Title, Description, Buy Button */}
+                <div style={{ width: 280, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 72 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 34, height: 34, borderRadius: '999px', background: isCust ? '#16a34a' : '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14 }}>
+                      {(v?.authorName || 'A').charAt(0).toUpperCase()}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 700 }}>{v?.authorName || 'Atomy Member'}</span>
+                      <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: isCust ? '#16a34a' : '#1d4ed8' }}>
+                        {isCust ? 'Verified Customer' : 'FIC Partner'}
+                      </span>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.3 }}>{displayTitle}</div>
+                  {displayDesc && (
+                    <div style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.4 }}>{displayDesc}</div>
+                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
+                    {v?.productId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReelSubMenuOpen(false);
+                          setReelDubMenuOpen(false);
+                          setSearchQuery(v.productName || v.productId);
+                          setSubTab('catalog');
+                        }}
+                        style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        Buy in Hub →
+                      </button>
+                    )}
+                    <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>
+                      {activeVideoIdx + 1} / {filteredVideos.length}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Center Column: Clean 9:16 Video Frame */}
+                <div
+                  className="dp-reel-stage"
+                  style={{ width: 410, height: 'calc(100vh - 88px)', maxHeight: 740, position: 'relative', flexShrink: 0, borderRadius: 14, overflow: 'hidden', background: '#000' }}
+                >
+                  <video
+                    ref={reelVideoRef}
+                    key={mediaUrl}
+                    src={mediaUrl}
+                    className="dp-reel-video"
+                    controls
+                    autoPlay
+                    loop
+                    playsInline
+                    preload="auto"
+                    muted={Boolean(dubUrl)}
+                    onLoadStart={() => setVideoLoading(true)}
+                    onLoadedData={() => setVideoLoading(false)}
+                    onCanPlay={() => setVideoLoading(false)}
+                    onWaiting={() => setVideoLoading(true)}
+                    onPlaying={() => setVideoLoading(false)}
+                    onError={() => {
+                      setVideoLoading(false);
+                      setVideoError('Could not load this video.');
+                    }}
+                    onPlay={() => {
+                      if (reelDubAudioRef.current && dubUrl && reelVideoRef.current) {
+                        try {
+                          if (!reelDubAudioRef.current.duration || reelVideoRef.current.currentTime < reelDubAudioRef.current.duration) {
+                            reelDubAudioRef.current.currentTime = reelVideoRef.current.currentTime;
+                          }
+                        } catch {}
+                        reelDubAudioRef.current.play().catch(() => {});
+                      }
+                    }}
+                    onPause={() => { if (reelDubAudioRef.current) reelDubAudioRef.current.pause(); }}
+                    onTimeUpdate={(e) => {
+                      const t = e.currentTarget.currentTime || 0;
+                      const prevT = lastReelTimeRef.current;
+                      lastReelTimeRef.current = t;
+                      if (videoSubEnabled && videoLang !== 'orig') setVideoTimeSec(t);
+                      const audEl = reelDubAudioRef.current;
+                      if (audEl && dubUrl && audEl.duration) {
+                        if (t < 0.8 && prevT > 2.0) {
+                          try { audEl.currentTime = t; } catch {}
+                          if (!e.currentTarget.paused) audEl.play().catch(() => {});
+                        } else if (!audEl.paused) {
+                          if (t >= audEl.duration) audEl.pause();
+                          else if (Math.abs((audEl.currentTime || 0) - t) > 0.35) {
+                            try { audEl.currentTime = t; } catch {}
+                          }
+                        }
+                      }
+                    }}
+                  />
+                  {dubUrl && <audio ref={reelDubAudioRef} src={dubUrl} preload="auto" autoPlay />}
+                  {videoLoading && (
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(2,6,23,0.45)', color: '#fff', fontSize: 13, fontWeight: 700, pointerEvents: 'none', zIndex: 4 }}>
+                      Loading video...
+                    </div>
+                  )}
+                  {(activeCap || translatingId === id || dubbingId === id || videoError) && (
+                    <div style={{ position: 'absolute', left: 14, right: 14, bottom: 58, background: 'rgba(0,0,0,0.82)', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 13, fontWeight: 600, textAlign: 'center', zIndex: 5 }}>
+                      {dubbingId === id
+                        ? 'Generating AI voice dubbing...'
+                        : translatingId === id
+                          ? 'Generating AI subtitles...'
+                          : activeCap || videoError}
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Column (Outside Video): Instagram-style Vertical Action Rail (matches left width 280 so video stays dead-center) */}
+                <div style={{ width: 280, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', paddingBottom: 72, color: '#fff' }}>
+                  <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleReelLike(v)}
+                    style={{ background: 'transparent', border: 'none', color: isLiked ? '#ef4444' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
+                    title="Like"
+                  >
+                    <Heart size={25} fill={isLiked ? '#ef4444' : 'none'} />
+                    <span style={{ fontSize: 12, fontWeight: 600 }}>{v?.likesCount || 0}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const u = resolveReviewMediaUrl(v?.videoUrl);
+                      if (navigator.clipboard) navigator.clipboard.writeText(`${v?.title || 'Review'} — ${u}`);
+                      setToast({ type: 'success', text: 'Review video link copied!' });
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
+                    title="Share"
+                  >
+                    <Share2 size={23} />
+                    <span style={{ fontSize: 11.5, fontWeight: 600 }}>Share</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setReelDubMenuOpen(false);
+                      setReelSubMenuOpen((p) => !p);
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: videoSubEnabled ? '#f59e0b' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
+                    title="Subtitles"
+                  >
+                    <FileText size={22} />
+                    <span style={{ fontSize: 11, fontWeight: 600 }}>Subtitle</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setReelSubMenuOpen(false);
+                      setReelDubMenuOpen((p) => !p);
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: videoDubEnabled ? '#10b981' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
+                    title="Voice Dubbing Language"
+                  >
+                    <Languages size={23} />
+                    <span style={{ fontSize: 11, fontWeight: 600 }}>Dub</span>
+                  </button>
+
+                  {reelSubMenuOpen && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ position: 'absolute', left: 52, bottom: 54, width: 215, background: 'rgba(15,23,42,0.96)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 12, padding: 12, zIndex: 20, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>SUBTITLES</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !videoSubEnabled;
+                            setVideoSubEnabled(next);
+                            if (next && videoLang === 'orig') {
+                              handleSelectVideoLang(v, v?.originalLanguage || 'en');
+                            }
+                          }}
+                          style={{ padding: '3px 9px', borderRadius: 999, border: 'none', background: videoSubEnabled ? '#f59e0b' : '#334155', color: videoSubEnabled ? '#0f172a' : '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          {videoSubEnabled ? 'ON' : 'OFF'}
+                        </button>
+                      </div>
+                      <div style={{ position: 'relative' }}>
+                        <select
+                          className="dp-cat-select"
+                          style={{ width: '100%', background: '#1e293b', color: '#fff', borderColor: '#334155', appearance: 'none', paddingRight: 30 }}
+                          value={videoSubEnabled && videoLang !== 'orig' ? videoLang : ''}
+                          onChange={(e) => handleSelectVideoLang(v, e.target.value)}
+                        >
+                          <option value="" disabled hidden>Subtitle</option>
+                          <option value="en">{v?.originalLanguage === 'en' ? 'English (Original)' : 'English'}</option>
+                          <option value="ta">{v?.originalLanguage === 'ta' ? 'தமிழ் (Original)' : 'தமிழ்'}</option>
+                          <option value="hi">{v?.originalLanguage === 'hi' ? 'हिंदी (Original)' : 'हिंदी'}</option>
+                        </select>
+                        <ChevronDown size={15} color="#cbd5e1" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                      </div>
+                    </div>
+                  )}
+
+                  {reelDubMenuOpen && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ position: 'absolute', left: 52, bottom: 10, width: 215, background: 'rgba(15,23,42,0.96)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 12, padding: 12, zIndex: 20, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>VOICE DUBBING</span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVideoDub(v)}
+                          style={{ padding: '3px 9px', borderRadius: 999, border: 'none', background: videoDubEnabled ? '#10b981' : '#334155', color: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          {dubbingId === id ? '...' : videoDubEnabled ? 'ON' : 'OFF'}
+                        </button>
+                      </div>
+                      <div style={{ position: 'relative' }}>
+                        <select
+                          className="dp-cat-select"
+                          style={{ width: '100%', background: '#1e293b', color: '#fff', borderColor: '#334155', appearance: 'none', paddingRight: 30 }}
+                          value={videoDubEnabled && videoDubLang ? videoDubLang : ''}
+                          onChange={(e) => handleToggleVideoDub(v, e.target.value)}
+                        >
+                          <option value="" disabled hidden>Language</option>
+                          <option value="en">{v?.originalLanguage === 'en' ? 'English (Original)' : 'English'}</option>
+                          <option value="ta">{v?.originalLanguage === 'ta' ? 'தமிழ் (Original)' : 'தமிழ்'}</option>
+                          <option value="hi">{v?.originalLanguage === 'hi' ? 'हिंदी (Original)' : 'हिंदी'}</option>
+                        </select>
+                        <ChevronDown size={15} color="#cbd5e1" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                      </div>
+                    </div>
+                  )}
+                  </div>
+                </div>
+
+                {/* Fixed Middle-Right Circular Up/Down Navigation Arrows */}
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    position: 'fixed',
+                    right: 24,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 100005,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 12,
+                  }}
+                >
+                  <button
+                    type="button"
+                    disabled={activeVideoIdx <= 0}
+                    onClick={() => {
+                      setReelSubMenuOpen(false);
+                      setReelDubMenuOpen(false);
+                      setActiveVideoIdx((i) => Math.max(0, i - 1));
+                    }}
+                    title="Previous Reel"
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: '999px',
+                      border: '1px solid rgba(255,255,255,0.14)',
+                      background: 'rgba(30, 41, 59, 0.9)',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: activeVideoIdx <= 0 ? 'not-allowed' : 'pointer',
+                      opacity: activeVideoIdx <= 0 ? 0.35 : 1,
+                      boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
+                    }}
+                  >
+                    <ChevronUp size={22} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeVideoIdx >= filteredVideos.length - 1}
+                    onClick={() => {
+                      setReelSubMenuOpen(false);
+                      setReelDubMenuOpen(false);
+                      setActiveVideoIdx((i) => Math.min(filteredVideos.length - 1, i + 1));
+                    }}
+                    title="Next Reel"
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: '999px',
+                      border: '1px solid rgba(255,255,255,0.14)',
+                      background: 'rgba(30, 41, 59, 0.9)',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: activeVideoIdx >= filteredVideos.length - 1 ? 'not-allowed' : 'pointer',
+                      opacity: activeVideoIdx >= filteredVideos.length - 1 ? 0.35 : 1,
+                      boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
+                    }}
+                  >
+                    <ChevronDown size={22} />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
+          {showVideoUpload && (
+            <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', zIndex: 100010, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+              <form onSubmit={handleUploadReviewVideo} style={{ background: '#fff', borderRadius: 16, padding: 22, width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Upload Review Video</h3>
+                  <button type="button" onClick={() => setShowVideoUpload(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}><X size={18} /></button>
+                </div>
+                <input type="file" accept="video/*" required onChange={(e) => setUploadFile(e.target.files?.[0] || null)} />
+                <input type="text" required placeholder="Video title" value={uploadTitle} onChange={(e) => setUploadTitle(e.target.value)} style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }} />
+                <textarea placeholder="Short description (optional)" value={uploadDesc} onChange={(e) => setUploadDesc(e.target.value)} rows={2} style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }} />
+                <select value={uploadCat} onChange={(e) => setUploadCat(e.target.value)} className="dp-cat-select">
+                  {['HemoHIM', 'Health Care', 'Beauty', 'Personal Care', 'Food'].map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <select value={uploadProdId} onChange={(e) => setUploadProdId(e.target.value)} className="dp-cat-select">
+                  {catalog.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <button type="submit" className="dp-checkout-btn" disabled={uploadingVideo}>
+                  {uploadingVideo ? 'Uploading...' : 'Post Review Video'}
+                </button>
+              </form>
             </div>
           )}
         </div>
@@ -877,6 +1870,13 @@ export default function DistributorPurchasePage({
                         <div style={{ fontSize: 12, color: '#64748b' }}>
                           {po.purchasedAt ? new Date(po.purchasedAt).toLocaleString('en-IN') : 'Recent'}
                         </div>
+                        {po.centralHubLocation && (
+                          <div style={{ fontSize: 11.5, color: '#0369a1', marginTop: 4 }}>
+                            <strong>Hub Pickup ({String(po.pickupStatus || 'READY_FOR_PICKUP').replace(/_/g, ' ')}):</strong>{' '}
+                            {po.centralHubName ? `${po.centralHubName} — ` : ''}{po.centralHubLocation}
+                            {po.pickupCode ? ` · Code: ${po.pickupCode}` : ''}
+                          </div>
+                        )}
                       </td>
                       <td>
                         {(po.items || []).map((it, idx) => (

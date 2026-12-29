@@ -52,6 +52,7 @@ function VideoPlayerBox({ url, fallbackImage, isActive, dubbedAudioUrl = '', onT
   const webAudioRef = useRef(null);
   const webViewRef = useRef(null);
   const lastVideoTimeRef = useRef(0);
+  const lastPostTimeRef = useRef(0);
   const [userPaused, setUserPaused] = useState(false);
 
   useEffect(() => {
@@ -73,11 +74,38 @@ function VideoPlayerBox({ url, fallbackImage, isActive, dubbedAudioUrl = '', onT
         } catch {}
       }
     } else if (Platform.OS !== 'web' && webViewRef.current) {
-      webViewRef.current.injectJavaScript(
-        isActive
-          ? 'var v=document.querySelector("video"),a=document.querySelector("audio");if(v)v.play();if(a)a.play();true;'
-          : 'var v=document.querySelector("video"),a=document.querySelector("audio");if(v){v.pause();v.currentTime=0;}if(a){a.pause();a.currentTime=0;}true;'
-      );
+      const safeDub = JSON.stringify(dubbedAudioUrl || '');
+      webViewRef.current.injectJavaScript(`
+        (function(){
+          var v=document.getElementById("vid"),a=document.getElementById("dub");
+          if(!v)return;
+          var dub=${safeDub};
+          if(a && a.getAttribute("data-src")!==dub){
+            a.setAttribute("data-src",dub);
+            if(dub){
+              a.src=dub;
+              a.load();
+              v.muted=true;
+            }else{
+              a.pause();
+              a.removeAttribute("src");
+              v.muted=false;
+            }
+          }else{
+            v.muted=!!dub;
+          }
+          if(${isActive ? 'true' : 'false'}){
+            v.play().catch(function(){});
+            if(a&&dub&&(!a.duration||v.currentTime<a.duration)){
+              try{a.currentTime=v.currentTime||0;}catch(e){}
+              a.play().catch(function(){});
+            }
+          }else{
+            v.pause();try{v.currentTime=0;}catch(e){}
+            if(a){a.pause();try{a.currentTime=0;}catch(e){}}
+          }
+        })();true;
+      `);
     }
   }, [isActive, dubbedAudioUrl]);
 
@@ -97,8 +125,8 @@ function VideoPlayerBox({ url, fallbackImage, isActive, dubbedAudioUrl = '', onT
       setUserPaused(next);
       webViewRef.current.injectJavaScript(
         next
-          ? 'var v=document.querySelector("video"),a=document.querySelector("audio");if(v)v.pause();if(a)a.pause();true;'
-          : 'var v=document.querySelector("video"),a=document.querySelector("audio");if(v)v.play();if(a)a.play();true;'
+          ? 'var v=document.getElementById("vid"),a=document.getElementById("dub");if(v)v.pause();if(a)a.pause();true;'
+          : 'var v=document.getElementById("vid"),a=document.getElementById("dub");if(v)v.play();if(a&&a.getAttribute("data-src")&&(!a.duration||v.currentTime<a.duration)){try{a.currentTime=v.currentTime||0;}catch(e){}a.play();}true;'
       );
     }
   };
@@ -137,7 +165,11 @@ function VideoPlayerBox({ url, fallbackImage, isActive, dubbedAudioUrl = '', onT
               const t = e.currentTarget.currentTime || 0;
               const prevT = lastVideoTimeRef.current;
               lastVideoTimeRef.current = t;
-              if (onTimeUpdate) onTimeUpdate(t);
+              const now = Date.now();
+              if (onTimeUpdate && now - lastPostTimeRef.current >= 220) {
+                lastPostTimeRef.current = now;
+                onTimeUpdate(t);
+              }
               const audEl = webAudioRef.current;
               if (audEl && dubbedAudioUrl && audEl.duration) {
                 const looped = t < 0.8 && prevT > 2.0;
@@ -147,7 +179,7 @@ function VideoPlayerBox({ url, fallbackImage, isActive, dubbedAudioUrl = '', onT
                 } else if (!audEl.paused) {
                   if (t >= audEl.duration) {
                     audEl.pause();
-                  } else if (Math.abs((audEl.currentTime || 0) - t) > 0.65) {
+                  } else if (Math.abs((audEl.currentTime || 0) - t) > 0.35) {
                     try { audEl.currentTime = t; } catch {}
                   }
                 }
@@ -185,7 +217,7 @@ function VideoPlayerBox({ url, fallbackImage, isActive, dubbedAudioUrl = '', onT
     );
   }
 
-  const html = `<!DOCTYPE html><html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><video src="${url}" playsinline loop ${isActive ? 'autoplay' : ''} style="width:100%;height:100%;object-fit:cover;"></video></body></html>`;
+  const html = useMemo(() => `<!DOCTYPE html><html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;overflow:hidden;"><video id="vid" src="${url}" playsinline loop ${isActive ? 'autoplay' : ''} style="width:100%;height:100%;object-fit:cover;"></video><audio id="dub" preload="auto" data-src=""></audio><script>(function(){var v=document.getElementById("vid"),a=document.getElementById("dub"),prevT=0,lastSent=0;if(!v)return;v.addEventListener("play",function(){if(a&&a.getAttribute("data-src")&&(!a.duration||v.currentTime<a.duration)){try{a.currentTime=v.currentTime||0;}catch(e){}a.play().catch(function(){});}});v.addEventListener("pause",function(){if(a)a.pause();});v.addEventListener("seeked",function(){if(a&&a.getAttribute("data-src")){try{if(!a.duration||v.currentTime<a.duration)a.currentTime=v.currentTime||0;}catch(e){}}});v.addEventListener("timeupdate",function(){var t=v.currentTime||0,now=Date.now();if(window.ReactNativeWebView&&now-lastSent>=220){lastSent=now;window.ReactNativeWebView.postMessage(JSON.stringify({type:"time",t:t}));}if(a&&a.getAttribute("data-src")&&a.duration){var looped=t<0.8&&prevT>2.0;if(looped){try{a.currentTime=t;}catch(e){}if(!v.paused)a.play().catch(function(){});}else if(!a.paused){if(t>=a.duration){a.pause();}else if(Math.abs((a.currentTime||0)-t)>0.35){try{a.currentTime=t;}catch(e){}}}}prevT=t;});if(a){a.addEventListener("loadedmetadata",function(){if(a.getAttribute("data-src")&&(!a.duration||v.currentTime<a.duration)){try{a.currentTime=v.currentTime||0;}catch(e){}if(!v.paused)a.play().catch(function(){});}});}})();</script></body></html>`, [url]);
   return (
     <TouchableOpacity activeOpacity={1} onPress={togglePlayPause} style={styles.videoWrap}>
       <WebView
@@ -195,7 +227,20 @@ function VideoPlayerBox({ url, fallbackImage, isActive, dubbedAudioUrl = '', onT
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
         scrollEnabled={false}
+        onMessage={(event) => {
+          try {
+            const msg = JSON.parse(event.nativeEvent.data);
+            if (msg?.type === 'time' && onTimeUpdate) {
+              onTimeUpdate(Number(msg.t || 0));
+            }
+          } catch {}
+        }}
       />
+      {userPaused && (
+        <View style={[styles.playCircle, { position: 'absolute' }]}>
+          <Ionicons name="play" size={38} color="#FFFFFF" />
+        </View>
+      )}
     </TouchableOpacity>
   );
 }
@@ -220,6 +265,7 @@ export default function ReviewVideosPage({
   const [lang, setLang] = useState('orig'); // 'orig' | 'en' | 'ta' | 'hi'
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [dubEnabled, setDubEnabled] = useState(false);
+  const [dubLang, setDubLang] = useState('');
   const [dubbingId, setDubbingId] = useState('');
   const [translatingId, setTranslatingId] = useState('');
   const [translateError, setTranslateError] = useState('');
@@ -299,12 +345,26 @@ export default function ReviewVideosPage({
     } catch {}
   };
 
+  useEffect(() => {
+    setLang('orig');
+    setDubEnabled(false);
+    setDubLang('');
+    setCurrentTimeSec(0);
+    setTranslateError('');
+  }, [activeIndex]);
+
   const handleToggleDubbing = async (v) => {
     const next = !dubEnabled;
+    const orig = String(v.originalLanguage || '').trim().toLowerCase();
+    const targetLang = dubLang || (orig === 'ta' ? 'en' : 'ta');
+    if (orig && targetLang === orig) {
+      setDubEnabled(false);
+      onToast && onToast('Already playing in original spoken language. Select another language to dub.', 'info');
+      return;
+    }
     setDubEnabled(next);
     if (!next) return;
-    const targetLang = lang === 'orig' ? (v.originalLanguage || 'en') : lang;
-    if (lang === 'orig') setLang(targetLang);
+    setDubLang(targetLang);
     const id = String(v.id || '');
     if (id.startsWith('sample-') || v.translations?.[targetLang]?.dubbedAudioUrl) return;
     setDubbingId(id);
@@ -611,14 +671,15 @@ export default function ReviewVideosPage({
             const prod = catalog.find((p) => String(p.id) === String(item.productId));
             const mediaUrl = resolveReviewVideoUrl(item.videoUrl);
             const activeTrack = lang !== 'orig' ? item.translations?.[lang] : null;
-            const displayTitle = activeTrack?.title || item.title;
+            const dubTrack = dubLang ? item.translations?.[dubLang] : null;
+            const displayTitle = activeTrack?.title || dubTrack?.title || item.title;
             const displayDesc = activeTrack?.description || item.description;
             const activeCaption = index === activeIndex ? getActiveCaption(item) : '';
             const isTranslating = translatingId === id;
             const isDubbing = dubbingId === id;
             const dubbedUrl =
-              dubEnabled && index === activeIndex && activeTrack?.dubbedAudioUrl
-                ? resolveReviewVideoUrl(activeTrack.dubbedAudioUrl)
+              dubEnabled && index === activeIndex && dubTrack?.dubbedAudioUrl
+                ? resolveReviewVideoUrl(dubTrack.dubbedAudioUrl)
                 : '';
 
             return (
@@ -628,7 +689,9 @@ export default function ReviewVideosPage({
                   fallbackImage={item.productImage || prod?.image || ''}
                   isActive={index === activeIndex && !gridMode}
                   dubbedAudioUrl={dubbedUrl}
-                  onTimeUpdate={setCurrentTimeSec}
+                  onTimeUpdate={(t) => {
+                    if (lang !== 'orig') setCurrentTimeSec(t);
+                  }}
                 />
 
                 {/* Right Actions */}
