@@ -86,7 +86,6 @@ class _HomeTabState extends State<HomeTab> {
   }
   @override
   Widget build(BuildContext context) {
-    final session = widget.session;
     final stats = widget.stats;
     final orders = widget.orders;
     final inventory = widget.inventory;
@@ -103,6 +102,10 @@ class _HomeTabState extends State<HomeTab> {
       return !st.contains('CANCEL');
     }).toList();
 
+    final todaysOrdersCount = activeOrders
+        .where((o) => '${o['createdAt'] ?? ''}'.startsWith(todayPrefix))
+        .length;
+
     final computedTodaySale = activeOrders
         .where((o) => '${o['createdAt'] ?? ''}'.startsWith(todayPrefix))
         .fold<num>(0, (sum, o) => sum + (num.tryParse('${o['totalAmount'] ?? 0}') ?? 0));
@@ -110,7 +113,7 @@ class _HomeTabState extends State<HomeTab> {
     final todaySale = stats['todayRevenue'] != null
         ? (num.tryParse('${stats['todayRevenue']}') ?? 0)
         : computedTodaySale;
-    final totalRevenue = num.tryParse('${stats['totalRevenue'] ?? 0}') ?? 0;
+
 
     final pendingOrders = orders.where((o) {
       final st = '${o['orderStatus'] ?? o['status'] ?? ''}'.toUpperCase();
@@ -128,7 +131,6 @@ class _HomeTabState extends State<HomeTab> {
     final totalSkus = inventory.isNotEmpty
         ? inventory.length
         : (stats['totalInventorySkus'] ?? stats['inventoryCount'] ?? 0);
-    final pin = session['primaryPincode'] ?? session['pincode'] ?? 'Hub';
 
     final productImageMap = <String, String>{};
     for (final item in inventory) {
@@ -242,19 +244,19 @@ class _HomeTabState extends State<HomeTab> {
             children: [
               Expanded(
                 child: _KpiCard(
-                  label: todaySale > 0 ? "TODAY'S SALE" : "OVERALL SALE",
-                  value: formatInr(todaySale > 0 ? todaySale : totalRevenue),
-                  icon: Icons.currency_rupee_rounded,
+                  label: "TODAY'S ORDERS",
+                  value: '$todaysOrdersCount',
+                  icon: Icons.shopping_bag_outlined,
                   accent: AppColors.primary,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _KpiCard(
-                  label: 'PENDING ORDERS',
-                  value: '${pendingOrders.length}',
-                  icon: Icons.pending_actions_rounded,
-                  accent: AppColors.accentOrange,
+                  label: "TODAY'S SALE",
+                  value: formatInr(todaySale),
+                  icon: Icons.currency_rupee_rounded,
+                  accent: AppColors.emeraldDark,
                 ),
               ),
             ],
@@ -264,18 +266,18 @@ class _HomeTabState extends State<HomeTab> {
             children: [
               Expanded(
                 child: _KpiCard(
-                  label: 'HUB STOCK SKUS',
-                  value: '$totalSkus',
-                  icon: Icons.inventory_2_outlined,
-                  accent: AppColors.emeraldDark,
+                  label: 'PENDING ORDERS',
+                  value: '${pendingOrders.length}',
+                  icon: Icons.pending_actions_rounded,
+                  accent: AppColors.accentOrange,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _KpiCard(
-                  label: 'TERRITORY PIN',
-                  value: '$pin',
-                  icon: Icons.location_on_outlined,
+                  label: 'STOCK COUNT',
+                  value: '$totalSkus',
+                  icon: Icons.inventory_2_outlined,
                   accent: AppColors.primary,
                 ),
               ),

@@ -168,7 +168,6 @@ public class ReviewVideoController {
                 long start = range.getRangeStart(contentLength);
                 long end = Math.min(range.getRangeEnd(contentLength), contentLength - 1);
                 long chunkSize = Math.min(2L * 1024L * 1024L, end - start + 1);
-                long rangeEnd = start + chunkSize - 1;
                 try (java.io.InputStream is = resource.getInputStream()) {
                     is.skipNBytes(start);
                     byte[] buffer = is.readNBytes((int) chunkSize);

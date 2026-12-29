@@ -250,15 +250,17 @@ class _ReelsTabState extends State<ReelsTab> {
 
   Future<void> _shareVideo(Map<String, dynamic> video) async {
     final title = '${video['title'] ?? 'Atomy Product Review'}'.trim();
+    final prodId = '${video['productId'] ?? ''}'.trim();
     final prodName = '${video['productName'] ?? ''}'.trim();
     final desc = '${video['description'] ?? ''}'.trim();
-    final rawUrl = '${video['videoUrl'] ?? ''}'.trim();
-    final resolvedUrl = DistributorApi.resolveMediaUrl(rawUrl);
+    final productLink = prodId.isNotEmpty
+        ? 'https://atomy-india-eta.vercel.app/product/${Uri.encodeComponent(prodId)}'
+        : 'https://atomy-india-eta.vercel.app';
 
     final shareBuffer = StringBuffer(title);
     if (prodName.isNotEmpty) shareBuffer.write('\nProduct: $prodName');
     if (desc.isNotEmpty) shareBuffer.write('\n$desc');
-    if (resolvedUrl.isNotEmpty) shareBuffer.write('\nWatch: $resolvedUrl');
+    shareBuffer.write('\nProduct Link: $productLink');
     shareBuffer.write('\n— Forge India Connect Partner Hub');
     final shareText = shareBuffer.toString();
 

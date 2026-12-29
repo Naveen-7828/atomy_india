@@ -547,4 +547,33 @@ class DistributorApi {
   static Future<void> deleteReviewVideo(String id) async {
     await _request('DELETE', '/review-videos/${Uri.encodeComponent(id)}');
   }
+
+  static Future<Map<String, dynamic>> updateDistributorSettings(
+    String distributorId,
+    Map<String, dynamic> payload,
+  ) async {
+    final data = await putJson(
+      '/distributor/settings?distributorId=${Uri.encodeQueryComponent(distributorId)}',
+      payload,
+    );
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  static Future<Map<String, dynamic>> fetchHubTeam(String distributorId) async {
+    final data = await getJson(
+      '/distributor/team?distributorId=${Uri.encodeQueryComponent(distributorId)}',
+    );
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  static Future<Map<String, dynamic>> updateHubLeaveStatus(
+    String distributorId,
+    Map<String, dynamic> payload,
+  ) async {
+    final data = await putJson(
+      '/distributor/leave-status?distributorId=${Uri.encodeQueryComponent(distributorId)}',
+      payload,
+    );
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
 }

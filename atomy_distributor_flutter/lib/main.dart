@@ -416,6 +416,7 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
         inventoryCount: _inventory.length,
         customersCount: _customers.length,
         ticketsCount: _tickets.length,
+        onProfileUpdated: () => _loadDashboard(silent: true),
         onLogout: widget.onLogout,
       ),
     ];

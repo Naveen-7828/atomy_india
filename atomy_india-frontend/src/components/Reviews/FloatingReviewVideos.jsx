@@ -53,6 +53,7 @@ export default function FloatingReviewVideos({
   const [dubbingId, setDubbingId] = useState('');
   const [subMenuOpen, setSubMenuOpen] = useState(false);
   const [dubMenuOpen, setDubMenuOpen] = useState(false);
+  const [shareModalData, setShareModalData] = useState(null);
   const [translatingId, setTranslatingId] = useState('');
   const [translateError, setTranslateError] = useState('');
   const [currentTimeSec, setCurrentTimeSec] = useState(0);
@@ -64,10 +65,13 @@ export default function FloatingReviewVideos({
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
     };
   }, [open]);
 
@@ -78,7 +82,20 @@ export default function FloatingReviewVideos({
   const [desc, setDesc] = useState('');
   const [uploadCat, setUploadCat] = useState('Health Care');
   const [productId, setProductId] = useState('');
+  const [uploadProdQuery, setUploadProdQuery] = useState('');
+  const [uploadProdListOpen, setUploadProdListOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadPreviewUrl, setUploadPreviewUrl] = useState('');
+
+  useEffect(() => {
+    if (!file) {
+      setUploadPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setUploadPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   useEffect(() => {
     if (!open) {
@@ -130,11 +147,23 @@ export default function FloatingReviewVideos({
   };
 
   const scrollToSlide = (idx) => {
-    const el = feedRef.current;
-    if (!el) return;
+    if (filtered.length === 0) return;
     const clamped = Math.max(0, Math.min(idx, filtered.length - 1));
-    el.scrollTo({ top: clamped * el.clientHeight, behavior: 'smooth' });
-    setActiveIndex(clamped);
+    if (clamped !== activeIndex) {
+      setActiveIndex(clamped);
+      setSubMenuOpen(false);
+      setDubMenuOpen(false);
+      setLang('orig');
+      setSubtitleEnabled(false);
+      setDubEnabled(false);
+      setDubLang('');
+      setCurrentTimeSec(0);
+      if (dubAudioRef.current) dubAudioRef.current.pause();
+    }
+    const el = feedRef.current;
+    if (el) {
+      el.scrollTo({ top: clamped * el.clientHeight, behavior: 'smooth' });
+    }
   };
 
   const handleFeedWheel = (e) => {
@@ -160,6 +189,30 @@ export default function FloatingReviewVideos({
     });
   }, [videos, category, search]);
 
+  useEffect(() => {
+    if (!open || searchMode || showUpload) return;
+    const onKeyDown = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        scrollToSlide(activeIndex + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        scrollToSlide(activeIndex - 1);
+      } else if (e.key === 'Escape') {
+        if (subMenuOpen || dubMenuOpen) {
+          setSubMenuOpen(false);
+          setDubMenuOpen(false);
+        } else {
+          setOpen(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, searchMode, showUpload, activeIndex, filtered.length, subMenuOpen, dubMenuOpen]);
+
   if (currentView !== 'home') return null;
 
   const handleLike = async (v) => {
@@ -177,18 +230,29 @@ export default function FloatingReviewVideos({
   };
 
   const handleShare = async (v) => {
-    const url = resolveReviewVideoUrl(v.videoUrl);
-    const text = `${v.title || 'Atomy Review Video'} — ${v.productName || ''}${url ? ` (${url})` : ''}`;
+    const origin = window.location.origin;
+    const productUrl = v?.productId
+      ? `${origin}/product/${encodeURIComponent(v.productId)}`
+      : origin;
+    const text = `${v?.title || 'Atomy Product Review'}${v?.productName ? ` — ${v.productName}` : ''}\n${productUrl}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: v.title, text, url: url || window.location.href });
+        await navigator.share({ title: v?.title || 'Atomy Product', text, url: productUrl });
         return;
-      } catch {}
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
     }
     try {
-      await navigator.clipboard.writeText(text);
-      onToast && onToast('Review video details copied!', 'success');
+      await navigator.clipboard?.writeText(productUrl);
+      onToast && onToast('Product link copied!', 'success');
     } catch {}
+    setShareModalData({
+      title: v?.title || 'Atomy Product',
+      productName: v?.productName || '',
+      url: productUrl,
+      text,
+    });
   };
 
   const handleToggleDubbing = async (v, overrideLang = null) => {
@@ -337,21 +401,75 @@ export default function FloatingReviewVideos({
       </button>
 
       {open && (
-        <div className="frv-backdrop" onClick={() => setOpen(false)}>
+        <div
+          className="frv-backdrop"
+          style={{ overscrollBehavior: 'contain' }}
+          onWheel={(e) => {
+            if (!searchMode) handleFeedWheel(e);
+          }}
+          onClick={() => {
+            if (subMenuOpen || dubMenuOpen) {
+              setSubMenuOpen(false);
+              setDubMenuOpen(false);
+            } else {
+              setOpen(false);
+            }
+          }}
+        >
+          {/* Top Bar: Close left + Search/Category center + Upload right */}
           <div
-            className={`frv-modal${searchMode ? ' frv-modal-grid' : ''}`}
             onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: 14,
+              left: 16,
+              right: 16,
+              zIndex: 10005,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              pointerEvents: 'none',
+            }}
           >
-            <div className="frv-header">
-              {searchMode && (
-                <button
-                  type="button"
-                  className="frv-back-btn"
-                  onClick={() => setSearchMode(false)}
-                >
-                  ← Reels
-                </button>
-              )}
+            <button
+              type="button"
+              onClick={() => {
+                if (searchMode) setSearchMode(false);
+                else setOpen(false);
+              }}
+              style={{
+                pointerEvents: 'auto',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '9px 16px',
+                borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.22)',
+                background: 'rgba(15,23,42,0.88)',
+                color: '#ffffff',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <span>{searchMode ? '← Reels' : '✕ Close'}</span>
+            </button>
+
+            <div
+              style={{
+                pointerEvents: 'auto',
+                display: 'flex',
+                gap: 8,
+                alignItems: 'center',
+                background: 'rgba(15,23,42,0.88)',
+                padding: '6px 12px',
+                borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.16)',
+                flex: '0 1 520px',
+                width: '100%',
+              }}
+            >
               <input
                 type="text"
                 className="frv-search"
@@ -362,11 +480,13 @@ export default function FloatingReviewVideos({
                   setSearch(e.target.value);
                   if (!searchMode) setSearchMode(true);
                 }}
+                style={{ flex: 1, minWidth: 150, borderRadius: 999 }}
               />
               <select
                 className="frv-select"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
+                style={{ borderRadius: 999 }}
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -374,75 +494,124 @@ export default function FloatingReviewVideos({
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className="frv-upload-btn"
-                onClick={() => {
-                  if (!currentUser) {
-                    setOpen(false);
-                    onSignInRequired && onSignInRequired();
-                    return;
-                  }
-                  setShowUpload((prev) => !prev);
-                }}
-              >
-                {showUpload ? 'Cancel' : '+ Upload'}
-              </button>
-              <button type="button" className="frv-close-btn" onClick={() => setOpen(false)}>
-                ×
-              </button>
             </div>
 
-            {showUpload && (
-              <form className="frv-upload-form" onSubmit={handleUploadSubmit}>
-                <input
-                  type="file"
-                  accept="video/*"
-                  className="frv-input"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
-                  required
-                />
-                <input
-                  type="text"
-                  className="frv-input"
-                  placeholder="Video title..."
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-                <input
-                  type="text"
-                  className="frv-input"
-                  placeholder="Short description..."
-                  value={desc}
-                  onChange={(e) => setDesc(e.target.value)}
-                />
-                <select
-                  className="frv-input"
-                  value={uploadCat}
-                  onChange={(e) => setUploadCat(e.target.value)}
-                >
-                  {CATEGORIES.filter((c) => c !== 'ALL').map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-                <select
-                  className="frv-input"
-                  value={productId}
-                  onChange={(e) => setProductId(e.target.value)}
-                >
-                  <option value="">Link Product...</option>
-                  {products.slice(0, 60).map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
-                <button type="submit" className="frv-upload-btn" disabled={uploading}>
-                  {uploading ? 'Uploading...' : 'Post Review Video'}
-                </button>
-              </form>
-            )}
+            <button
+              type="button"
+              className="frv-upload-btn"
+              onClick={() => {
+                if (!currentUser) {
+                  setOpen(false);
+                  onSignInRequired && onSignInRequired();
+                  return;
+                }
+                setShowUpload((prev) => !prev);
+              }}
+              style={{ pointerEvents: 'auto', padding: '9px 18px', borderRadius: 999, fontSize: 13.5 }}
+            >
+              {showUpload ? 'Cancel' : '+ Upload'}
+            </button>
+          </div>
 
-            {searchMode ? (
+          {showUpload && (
+            <form
+              className="frv-upload-form"
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleUploadSubmit}
+              style={{ position: 'fixed', top: 68, right: 16, zIndex: 10010, width: 340, borderRadius: 14 }}
+            >
+              <input
+                type="file"
+                accept="video/*"
+                className="frv-input"
+                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                required
+              />
+              {uploadPreviewUrl && (
+                <div style={{ borderRadius: 10, overflow: 'hidden', background: '#000', height: 170, border: '1px solid #334155' }}>
+                  <video
+                    src={uploadPreviewUrl}
+                    controls
+                    muted
+                    playsInline
+                    preload="metadata"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
+              )}
+              <input
+                type="text"
+                className="frv-input"
+                placeholder="Video title..."
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+              <input
+                type="text"
+                className="frv-input"
+                placeholder="Short description..."
+                value={desc}
+                onChange={(e) => setDesc(e.target.value)}
+              />
+              <select
+                className="frv-input"
+                value={uploadCat}
+                onChange={(e) => setUploadCat(e.target.value)}
+              >
+                {CATEGORIES.filter((c) => c !== 'ALL').map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="text"
+                  className="frv-input"
+                  placeholder="Search & select product..."
+                  value={uploadProdQuery}
+                  onFocus={() => setUploadProdListOpen(true)}
+                  onChange={(e) => {
+                    setUploadProdQuery(e.target.value);
+                    setUploadProdListOpen(true);
+                  }}
+                />
+                {uploadProdListOpen && (
+                  <div style={{ position: 'absolute', left: 0, right: 0, bottom: '100%', marginBottom: 4, maxHeight: 190, overflowY: 'auto', background: '#0f172a', border: '1px solid #334155', borderRadius: 10, boxShadow: '0 10px 25px rgba(0,0,0,0.45)', zIndex: 30 }}>
+                    {products
+                      .filter((p) => {
+                        const q = uploadProdQuery.trim().toLowerCase();
+                        if (!q) return true;
+                        return String(p.name || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q);
+                      })
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setProductId(p.id);
+                            setUploadProdQuery(p.name || p.id);
+                            setUploadProdListOpen(false);
+                          }}
+                          style={{ width: '100%', textAlign: 'left', padding: '8px 12px', border: 'none', borderBottom: '1px solid #1e293b', background: String(productId) === String(p.id) ? '#1e3a8a' : 'transparent', color: '#fff', fontSize: 12.5, fontWeight: String(productId) === String(p.id) ? 700 : 500, cursor: 'pointer' }}
+                        >
+                          {p.name}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+              <button type="submit" className="frv-upload-btn" disabled={uploading}>
+                {uploading ? 'Uploading...' : 'Post Review Video'}
+              </button>
+            </form>
+          )}
+
+          {searchMode ? (
+            <div
+              className="frv-modal frv-modal-grid"
+              onClick={(e) => e.stopPropagation()}
+              style={{ marginTop: 52, height: 'calc(100vh - 88px)' }}
+            >
               <div className="frv-grid-body">
                 {loading && filtered.length === 0 ? (
                   <div style={{ color: '#94A3B8', padding: 24 }}>Loading review videos...</div>
@@ -506,336 +675,446 @@ export default function FloatingReviewVideos({
                   })
                 )}
               </div>
-            ) : (
+            </div>
+          ) : (() => {
+            const v = filtered[activeIndex] || filtered[0] || null;
+            if (!v) {
+              return (
+                <div
+                  className="frv-modal"
+                  onClick={(e) => e.stopPropagation()}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', marginTop: 44 }}
+                >
+                  {loading ? 'Loading review videos...' : 'No matching review videos found.'}
+                </div>
+              );
+            }
+            const id = String(v.id || '');
+            const mediaUrl = resolveReviewVideoUrl(v.videoUrl);
+            const isCust = String(v.authorRole || '').toUpperCase() === 'CUSTOMER';
+            const isLiked = Boolean(likedIds[id]);
+            const likes = Number(v.likesCount || 0) + (isLiked && id.startsWith('sample-') ? 1 : 0);
+            const linkedProd = products.find((p) => p.id === v.productId);
+            const activeTrack = lang !== 'orig' ? v.translations?.[lang] : null;
+            const dubTrackKey = dubLang || (lang !== 'orig' ? lang : '');
+            const activeDubTrack = dubTrackKey ? v.translations?.[dubTrackKey] : null;
+            const displayTitle = activeTrack?.title || activeDubTrack?.title || v.title;
+            const activeCaption = getActiveCaption(v);
+            const isTranslating = translatingId === id;
+            const isDubbing = dubbingId === id;
+            const dubbedUrl =
+              dubEnabled && activeDubTrack?.dubbedAudioUrl
+                ? resolveReviewVideoUrl(activeDubTrack.dubbedAudioUrl)
+                : '';
+
+            return (
               <div
-                className="frv-body"
-                ref={feedRef}
-                onScroll={handleFeedScroll}
+                onClick={(e) => e.stopPropagation()}
                 onWheel={handleFeedWheel}
+                style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 22, width: '100%', maxWidth: 1120, marginTop: 44 }}
               >
-              {loading && filtered.length === 0 ? (
-                <div style={{ color: '#94A3B8', padding: 24 }}>Loading review videos...</div>
-              ) : filtered.length === 0 ? (
-                <div style={{ color: '#94A3B8', padding: 24 }}>No matching review videos found.</div>
-              ) : (
-                filtered.map((v, idx) => {
-                  const id = String(v.id || '');
-                  const mediaUrl = resolveReviewVideoUrl(v.videoUrl);
-                  const isCust = String(v.authorRole || '').toUpperCase() === 'CUSTOMER';
-                  const isLiked = Boolean(likedIds[id]);
-                  const likes = Number(v.likesCount || 0) + (isLiked && id.startsWith('sample-') ? 1 : 0);
-                  const linkedProd = products.find((p) => p.id === v.productId);
-                  const activeTrack = lang !== 'orig' ? v.translations?.[lang] : null;
-                  const dubTrackKey = dubLang || (lang !== 'orig' ? lang : '');
-                  const activeDubTrack = dubTrackKey ? v.translations?.[dubTrackKey] : null;
-                  const displayTitle = activeTrack?.title || activeDubTrack?.title || v.title;
-                  const activeCaption = idx === activeIndex ? getActiveCaption(v) : '';
-                  const isTranslating = translatingId === id;
-                  const isDubbing = dubbingId === id;
-                  const dubbedUrl =
-                    dubEnabled && idx === activeIndex && activeDubTrack?.dubbedAudioUrl
-                      ? resolveReviewVideoUrl(activeDubTrack.dubbedAudioUrl)
-                      : '';
+                {/* Left Column (Outside Video): Author, Title, View Product */}
+                <div style={{ width: 280, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 72 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 34, height: 34, borderRadius: '999px', background: isCust ? '#16A34A' : '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14 }}>
+                      {(v.authorName || 'A').charAt(0).toUpperCase()}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 700 }}>{v.authorName || 'Atomy Member'}</span>
+                      <span className="frv-role-badge" style={{ backgroundColor: isCust ? '#16A34A' : '#08267E' }}>
+                        {isCust ? 'Verified Customer' : 'FIC Partner'}
+                      </span>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.3 }}>{displayTitle}</div>
+                  {v.description && (
+                    <div style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.4 }}>{v.description}</div>
+                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
+                    {linkedProd && onProductClick && (
+                      <button
+                        type="button"
+                        className="frv-view-btn"
+                        onClick={() => {
+                          setOpen(false);
+                          onProductClick(linkedProd);
+                        }}
+                      >
+                        View Product →
+                      </button>
+                    )}
+                    <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>
+                      {activeIndex + 1} / {filtered.length}
+                    </span>
+                  </div>
+                </div>
 
-                  return (
-                    <div key={id} className="frv-card">
-                      {mediaUrl ? (
-                        <video
-                          ref={(el) => {
-                            videoRefs.current[idx] = el;
-                          }}
-                          className="frv-media"
-                          src={mediaUrl}
-                          controls
-                          loop
-                          playsInline
-                          muted={Boolean(dubbedUrl)}
-                          preload="metadata"
-                          onPlay={() => {
-                            const vidEl = videoRefs.current[idx];
-                            const audEl = dubAudioRef.current;
-                            if (idx === activeIndex && audEl && dubbedUrl && vidEl) {
-                              try {
-                                if (audEl.duration && vidEl.currentTime < audEl.duration) {
-                                  audEl.currentTime = vidEl.currentTime;
-                                }
-                              } catch {}
-                              audEl.play().catch(() => {});
+                {/* Center Column: Clean 9:16 Video Frame */}
+                <div
+                  className="frv-modal"
+                  style={{ width: 410, height: 'calc(100vh - 88px)', maxHeight: 740, position: 'relative', flexShrink: 0, borderRadius: 14, overflow: 'hidden', background: '#000' }}
+                >
+                  {mediaUrl ? (
+                    <video
+                      ref={(el) => {
+                        videoRefs.current[activeIndex] = el;
+                      }}
+                      key={mediaUrl}
+                      className="frv-media"
+                      src={mediaUrl}
+                      controls
+                      autoPlay
+                      loop
+                      playsInline
+                      muted={Boolean(dubbedUrl)}
+                      preload="auto"
+                      onPlay={() => {
+                        const vidEl = videoRefs.current[activeIndex];
+                        const audEl = dubAudioRef.current;
+                        if (audEl && dubbedUrl && vidEl) {
+                          try {
+                            if (audEl.duration && vidEl.currentTime < audEl.duration) {
+                              audEl.currentTime = vidEl.currentTime;
                             }
-                          }}
-                          onPause={() => {
-                            if (idx === activeIndex && dubAudioRef.current) {
-                              dubAudioRef.current.pause();
+                          } catch {}
+                          audEl.play().catch(() => {});
+                        }
+                      }}
+                      onPause={() => {
+                        if (dubAudioRef.current) dubAudioRef.current.pause();
+                      }}
+                      onSeeked={(e) => {
+                        const audEl = dubAudioRef.current;
+                        if (audEl && dubbedUrl) {
+                          const t = e.currentTarget.currentTime || 0;
+                          try {
+                            if (!audEl.duration || t < audEl.duration) {
+                              audEl.currentTime = t;
                             }
-                          }}
-                          onSeeked={(e) => {
-                            const audEl = dubAudioRef.current;
-                            if (idx === activeIndex && audEl && dubbedUrl) {
-                              const t = e.currentTarget.currentTime || 0;
-                              try {
-                                if (!audEl.duration || t < audEl.duration) {
-                                  audEl.currentTime = t;
-                                }
-                              } catch {}
+                          } catch {}
+                        }
+                      }}
+                      onTimeUpdate={(e) => {
+                        const t = e.currentTarget.currentTime || 0;
+                        const prevT = lastVideoTimeRef.current;
+                        lastVideoTimeRef.current = t;
+                        if (subtitleEnabled && lang !== 'orig') {
+                          setCurrentTimeSec(t);
+                        }
+                        const audEl = dubAudioRef.current;
+                        if (audEl && dubbedUrl && audEl.duration) {
+                          const looped = t < 0.8 && prevT > 2.0;
+                          if (looped) {
+                            try { audEl.currentTime = t; } catch {}
+                            if (!e.currentTarget.paused) audEl.play().catch(() => {});
+                          } else if (!audEl.paused) {
+                            if (t >= audEl.duration) {
+                              audEl.pause();
+                            } else if (Math.abs((audEl.currentTime || 0) - t) > 0.35) {
+                              try { audEl.currentTime = t; } catch {}
                             }
-                          }}
-                          onTimeUpdate={(e) => {
-                            if (idx === activeIndex) {
-                              const t = e.currentTarget.currentTime || 0;
-                              const prevT = lastVideoTimeRef.current;
-                              lastVideoTimeRef.current = t;
-                              if (subtitleEnabled && lang !== 'orig') {
-                                setCurrentTimeSec(t);
-                              }
-                              const audEl = dubAudioRef.current;
-                              if (audEl && dubbedUrl && audEl.duration) {
-                                const looped = t < 0.8 && prevT > 2.0;
-                                if (looped) {
-                                  try { audEl.currentTime = t; } catch {}
-                                  if (!e.currentTarget.paused) audEl.play().catch(() => {});
-                                } else if (!audEl.paused) {
-                                  if (t >= audEl.duration) {
-                                    audEl.pause();
-                                  } else if (Math.abs((audEl.currentTime || 0) - t) > 0.35) {
-                                    try { audEl.currentTime = t; } catch {}
-                                  }
-                                }
-                              }
-                            }
-                          }}
-                        />
-                      ) : (
-                        <img
-                          className="frv-media"
-                          src={v.productImage || linkedProd?.image || ''}
-                          alt={v.title}
-                        />
-                      )}
-                      <div className="frv-reel-gradient" />
+                          }
+                        }
+                      }}
+                    />
+                  ) : (
+                    <img
+                      className="frv-media"
+                      src={v.productImage || linkedProd?.image || ''}
+                      alt={v.title}
+                    />
+                  )}
+                  {dubbedUrl && (
+                    <audio
+                      ref={dubAudioRef}
+                      src={dubbedUrl}
+                      preload="auto"
+                      autoPlay
+                      onLoadedMetadata={(e) => {
+                        const vidEl = videoRefs.current[activeIndex];
+                        const audEl = e.currentTarget;
+                        if (vidEl && audEl) {
+                          const t = vidEl.currentTime || 0;
+                          if (!audEl.duration || t < audEl.duration) {
+                            try { audEl.currentTime = t; } catch {}
+                            if (!vidEl.paused) audEl.play().catch(() => {});
+                          } else {
+                            audEl.pause();
+                          }
+                        }
+                      }}
+                    />
+                  )}
+                  {(activeCaption || isTranslating || isDubbing || translateError) && (
+                    <div
+                      className="frv-subtitle-box"
+                      style={{ position: 'absolute', left: 14, right: 14, bottom: 58, zIndex: 5 }}
+                    >
+                      {isDubbing
+                        ? 'Generating AI voice dubbing...'
+                        : isTranslating
+                          ? 'Generating AI subtitles...'
+                          : activeCaption || translateError}
+                    </div>
+                  )}
+                </div>
 
-                      <div className="frv-right-rail">
-                        {idx > 0 && (
-                          <button
-                            type="button"
-                            className="frv-rail-btn"
-                            aria-label="Previous video"
-                            onClick={() => scrollToSlide(idx - 1)}
-                          >
-                            ↑
-                          </button>
-                        )}
+                {/* Right Column (Outside Video): Vertical Action Rail (matches left width 280 so video stays dead-center) */}
+                <div style={{ width: 280, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', paddingBottom: 72, color: '#fff' }}>
+                  <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+                    <button
+                      type="button"
+                      className="frv-rail-btn"
+                      aria-label="Like video"
+                      onClick={() => handleLike(v)}
+                      style={{ color: isLiked ? '#ef4444' : '#ffffff', background: 'transparent', border: 'none' }}
+                    >
+                      {isLiked ? '♥' : '♡'}
+                    </button>
+                    <span className="frv-rail-label" style={{ marginTop: -12 }}>{likes}</span>
+
+                    <button
+                      type="button"
+                      className="frv-rail-btn"
+                      aria-label="Share video"
+                      onClick={() => handleShare(v)}
+                      style={{ background: 'transparent', border: 'none' }}
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="18" cy="5" r="3" />
+                        <circle cx="6" cy="12" r="3" />
+                        <circle cx="18" cy="19" r="3" />
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                      </svg>
+                    </button>
+                    <span className="frv-rail-label" style={{ marginTop: -12 }}>Share</span>
+
+                    <button
+                      type="button"
+                      className="frv-rail-btn"
+                      aria-label="Subtitles"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDubMenuOpen(false);
+                        setSubMenuOpen((prev) => !prev);
+                      }}
+                      style={{ color: subtitleEnabled ? '#f59e0b' : '#ffffff', background: 'transparent', border: 'none' }}
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                        <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
+                      </svg>
+                    </button>
+                    <span className="frv-rail-label" style={{ marginTop: -12 }}>Subtitle</span>
+
+                    {!id.startsWith('sample-') && (
+                      <>
                         <button
                           type="button"
                           className="frv-rail-btn"
-                          aria-label="Like video"
-                          onClick={() => handleLike(v)}
-                          style={{ color: isLiked ? '#ef4444' : '#ffffff' }}
-                        >
-                          {isLiked ? '♥' : '♡'}
-                        </button>
-                        <span className="frv-rail-label">{likes}</span>
-                        <button
-                          type="button"
-                          className="frv-rail-btn"
-                          aria-label="Share video"
-                          onClick={() => handleShare(v)}
-                        >
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                            <circle cx="18" cy="5" r="3" />
-                            <circle cx="6" cy="12" r="3" />
-                            <circle cx="18" cy="19" r="3" />
-                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                          </svg>
-                        </button>
-                        <span className="frv-rail-label">Share</span>
-                        <button
-                          type="button"
-                          className="frv-rail-btn"
-                          aria-label="Subtitles"
+                          aria-label="Voice dubbing language"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setDubMenuOpen(false);
-                            setSubMenuOpen((prev) => !prev);
+                            setSubMenuOpen(false);
+                            setDubMenuOpen((prev) => !prev);
                           }}
-                          style={{
-                            borderColor: subtitleEnabled ? '#f59e0b' : undefined,
-                            color: subtitleEnabled ? '#f59e0b' : '#ffffff',
-                          }}
+                          style={{ color: dubEnabled ? '#10b981' : '#ffffff', background: 'transparent', border: 'none' }}
                         >
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                            <rect x="2" y="5" width="20" height="14" rx="2" />
-                            <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="m5 8 6 6" />
+                            <path d="m4 14 6-6 2-3" />
+                            <path d="M2 5h12" />
+                            <path d="M7 2h1" />
+                            <path d="m22 22-5-10-5 10" />
+                            <path d="M14 18h6" />
                           </svg>
                         </button>
-                        <span className="frv-rail-label">Subtitle</span>
-                        {!id.startsWith('sample-') && (
-                          <>
+                        <span className="frv-rail-label" style={{ marginTop: -12 }}>Dub</span>
+                      </>
+                    )}
+
+                    {subMenuOpen && (
+                      <div className="frv-more-menu" style={{ left: 52, right: 'auto', bottom: 48 }} onClick={(e) => e.stopPropagation()}>
+                        <div className="frv-more-section">
+                          <div className="frv-more-row">
+                            <span className="frv-more-title">Subtitle</span>
                             <button
                               type="button"
-                              className="frv-rail-btn"
-                              aria-label="Voice dubbing language"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSubMenuOpen(false);
-                                setDubMenuOpen((prev) => !prev);
-                              }}
-                              style={{
-                                borderColor: dubEnabled ? '#10b981' : undefined,
-                                color: dubEnabled ? '#10b981' : '#ffffff',
-                              }}
+                              className={`frv-toggle-pill${subtitleEnabled ? ' on' : ''}`}
+                              onClick={() => handleToggleSubtitle(v)}
                             >
-                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="m5 8 6 6" />
-                                <path d="m4 14 6-6 2-3" />
-                                <path d="M2 5h12" />
-                                <path d="M7 2h1" />
-                                <path d="m22 22-5-10-5 10" />
-                                <path d="M14 18h6" />
-                              </svg>
+                              {subtitleEnabled ? 'ON' : 'OFF'}
                             </button>
-                            <span className="frv-rail-label">Dub</span>
-                          </>
-                        )}
-                        {idx < filtered.length - 1 && (
-                          <button
-                            type="button"
-                            className="frv-rail-btn"
-                            aria-label="Next video"
-                            onClick={() => scrollToSlide(idx + 1)}
+                          </div>
+                          <select
+                            className={`frv-lang-select${subtitleEnabled ? ' translated' : ''}`}
+                            value={subtitleEnabled && lang !== 'orig' ? lang : ''}
+                            onChange={(e) => handleSelectLanguage(v, e.target.value, true)}
+                            aria-label="Select subtitle language"
                           >
-                            ↓
-                          </button>
-                        )}
-                      </div>
-
-                      {subMenuOpen && idx === activeIndex && (
-                        <div className="frv-more-menu" onClick={(e) => e.stopPropagation()}>
-                          <div className="frv-more-section">
-                            <div className="frv-more-row">
-                              <span className="frv-more-title">Subtitle</span>
-                              <button
-                                type="button"
-                                className={`frv-toggle-pill${subtitleEnabled ? ' on' : ''}`}
-                                onClick={() => handleToggleSubtitle(v)}
-                              >
-                                {subtitleEnabled ? 'ON' : 'OFF'}
-                              </button>
-                            </div>
-                            <select
-                              className={`frv-lang-select${subtitleEnabled ? ' translated' : ''}`}
-                              value={subtitleEnabled && lang !== 'orig' ? lang : ''}
-                              onChange={(e) => handleSelectLanguage(v, e.target.value, true)}
-                              aria-label="Select subtitle language"
-                            >
-                              <option value="" disabled hidden>
-                                Subtitle
+                            <option value="" disabled hidden>
+                              Subtitle
+                            </option>
+                            {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
+                              <option key={opt.code} value={opt.code}>
+                                {getLangLabel(v, opt.code)}
                               </option>
-                              {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
-                                <option key={opt.code} value={opt.code}>
-                                  {getLangLabel(v, opt.code)}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                            ))}
+                          </select>
                         </div>
-                      )}
-
-                      {dubMenuOpen && idx === activeIndex && !id.startsWith('sample-') && (
-                        <div className="frv-more-menu" onClick={(e) => e.stopPropagation()}>
-                          <div className="frv-more-section">
-                            <div className="frv-more-row">
-                              <span className="frv-more-title">Voice Dubbing</span>
-                              <button
-                                type="button"
-                                className={`frv-toggle-pill${dubEnabled ? ' on' : ''}`}
-                                onClick={() => handleToggleDubbing(v)}
-                              >
-                                {isDubbing ? '...' : dubEnabled ? 'ON' : 'OFF'}
-                              </button>
-                            </div>
-                            <select
-                              className={`frv-lang-select${dubEnabled ? ' translated' : ''}`}
-                              value={dubEnabled && dubLang ? dubLang : ''}
-                              onChange={(e) => handleToggleDubbing(v, e.target.value)}
-                              aria-label="Select voice language"
-                            >
-                              <option value="" disabled hidden>
-                                Language
-                              </option>
-                              {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
-                                <option key={opt.code} value={opt.code}>
-                                  {getLangLabel(v, opt.code)}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="frv-card-info">
-                        {dubbedUrl && (
-                          <audio
-                            ref={dubAudioRef}
-                            src={dubbedUrl}
-                            preload="auto"
-                            autoPlay
-                            onLoadedMetadata={(e) => {
-                              const vidEl = videoRefs.current[idx];
-                              const audEl = e.currentTarget;
-                              if (vidEl && audEl) {
-                                const t = vidEl.currentTime || 0;
-                                if (!audEl.duration || t < audEl.duration) {
-                                  try { audEl.currentTime = t; } catch {}
-                                  if (!vidEl.paused) audEl.play().catch(() => {});
-                                } else {
-                                  audEl.pause();
-                                }
-                              }
-                            }}
-                          />
-                        )}
-                        {(activeCaption || isTranslating || isDubbing || (idx === activeIndex && translateError)) && (
-                          <div className="frv-subtitle-box">
-                            {isDubbing
-                              ? 'Generating AI voice dubbing...'
-                              : isTranslating
-                                ? 'Generating AI subtitles...'
-                                : activeCaption || translateError}
-                          </div>
-                        )}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 12.5, color: '#E2E8F0', fontWeight: 700 }}>
-                            {v.authorName || 'Atomy Member'}
-                          </span>
-                          <span
-                            className="frv-role-badge"
-                            style={{ backgroundColor: isCust ? '#16A34A' : '#08267E' }}
-                          >
-                            {isCust ? 'Verified Customer' : 'FIC Partner'}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.25 }}>{displayTitle}</div>
-                        {linkedProd && onProductClick && (
-                          <button
-                            type="button"
-                            className="frv-view-btn"
-                            onClick={() => {
-                              setOpen(false);
-                              onProductClick(linkedProd);
-                            }}
-                          >
-                            View Product →
-                          </button>
-                        )}
                       </div>
-                    </div>
-                  );
-                })
-              )}
+                    )}
+
+                    {dubMenuOpen && !id.startsWith('sample-') && (
+                      <div className="frv-more-menu" style={{ left: 52, right: 'auto', bottom: 8 }} onClick={(e) => e.stopPropagation()}>
+                        <div className="frv-more-section">
+                          <div className="frv-more-row">
+                            <span className="frv-more-title">Voice Dubbing</span>
+                            <button
+                              type="button"
+                              className={`frv-toggle-pill${dubEnabled ? ' on' : ''}`}
+                              onClick={() => handleToggleDubbing(v)}
+                            >
+                              {isDubbing ? '...' : dubEnabled ? 'ON' : 'OFF'}
+                            </button>
+                          </div>
+                          <select
+                            className={`frv-lang-select${dubEnabled ? ' translated' : ''}`}
+                            value={dubEnabled && dubLang ? dubLang : ''}
+                            onChange={(e) => handleToggleDubbing(v, e.target.value)}
+                            aria-label="Select voice language"
+                          >
+                            <option value="" disabled hidden>
+                              Language
+                            </option>
+                            {LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => (
+                              <option key={opt.code} value={opt.code}>
+                                {getLangLabel(v, opt.code)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Fixed Middle-Right Circular Up/Down Navigation Arrows */}
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    position: 'fixed',
+                    right: 24,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 10050,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 12,
+                  }}
+                >
+                  <button
+                    type="button"
+                    disabled={activeIndex <= 0}
+                    onClick={() => scrollToSlide(activeIndex - 1)}
+                    aria-label="Previous video"
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: '999px',
+                      border: '1px solid rgba(255,255,255,0.14)',
+                      background: 'rgba(30, 41, 59, 0.9)',
+                      color: '#ffffff',
+                      fontSize: 18,
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: activeIndex <= 0 ? 'not-allowed' : 'pointer',
+                      opacity: activeIndex <= 0 ? 0.35 : 1,
+                      boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
+                    }}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeIndex >= filtered.length - 1}
+                    onClick={() => scrollToSlide(activeIndex + 1)}
+                    aria-label="Next video"
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: '999px',
+                      border: '1px solid rgba(255,255,255,0.14)',
+                      background: 'rgba(30, 41, 59, 0.9)',
+                      color: '#ffffff',
+                      fontSize: 18,
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: activeIndex >= filtered.length - 1 ? 'not-allowed' : 'pointer',
+                      opacity: activeIndex >= filtered.length - 1 ? 0.35 : 1,
+                      boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
+                    }}
+                  >
+                    ↓
+                  </button>
+                </div>
               </div>
-            )}
-          </div>
+            );
+          })()}
+
+          {shareModalData && (
+            <div
+              onClick={() => setShareModalData(null)}
+              style={{ position: 'fixed', inset: 0, background: 'rgba(2,6,23,0.65)', zIndex: 10060, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 16, padding: 20, width: '100%', maxWidth: 400, color: '#fff', display: 'flex', flexDirection: 'column', gap: 12 }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong style={{ fontSize: 16 }}>Share Product Link</strong>
+                  <button type="button" onClick={() => setShareModalData(null)} style={{ border: 'none', background: 'transparent', color: '#94a3b8', fontSize: 18, cursor: 'pointer' }}>×</button>
+                </div>
+                {shareModalData.productName && (
+                  <div style={{ fontSize: 13, color: '#cbd5e1', fontWeight: 600 }}>{shareModalData.productName}</div>
+                )}
+                <input
+                  type="text"
+                  readOnly
+                  value={shareModalData.url}
+                  onFocus={(e) => e.target.select()}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', borderRadius: 8, border: '1px solid #334155', background: '#1e293b', color: '#93c5fd', fontSize: 12.5 }}
+                />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard?.writeText(shareModalData.url);
+                        onToast && onToast('Product link copied!', 'success');
+                      } catch {}
+                    }}
+                    style={{ flex: 1, padding: '9px 12px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    Copy Link
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(shareModalData.text)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ flex: 1, padding: '9px 12px', borderRadius: 8, background: '#16a34a', color: '#fff', fontSize: 13, fontWeight: 700, textDecoration: 'none', textAlign: 'center' }}
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </>

@@ -263,9 +263,11 @@ export default function ReviewVideosPage({
   const [likedIds, setLikedIds] = useState({});
   const [savedIds, setSavedIds] = useState({});
   const [lang, setLang] = useState('orig'); // 'orig' | 'en' | 'ta' | 'hi'
+  const [subtitleEnabled, setSubtitleEnabled] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [dubEnabled, setDubEnabled] = useState(false);
   const [dubLang, setDubLang] = useState('');
+  const [dubMenuOpen, setDubMenuOpen] = useState(false);
   const [dubbingId, setDubbingId] = useState('');
   const [translatingId, setTranslatingId] = useState('');
   const [translateError, setTranslateError] = useState('');
@@ -338,27 +340,34 @@ export default function ReviewVideosPage({
   };
 
   const handleShare = async (v) => {
-    const url = resolveReviewVideoUrl(v.videoUrl);
-    const msg = `${v.title || 'Atomy Product Review'}\n${v.productName ? `Product: ${v.productName}\n` : ''}${url ? `Watch: ${url}\n` : ''}— Atomy India`;
+    const prodId = String(v?.productId || '').trim();
+    const productUrl = prodId
+      ? `https://atomy-india-eta.vercel.app/product/${encodeURIComponent(prodId)}`
+      : 'https://atomy-india-eta.vercel.app';
+    const msg = `${v.title || 'Atomy Product Review'}\n${v.productName ? `Product: ${v.productName}\n` : ''}Product Link: ${productUrl}\n— Atomy India`;
     try {
-      await Share.share({ message: msg });
+      await Share.share({ message: msg, url: productUrl });
     } catch {}
   };
 
   useEffect(() => {
     setLang('orig');
+    setSubtitleEnabled(false);
     setDubEnabled(false);
     setDubLang('');
+    setLangMenuOpen(false);
+    setDubMenuOpen(false);
     setCurrentTimeSec(0);
     setTranslateError('');
   }, [activeIndex]);
 
-  const handleToggleDubbing = async (v) => {
-    const next = !dubEnabled;
+  const handleToggleDubbing = async (v, overrideLang = null) => {
+    const next = overrideLang ? true : !dubEnabled;
     const orig = String(v.originalLanguage || '').trim().toLowerCase();
-    const targetLang = dubLang || (orig === 'ta' ? 'en' : 'ta');
+    const targetLang = overrideLang || dubLang || (orig === 'ta' ? 'en' : 'ta');
     if (orig && targetLang === orig) {
       setDubEnabled(false);
+      setDubLang(targetLang);
       onToast && onToast('Already playing in original spoken language. Select another language to dub.', 'info');
       return;
     }
@@ -398,9 +407,10 @@ export default function ReviewVideosPage({
     setLangMenuOpen(false);
     setTranslateError('');
     if (targetLang === 'orig') {
-      setDubEnabled(false);
+      setSubtitleEnabled(false);
       return;
     }
+    setSubtitleEnabled(true);
     const id = String(v.id || '');
     if (!v.translations?.[targetLang] && !id.startsWith('sample-')) {
       setTranslatingId(id);
@@ -447,7 +457,7 @@ export default function ReviewVideosPage({
   };
 
   const getActiveCaption = (v) => {
-    if (lang === 'orig') return '';
+    if (!subtitleEnabled || lang === 'orig') return '';
     const track = v.translations?.[lang];
     const caps = Array.isArray(track?.captions) ? track.captions : [];
     const hit = caps.find((c) => currentTimeSec >= Number(c.startSec || 0) && currentTimeSec <= Number(c.endSec || 0));
@@ -690,7 +700,7 @@ export default function ReviewVideosPage({
                   isActive={index === activeIndex && !gridMode}
                   dubbedAudioUrl={dubbedUrl}
                   onTimeUpdate={(t) => {
-                    if (lang !== 'orig') setCurrentTimeSec(t);
+                    if (subtitleEnabled && lang !== 'orig') setCurrentTimeSec(t);
                   }}
                 />
 
@@ -721,6 +731,26 @@ export default function ReviewVideosPage({
                     <Ionicons name="share-social-outline" size={26} color="#FFFFFF" />
                     <Text style={styles.actionTxt}>Share</Text>
                   </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.actionBtn} onPress={() => setLangMenuOpen(true)}>
+                    <Ionicons
+                      name="document-text-outline"
+                      size={25}
+                      color={subtitleEnabled ? '#F59E0B' : '#FFFFFF'}
+                    />
+                    <Text style={[styles.actionTxt, subtitleEnabled && { color: '#F59E0B' }]}>Subtitle</Text>
+                  </TouchableOpacity>
+
+                  {!id.startsWith('sample-') && (
+                    <TouchableOpacity style={styles.actionBtn} onPress={() => setDubMenuOpen(true)}>
+                      <Ionicons
+                        name="language-outline"
+                        size={25}
+                        color={dubEnabled ? '#10B981' : '#FFFFFF'}
+                      />
+                      <Text style={[styles.actionTxt, dubEnabled && { color: '#10B981' }]}>Dub</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
 
                 {/* Bottom Info + Linked Product */}
@@ -736,46 +766,6 @@ export default function ReviewVideosPage({
                       </Text>
                     </View>
                   ) : null}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <TouchableOpacity
-                      style={[styles.langDropdownBtn, { marginBottom: 0 }, lang !== 'orig' && styles.langPillActive]}
-                      onPress={() => setLangMenuOpen(true)}
-                    >
-                      <Ionicons
-                        name="language-outline"
-                        size={14}
-                        color={lang !== 'orig' ? '#000000' : '#FFFFFF'}
-                      />
-                      <Text
-                        style={[
-                          styles.langPillTxt,
-                          lang !== 'orig' && { color: '#000000', fontWeight: '800' },
-                        ]}
-                      >
-                        {isTranslating ? 'Translating...' : getLangLabel(item, lang)}
-                      </Text>
-                      <Ionicons
-                        name="chevron-down"
-                        size={14}
-                        color={lang !== 'orig' ? '#000000' : '#CBD5E1'}
-                      />
-                    </TouchableOpacity>
-                    {!id.startsWith('sample-') && (
-                      <TouchableOpacity
-                        style={[styles.langDropdownBtn, { marginBottom: 0 }, dubEnabled && { backgroundColor: '#16A34A', borderColor: '#16A34A' }]}
-                        onPress={() => handleToggleDubbing(item)}
-                      >
-                        <Ionicons
-                          name={dubEnabled ? 'volume-high-outline' : 'volume-mute-outline'}
-                          size={14}
-                          color="#FFFFFF"
-                        />
-                        <Text style={styles.langPillTxt}>
-                          {isDubbing ? 'Dubbing...' : dubEnabled ? 'Dub ON' : 'Dub'}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
                   <View style={styles.authorRow}>
                     <Text style={styles.authorTxt}>{item.authorName || 'Atomy Member'}</Text>
                     <View style={[styles.roleBadge, { backgroundColor: isCust ? '#16A34A' : '#08267E' }]}>
@@ -818,19 +808,38 @@ export default function ReviewVideosPage({
         />
       )}
 
-      {/* Language Dropdown Modal */}
+      {/* Subtitle Language Modal */}
       <Modal visible={langMenuOpen} transparent animationType="fade" onRequestClose={() => setLangMenuOpen(false)}>
         <TouchableOpacity style={styles.modalBg} activeOpacity={1} onPress={() => setLangMenuOpen(false)}>
-          <View style={styles.catDialog}>
-            <Text style={styles.dialogTitle}>Subtitle & Title Language</Text>
+          <View style={styles.catDialog} onStartShouldSetResponder={() => true}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Text style={[styles.dialogTitle, { marginBottom: 0 }]}>Subtitles</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  const activeVideo = filteredVideos[activeIndex] || {};
+                  if (subtitleEnabled) {
+                    setSubtitleEnabled(false);
+                  } else {
+                    const target = lang !== 'orig' ? lang : (activeVideo.originalLanguage || 'en');
+                    handleSelectLanguage(activeVideo, target);
+                  }
+                }}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 5,
+                  borderRadius: 999,
+                  backgroundColor: subtitleEnabled ? '#F59E0B' : '#334155',
+                }}
+              >
+                <Text style={{ color: subtitleEnabled ? '#0F172A' : '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
+                  {subtitleEnabled ? 'ON' : 'OFF'}
+                </Text>
+              </TouchableOpacity>
+            </View>
             {(() => {
               const activeVideo = filteredVideos[activeIndex] || {};
-              const orig = String(activeVideo.originalLanguage || '').trim().toLowerCase();
-              return LANG_OPTIONS.filter((opt) => {
-                if ((orig === 'ta' || orig === 'hi' || orig === 'en') && opt.code === 'orig') return false;
-                return true;
-              }).map((opt) => {
-                const active = lang === opt.code || (lang === 'orig' && orig === opt.code);
+              return LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => {
+                const active = subtitleEnabled && lang === opt.code;
                 return (
                   <TouchableOpacity
                     key={opt.code}
@@ -841,6 +850,54 @@ export default function ReviewVideosPage({
                       {getLangLabel(activeVideo, opt.code)}
                     </Text>
                     {active && <Ionicons name="checkmark" size={18} color="#F59E0B" />}
+                  </TouchableOpacity>
+                );
+              });
+            })()}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Voice Dubbing Language Modal */}
+      <Modal visible={dubMenuOpen} transparent animationType="fade" onRequestClose={() => setDubMenuOpen(false)}>
+        <TouchableOpacity style={styles.modalBg} activeOpacity={1} onPress={() => setDubMenuOpen(false)}>
+          <View style={styles.catDialog} onStartShouldSetResponder={() => true}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Text style={[styles.dialogTitle, { marginBottom: 0 }]}>Voice Dubbing</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  const activeVideo = filteredVideos[activeIndex] || {};
+                  handleToggleDubbing(activeVideo);
+                }}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 5,
+                  borderRadius: 999,
+                  backgroundColor: dubEnabled ? '#10B981' : '#334155',
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
+                  {dubEnabled ? 'ON' : 'OFF'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {(() => {
+              const activeVideo = filteredVideos[activeIndex] || {};
+              return LANG_OPTIONS.filter((opt) => opt.code !== 'orig').map((opt) => {
+                const active = dubEnabled && dubLang === opt.code;
+                return (
+                  <TouchableOpacity
+                    key={opt.code}
+                    style={[styles.catRow, active && styles.catRowActive]}
+                    onPress={() => {
+                      setDubMenuOpen(false);
+                      handleToggleDubbing(activeVideo, opt.code);
+                    }}
+                  >
+                    <Text style={[styles.catRowTxt, active && { color: '#10B981', fontWeight: '800' }]}>
+                      {getLangLabel(activeVideo, opt.code)}
+                    </Text>
+                    {active && <Ionicons name="checkmark" size={18} color="#10B981" />}
                   </TouchableOpacity>
                 );
               });

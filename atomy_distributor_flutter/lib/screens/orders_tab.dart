@@ -544,10 +544,13 @@ class _OrdersTabState extends State<OrdersTab> {
   int _stepIndex(Map<String, dynamic> o) {
     final st = _orderStatus(o);
     final pk = '${o['pickupStatus'] ?? ''}'.toUpperCase();
+    final isPickup = '${o['fulfillmentType'] ?? ''}'.toUpperCase() == 'STORE_PICKUP';
     if (st.contains('CANCEL')) return -1;
-    if (_isDelivered(o)) return 3;
-    if (st == 'OUT_FOR_DELIVERY' ||
-        st == 'SHIPPED' ||
+    if (_isDelivered(o)) return isPickup ? 3 : 4;
+    if (!isPickup && (st == 'OUT_FOR_DELIVERY' || st.contains('OUT_FOR'))) {
+      return 3;
+    }
+    if (st == 'SHIPPED' ||
         st == 'READY_FOR_PICKUP' ||
         pk == 'READY_FOR_PICKUP') {
       return 2;
@@ -928,6 +931,7 @@ class _OrdersTabState extends State<OrdersTab> {
                                 _toast("Please enter the customer's 4-digit PIN.");
                                 return;
                               }
+                              var popped = false;
                               setModalState(() => verifying = true);
                               try {
                                 await DistributorApi.verifyPickupOtp(
@@ -935,6 +939,11 @@ class _OrdersTabState extends State<OrdersTab> {
                                   code,
                                   widget.distributorId,
                                 );
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                if (ctx.mounted) {
+                                  popped = true;
+                                  Navigator.of(ctx).pop();
+                                }
                                 if (mounted) {
                                   setState(() {
                                     if (_selectedOrder != null &&
@@ -947,13 +956,14 @@ class _OrdersTabState extends State<OrdersTab> {
                                     }
                                   });
                                 }
-                                if (ctx.mounted) Navigator.of(ctx).pop();
                                 _toast('Order #$id verified & handed over!');
                                 widget.onRefresh();
                               } catch (e) {
                                 _toast(e.toString().replaceFirst('Exception: ', ''));
                               } finally {
-                                if (ctx.mounted) setModalState(() => verifying = false);
+                                if (!popped && ctx.mounted) {
+                                  setModalState(() => verifying = false);
+                                }
                               }
                             },
                       style: ElevatedButton.styleFrom(
@@ -974,7 +984,9 @@ class _OrdersTabState extends State<OrdersTab> {
         ),
       ),
     );
-    pinCtrl.dispose();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      pinCtrl.dispose();
+    });
   }
 
   Future<void> _showLiveTrackingModal(Map<String, dynamic> ord) async {
@@ -1353,13 +1365,19 @@ class _OrdersTabState extends State<OrdersTab> {
                         ? null
                         : () async {
                             if (status == 'DELIVERED' && !_isDelivered(ord)) {
-                              Navigator.of(ctx).pop();
-                              _showOtpModal(ord);
-                              _toast(
-                                "Please verify the customer's 4-digit PIN to mark DELIVERED.",
-                              );
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted) {
+                                  _showOtpModal(ord);
+                                  _toast(
+                                    "Please verify the customer's 4-digit PIN to mark DELIVERED.",
+                                  );
+                                }
+                              });
                               return;
                             }
+                            var popped = false;
                             setModalState(() => saving = true);
                             final partner = courierCtrl.text.trim().isNotEmpty
                                 ? courierCtrl.text.trim()
@@ -1384,6 +1402,11 @@ class _OrdersTabState extends State<OrdersTab> {
                                   'orderStatus': status,
                                 },
                               );
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              if (ctx.mounted) {
+                                popped = true;
+                                Navigator.of(ctx).pop();
+                              }
                               if (mounted) {
                                 setState(() {
                                   if (_selectedOrder != null &&
@@ -1404,13 +1427,14 @@ class _OrdersTabState extends State<OrdersTab> {
                                   }
                                 });
                               }
-                              if (ctx.mounted) Navigator.of(ctx).pop();
                               _toast('Live tracking updated for #$id');
                               widget.onRefresh();
                             } catch (e) {
                               _toast(e.toString().replaceFirst('Exception: ', ''));
                             } finally {
-                              if (ctx.mounted) setModalState(() => saving = false);
+                              if (!popped && ctx.mounted) {
+                                setModalState(() => saving = false);
+                              }
                             }
                           },
                     style: ElevatedButton.styleFrom(
@@ -1433,10 +1457,12 @@ class _OrdersTabState extends State<OrdersTab> {
         ),
       ),
     );
-    courierCtrl.dispose();
-    numberCtrl.dispose();
-    locCtrl.dispose();
-    estCtrl.dispose();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      courierCtrl.dispose();
+      numberCtrl.dispose();
+      locCtrl.dispose();
+      estCtrl.dispose();
+    });
   }
 
   InputDecoration _inputDeco(String hint) => InputDecoration(
@@ -1745,6 +1771,7 @@ class _OrdersTabState extends State<OrdersTab> {
               // Vertically scrollable rows (no overlapping scrollbar)
               Expanded(
                 child: ListView.builder(
+                  padding: EdgeInsets.zero,
                   controller: _vScrollController,
                   itemCount: filtered.length,
                   itemBuilder: (context, idx) {
@@ -1770,7 +1797,7 @@ class _OrdersTabState extends State<OrdersTab> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             decoration: const BoxDecoration(
-                              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                              border: Border(bottom: BorderSide(color: AppColors.border)),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
@@ -2021,53 +2048,61 @@ class _OrdersTabState extends State<OrdersTab> {
                         // TOTAL & MARGIN
                         SizedBox(
                           width: 115,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                formatInr(totalAmt),
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textDark,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  formatInr(totalAmt),
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textDark,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '+${formatInr(margin)}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.emeraldDark,
+                                const SizedBox(height: 2),
+                                Text(
+                                  '+${formatInr(margin)}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.emeraldDark,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                         // PAYMENT
                         SizedBox(
                           width: 155,
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: isPaid ? AppColors.emeraldBg : AppColors.amberBg,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: isPaid
-                                      ? AppColors.emeraldBorder
-                                      : AppColors.amberBorder,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: isPaid ? AppColors.emeraldBg : AppColors.amberBg,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isPaid
+                                        ? AppColors.emeraldBorder
+                                        : AppColors.amberBorder,
+                                  ),
                                 ),
-                              ),
-                              child: Text(
-                                '$payMethod ($payStatus)',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: isPaid
-                                      ? const Color(0xFF15803D)
-                                      : const Color(0xFFB45309),
+                                child: Text(
+                                  '${isCod ? 'COD' : payMethod} ($payStatus)',
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: isPaid
+                                        ? const Color(0xFF15803D)
+                                        : const Color(0xFFB45309),
+                                  ),
                                 ),
                               ),
                             ),
@@ -2782,12 +2817,20 @@ class _OrdersTabState extends State<OrdersTab> {
   Widget _buildVerticalStepper(Map<String, dynamic> ord) {
     final isPickup = '${ord['fulfillmentType'] ?? ''}'.toUpperCase() == 'STORE_PICKUP';
     final step = _stepIndex(ord);
-    final stages = [
-      'Order Placed',
-      'Packed at Hub',
-      isPickup ? 'Ready for Pickup' : 'Shipped / Out for Delivery',
-      isPickup ? 'Collected (OTP)' : 'Delivered',
-    ];
+    final stages = isPickup
+        ? [
+            'Order Placed',
+            'Packed at Hub',
+            'Ready for Pickup',
+            'Collected (OTP)',
+          ]
+        : [
+            'Order Placed',
+            'Packed at Hub',
+            'Shipped',
+            'Out for Delivery',
+            'Delivered',
+          ];
     return _detailCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -91,6 +91,7 @@ export default function DistributorPurchasePage({
   const [videoLoading, setVideoLoading] = useState(false);
   const [reelSubMenuOpen, setReelSubMenuOpen] = useState(false);
   const [reelDubMenuOpen, setReelDubMenuOpen] = useState(false);
+  const [reelShareData, setReelShareData] = useState(null);
   const [reelSearchMode, setReelSearchMode] = useState(false);
   const [showVideoUpload, setShowVideoUpload] = useState(false);
   const [uploadFile, setUploadFile] = useState(null);
@@ -98,7 +99,20 @@ export default function DistributorPurchasePage({
   const [uploadDesc, setUploadDesc] = useState('');
   const [uploadCat, setUploadCat] = useState('Health Care');
   const [uploadProdId, setUploadProdId] = useState('');
+  const [uploadProdQuery, setUploadProdQuery] = useState('');
+  const [uploadProdListOpen, setUploadProdListOpen] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadPreviewUrl, setUploadPreviewUrl] = useState('');
+
+  useEffect(() => {
+    if (!uploadFile) {
+      setUploadPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(uploadFile);
+    setUploadPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [uploadFile]);
   const reelVideoRef = useRef(null);
   const reelDubAudioRef = useRef(null);
   const lastReelTimeRef = useRef(0);
@@ -247,6 +261,30 @@ export default function DistributorPurchasePage({
       });
     }
   }, [subTab, activeVideoIdx, reelSearchMode]);
+
+  useEffect(() => {
+    if (subTab !== 'reels' || reelSearchMode || showVideoUpload) return;
+    const onKeyDown = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveVideoIdx((i) => Math.min(filteredVideos.length - 1, i + 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveVideoIdx((i) => Math.max(0, i - 1));
+      } else if (e.key === 'Escape') {
+        if (reelSubMenuOpen || reelDubMenuOpen) {
+          setReelSubMenuOpen(false);
+          setReelDubMenuOpen(false);
+        } else {
+          setSubTab('catalog');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [subTab, reelSearchMode, showVideoUpload, filteredVideos.length, reelSubMenuOpen, reelDubMenuOpen]);
 
   const handleToggleVideoDub = async (v, overrideLang = null) => {
     const next = overrideLang ? true : !videoDubEnabled;
@@ -499,7 +537,7 @@ export default function DistributorPurchasePage({
               onClick={() => setSubTab('reels')}
             >
               <Video size={15} />
-              <span>Review Vdo&apos;s ({videos.length})</span>
+              <span>Review Vdo&apos;s</span>
             </button>
             <button
               type="button"
@@ -1404,7 +1442,7 @@ export default function DistributorPurchasePage({
               }}
             >
               <Upload size={15} />
-              <span>+ Upload</span>
+              <span>Upload</span>
             </button>
           </div>
 
@@ -1627,13 +1665,33 @@ export default function DistributorPurchasePage({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      const u = resolveReviewMediaUrl(v?.videoUrl);
-                      if (navigator.clipboard) navigator.clipboard.writeText(`${v?.title || 'Review'} — ${u}`);
-                      setToast({ type: 'success', text: 'Review video link copied!' });
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      const storeBase = (import.meta.env.VITE_STORE_URL || 'https://atomy-india-eta.vercel.app').replace(/\/+$/, '');
+                      const productUrl = v?.productId
+                        ? `${storeBase}/product/${encodeURIComponent(v.productId)}`
+                        : storeBase;
+                      const shareText = `${v?.title || 'Atomy Product Review'}${v?.productName ? ` — ${v.productName}` : ''}\n${productUrl}`;
+                      if (navigator.share) {
+                        try {
+                          await navigator.share({ title: v?.title || 'Atomy Product', text: shareText, url: productUrl });
+                          return;
+                        } catch (err) {
+                          if (err?.name === 'AbortError') return;
+                        }
+                      }
+                      try {
+                        await navigator.clipboard?.writeText(productUrl);
+                        setToast({ type: 'success', text: 'Product link copied!' });
+                      } catch {}
+                      setReelShareData({
+                        productName: v?.productName || v?.title || 'Atomy Product',
+                        url: productUrl,
+                        text: shareText,
+                      });
                     }}
                     style={{ background: 'transparent', border: 'none', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
-                    title="Share"
+                    title="Share Product Link"
                   >
                     <Share2 size={23} />
                     <span style={{ fontSize: 11.5, fontWeight: 600 }}>Share</span>
@@ -1810,6 +1868,53 @@ export default function DistributorPurchasePage({
             );
           })()}
 
+          {reelShareData && (
+            <div
+              onClick={() => setReelShareData(null)}
+              style={{ position: 'fixed', inset: 0, background: 'rgba(2,6,23,0.65)', zIndex: 100015, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 16, padding: 20, width: '100%', maxWidth: 400, color: '#fff', display: 'flex', flexDirection: 'column', gap: 12 }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong style={{ fontSize: 16 }}>Share Product Link</strong>
+                  <button type="button" onClick={() => setReelShareData(null)} style={{ border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer' }}><X size={18} /></button>
+                </div>
+                <div style={{ fontSize: 13, color: '#cbd5e1', fontWeight: 600 }}>{reelShareData.productName}</div>
+                <input
+                  type="text"
+                  readOnly
+                  value={reelShareData.url}
+                  onFocus={(e) => e.target.select()}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', borderRadius: 8, border: '1px solid #334155', background: '#1e293b', color: '#93c5fd', fontSize: 12.5 }}
+                />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard?.writeText(reelShareData.url);
+                        setToast({ type: 'success', text: 'Product link copied!' });
+                      } catch {}
+                    }}
+                    style={{ flex: 1, padding: '9px 12px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    Copy Link
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(reelShareData.text)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ flex: 1, padding: '9px 12px', borderRadius: 8, background: '#16a34a', color: '#fff', fontSize: 13, fontWeight: 700, textDecoration: 'none', textAlign: 'center' }}
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+
           {showVideoUpload && (
             <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', zIndex: 100010, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
               <form onSubmit={handleUploadReviewVideo} style={{ background: '#fff', borderRadius: 16, padding: 22, width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1818,14 +1923,60 @@ export default function DistributorPurchasePage({
                   <button type="button" onClick={() => setShowVideoUpload(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}><X size={18} /></button>
                 </div>
                 <input type="file" accept="video/*" required onChange={(e) => setUploadFile(e.target.files?.[0] || null)} />
+                {uploadPreviewUrl && (
+                  <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#020617', height: 185, border: '1px solid #cbd5e1' }}>
+                    <video
+                      src={uploadPreviewUrl}
+                      controls
+                      muted
+                      playsInline
+                      preload="metadata"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </div>
+                )}
                 <input type="text" required placeholder="Video title" value={uploadTitle} onChange={(e) => setUploadTitle(e.target.value)} style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }} />
                 <textarea placeholder="Short description (optional)" value={uploadDesc} onChange={(e) => setUploadDesc(e.target.value)} rows={2} style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }} />
                 <select value={uploadCat} onChange={(e) => setUploadCat(e.target.value)} className="dp-cat-select">
                   {['HemoHIM', 'Health Care', 'Beauty', 'Personal Care', 'Food'].map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
-                <select value={uploadProdId} onChange={(e) => setUploadProdId(e.target.value)} className="dp-cat-select">
-                  {catalog.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type="text"
+                    placeholder="Search & select product..."
+                    value={uploadProdQuery}
+                    onFocus={() => setUploadProdListOpen(true)}
+                    onChange={(e) => {
+                      setUploadProdQuery(e.target.value);
+                      setUploadProdListOpen(true);
+                    }}
+                    style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+                  />
+                  {uploadProdListOpen && (
+                    <div style={{ position: 'absolute', left: 0, right: 0, bottom: '100%', marginBottom: 4, maxHeight: 190, overflowY: 'auto', background: '#fff', border: '1px solid #cbd5e1', borderRadius: 10, boxShadow: '0 10px 25px rgba(15,23,42,0.18)', zIndex: 30 }}>
+                      {catalog
+                        .filter((p) => {
+                          const q = uploadProdQuery.trim().toLowerCase();
+                          if (!q) return true;
+                          return String(p.name || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q);
+                        })
+                        .map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setUploadProdId(p.id);
+                              setUploadProdQuery(p.name || p.id);
+                              setUploadProdListOpen(false);
+                            }}
+                            style={{ width: '100%', textAlign: 'left', padding: '8px 12px', border: 'none', borderBottom: '1px solid #f1f5f9', background: String(uploadProdId) === String(p.id) ? '#eff6ff' : '#fff', color: '#0f172a', fontSize: 12.5, fontWeight: String(uploadProdId) === String(p.id) ? 700 : 500, cursor: 'pointer' }}
+                          >
+                            {p.name}
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
                 <button type="submit" className="dp-checkout-btn" disabled={uploadingVideo}>
                   {uploadingVideo ? 'Uploading...' : 'Post Review Video'}
                 </button>
