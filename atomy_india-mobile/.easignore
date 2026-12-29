@@ -1,3 +1,15 @@
+# Exclude sibling monorepo folders
+atomy_distributor_flutter/
+atomy_distributor-mobile/
+atomy_india/
+atomy_india-admin/
+atomy_india-frontend/
+screenshots_manual/
+__pycache__/
+**/build/
+**/.dart_tool/
+**/target/
+
 node_modules/
 .expo/
 .expo-verify/

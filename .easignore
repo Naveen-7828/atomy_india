@@ -1,0 +1,25 @@
+# Exclude sibling apps & non-customer-mobile folders from EAS Build archive
+atomy_distributor_flutter/
+atomy_distributor-mobile/
+atomy_india/
+atomy_india-admin/
+atomy_india-frontend/
+screenshots_manual/
+__pycache__/
+*.py
+*.md
+*.docx
+*.pdf
+
+# Dependencies & build artifacts
+**/node_modules/
+**/.expo/
+**/.expo-verify/
+**/dist/
+**/web-build/
+**/ios/
+**/android/
+**/build/
+**/.dart_tool/
+**/.kotlin/
+**/target/
