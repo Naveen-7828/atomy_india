@@ -103,6 +103,7 @@ export default function App() {
           hubId: sp.get('hubId'),
           hubName: sp.get('hubName') || sp.get('hubId'),
           pin: sp.get('pin') || '',
+          hubAddress: sp.get('hubAddress') || '',
         };
       }
     } catch {}
@@ -116,6 +117,7 @@ export default function App() {
           hubId={substituteJoinParams.hubId}
           hubName={substituteJoinParams.hubName}
           pin={substituteJoinParams.pin}
+          hubAddress={substituteJoinParams.hubAddress}
         />
       </div>
     );

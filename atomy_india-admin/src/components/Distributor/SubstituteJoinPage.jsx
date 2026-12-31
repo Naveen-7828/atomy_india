@@ -1,21 +1,51 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, ShieldCheck, Building2 } from 'lucide-react';
-import { inviteHubSubstitute } from '../../services/distributorService';
+import React, { useState, useEffect } from 'react';
+import { CheckCircle2, Eye, EyeOff, ShieldCheck, Building2, MapPin } from 'lucide-react';
+import { inviteHubSubstitute, fetchHubTeam } from '../../services/distributorService';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
 import brandLogo from '../../assets/logo.png';
 import '../Header/Header.css';
 
-export default function SubstituteJoinPage({ hubId, hubName, pin }) {
+export default function SubstituteJoinPage({ hubId, hubName, pin, hubAddress: initialHubAddress = '' }) {
+  const [hubInfo, setHubInfo] = useState({
+    businessName: hubName || `Hub ${hubId}`,
+    primaryPincode: pin || '',
+    hubAddress: initialHubAddress || '',
+    city: '',
+    state: '',
+    ownerName: '',
+  });
   const [form, setForm] = useState({
     contactPerson: '',
     email: '',
     phone: '',
+    address: '',
     password: '',
+    confirmPassword: '',
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchHubTeam(hubId)
+      .then((team) => {
+        if (!active || !team?.primaryManager) return;
+        const pm = team.primaryManager;
+        setHubInfo((prev) => ({
+          businessName: pm.businessName || prev.businessName,
+          primaryPincode: pm.primaryPincode || prev.primaryPincode,
+          hubAddress: pm.hubAddress || prev.hubAddress,
+          city: pm.city || '',
+          state: pm.state || '',
+          ownerName: pm.contactPerson || '',
+        }));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [hubId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,10 +53,12 @@ export default function SubstituteJoinPage({ hubId, hubName, pin }) {
     const contactPerson = form.contactPerson.trim();
     const email = form.email.trim();
     const phone = normalizeIndianMobile(form.phone);
+    const address = form.address.trim();
     const password = form.password.trim();
+    const confirmPassword = form.confirmPassword.trim();
 
-    if (!contactPerson || !email || !phone || !password) {
-      setError('Please fill in your name, email, mobile number, and password.');
+    if (!contactPerson || !email || !phone || !address || !password || !confirmPassword) {
+      setError('Please fill in all required fields including your address and confirm password.');
       return;
     }
     if (!isValidIndianMobile(phone)) {
@@ -37,6 +69,10 @@ export default function SubstituteJoinPage({ hubId, hubName, pin }) {
       setError('Password must be at least 6 characters.');
       return;
     }
+    if (password !== confirmPassword) {
+      setError('Password and Confirm Password do not match.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -44,6 +80,7 @@ export default function SubstituteJoinPage({ hubId, hubName, pin }) {
         contactPerson,
         email,
         phone,
+        address,
         password,
       });
       setSubmitted(res?.substitute || { contactPerson, email, phone });
@@ -56,7 +93,7 @@ export default function SubstituteJoinPage({ hubId, hubName, pin }) {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', padding: '24px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: '100%', maxWidth: 460, background: '#fff', borderRadius: 20, border: '1px solid #e2e8f0', boxShadow: '0 14px 36px rgba(15,23,42,0.08)', overflow: 'hidden' }}>
+      <div style={{ width: '100%', maxWidth: 480, background: '#fff', borderRadius: 20, border: '1px solid #e2e8f0', boxShadow: '0 14px 36px rgba(15,23,42,0.08)', overflow: 'hidden' }}>
         <div style={{ background: 'linear-gradient(135deg, #08267e 0%, #1d4ed8 100%)', padding: '22px 24px', color: '#fff', display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 46, height: 46, borderRadius: '50%', background: '#fff', padding: 4, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <img src={brandLogo} alt="Forge India Connect" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }} />
@@ -68,11 +105,26 @@ export default function SubstituteJoinPage({ hubId, hubName, pin }) {
         </div>
 
         <div style={{ padding: 24 }}>
-          <div style={{ padding: '12px 14px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 12, marginBottom: 18, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Building2 size={18} color="#08267e" style={{ flexShrink: 0 }} />
-            <div style={{ fontSize: 12.5, color: '#1e3a8a', lineHeight: 1.4 }}>
-              <div><strong>{hubName || `Hub ${hubId}`}</strong> ({hubId})</div>
-              {pin && <div>Territory PIN: <strong>{pin}</strong></div>}
+          <div style={{ padding: '14px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 12, marginBottom: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, fontWeight: 800, color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+              <Building2 size={15} />
+              <span>Joining Hub Details</span>
+            </div>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a' }}>
+              {hubInfo.businessName} <span style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>({hubId})</span>
+            </div>
+            {hubInfo.ownerName && (
+              <div style={{ fontSize: 12, color: '#334155' }}>
+                Primary Owner: <strong>{hubInfo.ownerName}</strong>
+              </div>
+            )}
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, color: '#1e3a8a', lineHeight: 1.4 }}>
+              <MapPin size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                {hubInfo.hubAddress ? `${hubInfo.hubAddress}` : 'Regional Hub Territory'}
+                {(hubInfo.city || hubInfo.state) ? ` • ${[hubInfo.city, hubInfo.state].filter(Boolean).join(', ')}` : ''}
+                {hubInfo.primaryPincode ? ` (PIN: ${hubInfo.primaryPincode})` : ''}
+              </span>
             </div>
           </div>
 
@@ -83,7 +135,7 @@ export default function SubstituteJoinPage({ hubId, hubName, pin }) {
                 Request Submitted for Approval!
               </h2>
               <p style={{ margin: '0 0 16px', fontSize: 13, color: '#475569', lineHeight: 1.5 }}>
-                Thank you, <strong>{submitted.contactPerson}</strong>. Your Co-Manager / Substitute request for <strong>{hubName || hubId}</strong> has been sent to the Super Admin. Once approved, you will receive your login confirmation via email at <strong>{submitted.email}</strong>.
+                Thank you, <strong>{submitted.contactPerson}</strong>. Your Co-Manager / Substitute request for <strong>{hubInfo.businessName}</strong> has been sent to the Super Admin. Once approved, you will receive your login confirmation via email at <strong>{submitted.email}</strong>.
               </p>
               <a
                 href={window.location.origin}
@@ -137,6 +189,18 @@ export default function SubstituteJoinPage({ hubId, hubName, pin }) {
               </div>
 
               <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 5 }}>Your Residential / Contact Address *</label>
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="Door No, Street, Area, City, PIN Code"
+                  value={form.address}
+                  onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 13.5, resize: 'vertical' }}
+                />
+              </div>
+
+              <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 5 }}>Create Login Password *</label>
                 <div style={{ position: 'relative' }}>
                   <input
@@ -153,6 +217,27 @@ export default function SubstituteJoinPage({ hubId, hubName, pin }) {
                     style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 5 }}>Confirm Password *</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Re-enter your password"
+                    value={form.confirmPassword}
+                    onChange={(e) => setForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                    style={{ width: '100%', boxSizing: 'border-box', padding: '10px 38px 10px 12px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 13.5 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((p) => !p)}
+                    style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+                  >
+                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>

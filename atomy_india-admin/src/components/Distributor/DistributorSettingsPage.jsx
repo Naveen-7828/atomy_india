@@ -1405,7 +1405,7 @@ export default function DistributorSettingsPage({
                         const adminOrigin = isLocal
                           ? (import.meta.env.VITE_ADMIN_URL || 'https://atomy-india-admin.vercel.app').replace(/\/+$/, '')
                           : window.location.origin;
-                        const subInviteUrl = `${adminOrigin}/?subInvite=1&hubId=${encodeURIComponent(distId)}&hubName=${encodeURIComponent(hubName)}&pin=${encodeURIComponent(pin)}`;
+                        const subInviteUrl = `${adminOrigin}/?subInvite=1&hubId=${encodeURIComponent(distId)}&hubName=${encodeURIComponent(hubName)}&pin=${encodeURIComponent(pin)}&hubAddress=${encodeURIComponent(hubAddress || distributor?.hubAddress || '')}`;
                         const shareMsg = `You are invited to join ${hubName} (PIN: ${pin}) as Co-Manager / Substitute on Forge India Connect.\nFill out the form to request Super Admin access:\n${subInviteUrl}`;
                         return (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>

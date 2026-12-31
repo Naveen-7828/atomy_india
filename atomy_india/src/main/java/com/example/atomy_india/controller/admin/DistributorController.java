@@ -1432,6 +1432,7 @@ public class DistributorController {
                 : (body.get("name") != null ? body.get("name").toString().trim() : "");
         String email = body.get("email") != null ? body.get("email").toString().trim() : "";
         String phone = body.get("phone") != null ? body.get("phone").toString().trim() : "";
+        String personalAddress = body.get("address") != null ? body.get("address").toString().trim() : "";
         String password = body.get("password") != null && !body.get("password").toString().trim().isEmpty()
                 ? body.get("password").toString().trim()
                 : "Admin@123";
@@ -1468,7 +1469,7 @@ public class DistributorController {
         sub.setDistributorRole("SUB_DISTRIBUTOR");
         sub.setParentHubId(effectiveHub);
         sub.setParentHubName(primary.getBusinessName());
-        sub.setHubAddress(primary.getHubAddress());
+        sub.setHubAddress(!personalAddress.isEmpty() ? personalAddress : primary.getHubAddress());
         sub.setPasswordHash(password);
         sub.setPrimaryPincode(pin);
         sub.setAssignedPincodes(primary.getAssignedPincodes() != null
