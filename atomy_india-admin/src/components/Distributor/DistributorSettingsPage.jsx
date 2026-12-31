@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import {
   fetchHubTeam,
+  inviteHubSubstitute,
   updateHubLeaveStatus,
   requestAdminForgotPasswordOtp,
   resetAdminPassword,
@@ -90,6 +91,37 @@ export default function DistributorSettingsPage({
   const [customDurationValue, setCustomDurationValue] = useState(isCustomDurationInitial ? logisticsSettings.deliveryDuration : '');
 
   const [isLogisticsSaved, setIsLogisticsSaved] = useState(false);
+  const [showInviteSubForm, setShowInviteSubForm] = useState(false);
+  const [subInviteForm, setSubInviteForm] = useState({ contactPerson: '', email: '', phone: '', password: '' });
+  const [invitingSub, setInvitingSub] = useState(false);
+
+  const handleInviteSubstituteSubmit = async (e) => {
+    if (e) e.preventDefault();
+    if (!subInviteForm.contactPerson.trim() || !subInviteForm.email.trim() || !subInviteForm.phone.trim()) {
+      if (propShowToast) propShowToast('Please fill in Substitute Name, Email, and Phone.', 'error');
+      return;
+    }
+    setInvitingSub(true);
+    try {
+      await inviteHubSubstitute(distId, {
+        contactPerson: subInviteForm.contactPerson.trim(),
+        email: subInviteForm.email.trim(),
+        phone: normalizeIndianMobile(subInviteForm.phone),
+        password: subInviteForm.password.trim() || 'Admin@123'
+      });
+      setShowInviteSubForm(false);
+      setSubInviteForm({ contactPerson: '', email: '', phone: '', password: '' });
+      const freshTeam = await fetchHubTeam(distId).catch(() => null);
+      if (freshTeam && typeof setTeamData === 'function') {
+        setTeamData(freshTeam);
+      }
+      if (propShowToast) propShowToast('Substitute invite sent for Super Admin approval!', 'success');
+    } catch (err) {
+      if (propShowToast) propShowToast(err.message || 'Failed to invite substitute', 'error');
+    } finally {
+      setInvitingSub(false);
+    }
+  };
   const [isSavingLogistics, setIsSavingLogistics] = useState(false);
 
   const handleCourierSelect = (val) => {
@@ -1323,27 +1355,158 @@ export default function DistributorSettingsPage({
 
                   {/* Co-Managers */}
                   {teamData?.coManagers && teamData.coManagers.length > 0 ? (
-                    teamData.coManagers.map(sub => (
-                      <div key={sub.distributorId} style={{ padding: '10px 14px', background: '#ecfdf5', borderRadius: '8px', border: '1px solid #a7f3d0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{ fontSize: '13px', fontWeight: 700, color: '#065f46' }}>
-                              {sub.contactPerson || sub.businessName}
-                            </span>
-                            <span style={{ fontSize: '10.5px', background: '#d1fae5', color: '#047857', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                              CO-MANAGER
+                    teamData.coManagers.map(sub => {
+                      const subStatus = String(sub.status || '').toUpperCase();
+                      const isPending = subStatus === 'PENDING_APPROVAL';
+                      const isRejected = subStatus === 'REJECTED';
+                      return (
+                        <div
+                          key={sub.distributorId}
+                          style={{
+                            padding: '10px 14px',
+                            background: isPending ? '#fffbeb' : (isRejected ? '#fef2f2' : '#ecfdf5'),
+                            borderRadius: '8px',
+                            border: `1px solid ${isPending ? '#fde68a' : (isRejected ? '#fecaca' : '#a7f3d0')}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '10px',
+                            flexWrap: 'wrap'
+                          }}
+                        >
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 700, color: isPending ? '#92400e' : (isRejected ? '#991b1b' : '#065f46') }}>
+                                {sub.contactPerson || sub.businessName}
+                              </span>
+                              <span style={{ fontSize: '10.5px', background: isPending ? '#fef3c7' : (isRejected ? '#fee2e2' : '#d1fae5'), color: isPending ? '#b45309' : (isRejected ? '#dc2626' : '#047857'), padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                                {isPending ? 'PENDING SUPER ADMIN APPROVAL' : (isRejected ? 'DECLINED' : 'CO-MANAGER')}
+                              </span>
+                            </div>
+                            <span style={{ fontSize: '11.5px', color: isPending ? '#b45309' : (isRejected ? '#b91c1c' : '#047857') }}>
+                              {sub.email} &bull; {sub.phone}
                             </span>
                           </div>
-                          <span style={{ fontSize: '11.5px', color: '#047857' }}>
-                            {sub.email} &bull; {sub.phone}
+                          <span style={{ fontSize: '11px', color: isPending ? '#b45309' : (isRejected ? '#dc2626' : '#059669'), fontWeight: 700 }}>
+                            {isPending ? 'Awaiting Permission' : (isRejected ? 'Access Denied' : 'Shared Stock')}
                           </span>
                         </div>
-                        <span style={{ fontSize: '11px', color: '#059669', fontWeight: 700 }}>Shared Stock</span>
-                      </div>
-                    ))
+                      );
+                    })
                   ) : (
-                    <div style={{ padding: '12px 14px', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1', textAlign: 'center', fontSize: '12px', color: '#64748b' }}>
-                      No auxiliary co-managers onboarded for this PIN yet. The Super Admin can invite a Co-Manager under Model 1 via <em>Invite &amp; Onboard</em>.
+                    <div style={{ padding: '14px', background: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ textAlign: 'center', fontSize: '12px', color: '#64748b' }}>
+                        No substitute / co-manager onboarded for this PIN yet. Share the self-registration link via WhatsApp / Email so they can apply, or submit details below (requires Super Admin approval).
+                      </div>
+                      {(() => {
+                        const hubName = distributor?.businessName || `Hub ${distId}`;
+                        const pin = distributor?.primaryPincode || '';
+                        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                        const adminOrigin = isLocal
+                          ? (import.meta.env.VITE_ADMIN_URL || 'https://atomy-india-admin.vercel.app').replace(/\/+$/, '')
+                          : window.location.origin;
+                        const subInviteUrl = `${adminOrigin}/?subInvite=1&hubId=${encodeURIComponent(distId)}&hubName=${encodeURIComponent(hubName)}&pin=${encodeURIComponent(pin)}`;
+                        const shareMsg = `You are invited to join ${hubName} (PIN: ${pin}) as Co-Manager / Substitute on Forge India Connect.\nFill out the form to request Super Admin access:\n${subInviteUrl}`;
+                        return (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
+                            <a
+                              href={`https://wa.me/?text=${encodeURIComponent(shareMsg)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ padding: '8px 12px', borderRadius: '8px', background: '#16a34a', color: '#fff', fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}
+                            >
+                              Send via WhatsApp
+                            </a>
+                            <a
+                              href={`mailto:?subject=${encodeURIComponent(`Co-Manager Invite — ${hubName}`)}&body=${encodeURIComponent(shareMsg)}`}
+                              style={{ padding: '8px 12px', borderRadius: '8px', background: '#0284c7', color: '#fff', fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}
+                            >
+                              Send via Email
+                            </a>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard?.writeText(subInviteUrl);
+                                  if (propShowToast) propShowToast('Substitute invite link copied!', 'success');
+                                } catch {}
+                              }}
+                              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              Copy Invite Link
+                            </button>
+                          </div>
+                        );
+                      })()}
+                      {!showInviteSubForm ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowInviteSubForm(true)}
+                          style={{
+                            alignSelf: 'center',
+                            padding: '9px 16px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: '#08267e',
+                            color: '#ffffff',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          + Invite Your Substitute
+                        </button>
+                      ) : (
+                        <form onSubmit={handleInviteSubstituteSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
+                          <input
+                            type="text"
+                            required
+                            placeholder="Substitute Full Name"
+                            value={subInviteForm.contactPerson}
+                            onChange={(e) => setSubInviteForm(prev => ({ ...prev, contactPerson: e.target.value }))}
+                            style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                          />
+                          <input
+                            type="email"
+                            required
+                            placeholder="Substitute Email Address"
+                            value={subInviteForm.email}
+                            onChange={(e) => setSubInviteForm(prev => ({ ...prev, email: e.target.value }))}
+                            style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                          />
+                          <input
+                            type="tel"
+                            required
+                            placeholder="10-digit Mobile Number"
+                            value={subInviteForm.phone}
+                            onChange={(e) => setSubInviteForm(prev => ({ ...prev, phone: e.target.value }))}
+                            style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Login Password (default: Admin@123)"
+                            value={subInviteForm.password}
+                            onChange={(e) => setSubInviteForm(prev => ({ ...prev, password: e.target.value }))}
+                            style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                          />
+                          <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                            <button
+                              type="submit"
+                              disabled={invitingSub}
+                              style={{ flex: 1, padding: '9px 12px', borderRadius: '8px', border: 'none', background: '#08267e', color: '#fff', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              {invitingSub ? 'Submitting...' : 'Send for Super Admin Approval'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowInviteSubForm(false)}
+                              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
+                      )}
                     </div>
                   )}
                 </div>

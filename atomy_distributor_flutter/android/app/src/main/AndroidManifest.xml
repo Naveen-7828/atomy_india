@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
-        android:label="atomy_distributor_flutter"
+        android:label="FIC Partner App"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

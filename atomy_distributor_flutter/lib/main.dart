@@ -6,9 +6,11 @@ import 'screens/home_tab.dart';
 import 'screens/login_screen.dart';
 import 'screens/menu_hub_screen.dart';
 import 'screens/menu_tab.dart';
+import 'screens/network_tree_intro.dart';
 import 'screens/orders_tab.dart';
 import 'screens/purchase_portal_screen.dart';
 import 'screens/refer_tab.dart';
+import 'screens/standby_lockout_view.dart';
 import 'services/distributor_api.dart';
 import 'theme/app_theme.dart';
 import 'widgets/curved_bottom_nav.dart';
@@ -28,7 +30,7 @@ class AtomyDistributorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'FIC Partner',
+      title: 'FIC Partner App',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         dragDevices: {
@@ -72,7 +74,8 @@ class _AppGate extends StatefulWidget {
 
 class _AppGateState extends State<_AppGate> {
   Map<String, dynamic>? _session;
-  bool _checkingSession = true;
+  bool _sessionLoaded = false;
+  bool _introDone = false;
 
   @override
   void initState() {
@@ -85,16 +88,20 @@ class _AppGateState extends State<_AppGate> {
     if (mounted) {
       setState(() {
         _session = s;
-        _checkingSession = false;
+        _sessionLoaded = true;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_checkingSession) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+    if (!_introDone || !_sessionLoaded) {
+      return NetworkTreeIntro(
+        onComplete: () {
+          if (mounted) {
+            setState(() => _introDone = true);
+          }
+        },
       );
     }
 
@@ -142,6 +149,9 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
   bool _hasLoadedOnce = false;
   bool _syncing = false;
   Timer? _pollTimer;
+  Map<String, dynamic> _hubTeam = {};
+  bool _showCommandBanner = true;
+  bool _resumingDuty = false;
 
   bool _handleBodyScroll(ScrollNotification notification) {
     final isHome = _activeSection == AppSection.ficPartner && _partnerTabIndex == 2;
@@ -248,11 +258,14 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
             .catchError((e) => captureError(e, <Map<String, dynamic>>[])),
         DistributorApi.fetchNotices()
             .catchError((e) => captureError(e, <Map<String, dynamic>>[])),
+        DistributorApi.fetchHubTeam(id)
+            .catchError((e) => captureError(e, <String, dynamic>{})),
       ]);
       if (mounted) {
         final fetchedProfile = results[0] as Map<String, dynamic>;
         final newOrders = results[2] as List<Map<String, dynamic>>;
         final newNotices = results[7] as List<Map<String, dynamic>>;
+        final fetchedTeam = results[8] as Map<String, dynamic>;
 
         final arrivedOrders = _hasLoadedOnce
             ? newOrders.where((o) {
@@ -279,6 +292,9 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
           _memberships = results[5] as List<Map<String, dynamic>>;
           _tickets = results[6] as List<Map<String, dynamic>>;
           _notices = newNotices;
+          if (fetchedTeam.isNotEmpty) {
+            _hubTeam = fetchedTeam;
+          }
           _hasLoadedOnce = true;
         });
 
@@ -340,8 +356,57 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
     }
   }
 
+  Future<void> _handleDirectResumeDuty() async {
+    final id = _distributorId;
+    if (id.isEmpty || _resumingDuty) return;
+    setState(() => _resumingDuty = true);
+    try {
+      await DistributorApi.updateHubLeaveStatus(id, {
+        'onLeave': false,
+        'status': 'ACTIVE',
+        'leaveReason': null,
+      });
+      await _loadDashboard(silent: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: Color(0xFF16A34A),
+            content: Text('Welcome back! Active duty resumed and full controls restored.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to resume duty: ${e.toString().replaceFirst('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _resumingDuty = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final role = '${_profile['distributorRole'] ?? _profile['role'] ?? ''}'.toUpperCase();
+    final isSubDistributor = role == 'SUB_DISTRIBUTOR';
+    final primaryManager = _hubTeam['primaryManager'] is Map
+        ? Map<String, dynamic>.from(_hubTeam['primaryManager'] as Map)
+        : null;
+    final isPrimaryOnLeave = primaryManager != null
+        ? (primaryManager['onLeave'] == true)
+        : (_profile['isSubstituteActive'] == true ||
+            '${_profile['status'] ?? ''}'.toUpperCase() == 'ACTIVE');
+    final isSubstituteInCommand = isSubDistributor && isPrimaryOnLeave;
+    final isSubstituteStandby = isSubDistributor && !isPrimaryOnLeave;
+    final isPrimaryMyselfOnLeave = !isSubDistributor &&
+        (_profile['onLeave'] == true ||
+            '${_profile['status'] ?? ''}'.toUpperCase() == 'ON_LEAVE');
+    final primaryName =
+        '${primaryManager?['contactPerson'] ?? _profile['primaryManagerName'] ?? 'Primary Manager'}';
+    final delegateName =
+        '${_profile['substituteManagerName'] ?? _profile['delegatedToName'] ?? 'Co-Manager'}';
+
     final pendingCount = _orders.where((o) {
       final st = '${o['orderStatus'] ?? o['status'] ?? ''}'.toUpperCase();
       final pickupSt = '${o['pickupStatus'] ?? ''}'.toUpperCase();
@@ -451,14 +516,14 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutCubic,
-                    height: showHeader ? 62 : 0,
+                    height: showHeader ? 68 : 0,
                     color: AppColors.primary,
                     child: SingleChildScrollView(
                       physics: const NeverScrollableScrollPhysics(),
                       child: SizedBox(
-                        height: 62,
+                        height: 68,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                           child: Row(
                             children: [
                               Expanded(
@@ -470,15 +535,22 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
                                       ? Colors.white
                                       : Colors.white.withValues(alpha: 0.45),
                                   leading: Container(
-                                    width: 26,
-                                    height: 26,
-                                    padding: const EdgeInsets.all(2.5),
-                                    decoration: const BoxDecoration(
+                                    width: 36,
+                                    height: 36,
+                                    padding: const EdgeInsets.all(1.5),
+                                    decoration: BoxDecoration(
                                       color: Colors.white,
                                       shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.14),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ],
                                     ),
                                     child: ClipOval(
-                                      child: Image.asset('assets/logo.png', fit: BoxFit.contain),
+                                      child: Image.asset('assets/logo.png', fit: BoxFit.cover),
                                     ),
                                   ),
                                   active: _activeSection == AppSection.ficPartner,
@@ -500,11 +572,23 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
                                       ? AppColors.accentGold
                                       : Colors.white,
                                   active: _activeSection == AppSection.purchase,
-                                  onTap: () => setState(() {
-                                    _activeSection = AppSection.purchase;
-                                    _menuDrawerOpen = false;
-                                    _headerVisible = true;
-                                  }),
+                                  onTap: () {
+                                    if (isSubstituteStandby || isPrimaryMyselfOnLeave) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Purchase Stock is locked while in Standby / On-Leave mode.',
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    setState(() {
+                                      _activeSection = AppSection.purchase;
+                                      _menuDrawerOpen = false;
+                                      _headerVisible = true;
+                                    });
+                                  },
                                 ),
                               ),
                             ],
@@ -514,23 +598,54 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
                     ),
                   ),
                 ),
+                if (isSubstituteInCommand && _showCommandBanner && !isVideoFullscreen)
+                  CommandModeBanner(
+                    primaryName: primaryName,
+                    onDismiss: () => setState(() => _showCommandBanner = false),
+                  ),
+                if (isPrimaryMyselfOnLeave && !isVideoFullscreen)
+                  PrimaryOnLeaveBanner(
+                    delegateName: delegateName,
+                    resuming: _resumingDuty,
+                    onResumeDuty: _handleDirectResumeDuty,
+                  ),
                 Expanded(
                   child: NotificationListener<ScrollNotification>(
                     onNotification: _handleBodyScroll,
-                    child: isPurchaseSection
-                        ? PurchasePortalScreen(
-                            distributorId: _distributorId,
-                            onInventoryUpdated: _loadDashboard,
-                            onVideoModeChanged: (isVideo) {
-                              if (_inReviewVideoTab != isVideo) {
-                                setState(() => _inReviewVideoTab = isVideo);
-                              }
+                    child: (isSubstituteStandby && _partnerTabIndex != 4)
+                        ? StandbyLockoutView(
+                            profile: _profile,
+                            primaryManager: primaryManager,
+                            refreshing: _loading,
+                            onOpenSettings: () => setState(() {
+                              _activeSection = AppSection.ficPartner;
+                              _partnerTabIndex = 4;
+                              _menuDrawerOpen = false;
+                              _headerVisible = true;
+                            }),
+                            onRefresh: () {
+                              _loadDashboard();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Checking Primary Distributor live status...'),
+                                ),
+                              );
                             },
                           )
-                        : IndexedStack(
-                            index: _partnerTabIndex,
-                            children: partnerScreens,
-                          ),
+                        : isPurchaseSection
+                            ? PurchasePortalScreen(
+                                distributorId: _distributorId,
+                                onInventoryUpdated: _loadDashboard,
+                                onVideoModeChanged: (isVideo) {
+                                  if (_inReviewVideoTab != isVideo) {
+                                    setState(() => _inReviewVideoTab = isVideo);
+                                  }
+                                },
+                              )
+                            : IndexedStack(
+                                index: _partnerTabIndex,
+                                children: partnerScreens,
+                              ),
                   ),
                 ),
               ],
@@ -539,8 +654,16 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
                 ? null
                 : CurvedBottomNav(
                     currentIndex: _menuDrawerOpen ? 1 : _partnerTabIndex,
-                    pendingOrdersCount: pendingCount,
+                    pendingOrdersCount: isSubstituteStandby ? 0 : pendingCount,
                     onTap: (i) {
+                      if (isSubstituteStandby && i != 4) {
+                        setState(() {
+                          _menuDrawerOpen = false;
+                          _partnerTabIndex = i;
+                          _headerVisible = true;
+                        });
+                        return;
+                      }
                       if (i == 1) {
                         setState(() => _menuDrawerOpen = !_menuDrawerOpen);
                       } else {
@@ -554,7 +677,7 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
                   ),
           ),
           // 3/4 Sidebar overlay placed ABOVE Scaffold so it overlaps the header cleanly
-          if (_menuDrawerOpen && !isPurchaseSection)
+          if (_menuDrawerOpen && !isPurchaseSection && !isSubstituteStandby)
             Positioned.fill(
               child: GestureDetector(
                 onTap: () => setState(() => _menuDrawerOpen = false),
@@ -629,7 +752,8 @@ class _HeaderSectionButton extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        height: 42,
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: backgroundColor,
@@ -639,29 +763,35 @@ class _HeaderSectionButton extends StatelessWidget {
             width: active ? 2 : 1,
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (leading != null)
-              leading!
-            else if (icon != null)
-              Icon(
-                icon,
-                size: 18,
-                color: foregroundColor,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (leading != null)
+                leading!
+              else if (icon != null)
+                Icon(
+                  icon,
+                  size: 20,
+                  color: foregroundColor,
+                ),
+              const SizedBox(width: 9),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
+                  color: foregroundColor,
+                ),
               ),
-            const SizedBox(width: 7),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: foregroundColor,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+

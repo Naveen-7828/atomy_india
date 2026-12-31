@@ -1,4 +1,4 @@
-﻿/* Header Container */
+/* Header Container */
 .header-wrapper {
   width: 100%;
   position: relative;
@@ -2106,20 +2106,35 @@
   }
 }
 
+.dp-header-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: #ffffff;
+  color: #08267e;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
 @media (max-width: 480px) {
   .main-header-bar.admin-header-bar {
-    min-height: 74px !important;
-    padding: 10px 0 !important;
+    min-height: 68px !important;
+    padding: 8px 0 !important;
   }
 
   .brand-logo-circle {
-    width: 44px !important;
-    height: 44px !important;
+    width: 36px !important;
+    height: 36px !important;
   }
 
   .brand-logo-img {
-    height: 32px !important;
-    max-height: 34px !important;
+    height: 28px !important;
+    max-height: 30px !important;
   }
 
   .fic-brand-title {
@@ -2165,7 +2180,52 @@
   }
 
   .admin-master-profile-pill {
-    padding: 3px 8px 3px 4px !important;
+    padding: 2px 6px 2px 3px !important;
+    max-width: 92px !important;
+  }
+
+  .admin-master-avatar {
+    width: 26px !important;
+    height: 26px !important;
+    font-size: 11px !important;
+  }
+
+  .admin-master-bell-btn {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .dp-header-switch-btn {
+    padding: 5px 8px !important;
+    font-size: 10.5px !important;
+    gap: 4px !important;
+  }
+
+  .dp-header-switch-btn svg {
+    width: 12px !important;
+    height: 12px !important;
+  }
+
+  .header-actions {
+    min-width: 0 !important;
+    flex-shrink: 1 !important;
+  }
+
+  .admin-master-actions-group {
+    gap: 6px !important;
+    min-width: 0 !important;
+  }
+
+  .admin-master-profile-meta {
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .admin-master-name,
+  .admin-master-assigned-pin {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
   }
 }
 

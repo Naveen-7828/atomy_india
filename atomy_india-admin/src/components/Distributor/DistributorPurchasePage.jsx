@@ -103,6 +103,15 @@ export default function DistributorPurchasePage({
   const [uploadProdListOpen, setUploadProdListOpen] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadPreviewUrl, setUploadPreviewUrl] = useState('');
+  const [isMobileReel, setIsMobileReel] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 768,
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobileReel(window.innerWidth <= 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     if (!uploadFile) {
@@ -612,7 +621,6 @@ export default function DistributorPurchasePage({
 
               <select
                 className="dp-cat-select"
-                style={{ minWidth: '210px' }}
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
               >
@@ -686,13 +694,12 @@ export default function DistributorPurchasePage({
                           <div>
                             <span className="dp-dp-label">Hub Buy Price (DP)</span>
                             <div
-                              className="dp-dp-val"
-                              style={isLowStock ? { fontSize: '17px' } : { fontSize: '24px', marginTop: '4px' }}
+                              className={`dp-dp-val ${isLowStock ? 'dp-dp-val--low' : 'dp-dp-val--normal'}`}
                             >
                               ₹{formatInr(dp)}
                             </div>
                           </div>
-                          <div style={{ textAlign: 'right' }}>
+                          <div className="dp-mrp-wrap">
                             <span className="dp-dp-label">Customer MRP</span>
                             <div className="dp-mrp-val">₹{formatInr(mrp)}</div>
                           </div>
@@ -1359,10 +1366,34 @@ export default function DistributorPurchasePage({
             setReelSubMenuOpen(false);
             setReelDubMenuOpen(false);
           }}
-          style={{ position: 'fixed', inset: 0, background: '#0b0f17', zIndex: 99999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '14px 20px' }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: '#0b0f17',
+            zIndex: 99999,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: isMobileReel ? '8px' : '14px 20px',
+            overflow: 'hidden',
+          }}
         >
           {/* Top Bar: Back button left + Search/Category center + Upload button right corner */}
-          <div style={{ position: 'fixed', top: 14, left: 16, right: 16, zIndex: 100005, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, pointerEvents: 'none' }}>
+          <div
+            style={{
+              position: 'fixed',
+              top: isMobileReel ? 10 : 14,
+              left: isMobileReel ? 10 : 16,
+              right: isMobileReel ? 10 : 16,
+              zIndex: 100005,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: isMobileReel ? 6 : 12,
+              pointerEvents: 'none',
+            }}
+          >
             <button
               type="button"
               onClick={() => {
@@ -1378,26 +1409,42 @@ export default function DistributorPurchasePage({
                 pointerEvents: 'auto',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 6,
-                padding: '9px 16px',
+                gap: isMobileReel ? 4 : 6,
+                padding: isMobileReel ? '8px 10px' : '9px 16px',
                 borderRadius: 999,
                 border: '1px solid rgba(255,255,255,0.22)',
                 background: 'rgba(15,23,42,0.88)',
                 color: '#ffffff',
-                fontSize: 13,
+                fontSize: isMobileReel ? 12 : 13,
                 fontWeight: 700,
                 cursor: 'pointer',
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
               }}
             >
               <ArrowLeft size={15} />
-              <span>{reelSearchMode ? 'Back to Reels' : 'Back'}</span>
+              <span>{reelSearchMode ? (isMobileReel ? 'Back' : 'Back to Reels') : 'Back'}</span>
             </button>
 
-            <div style={{ pointerEvents: 'auto', display: 'flex', gap: 8, alignItems: 'center', background: 'rgba(15,23,42,0.85)', padding: '6px 12px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.16)', flex: '0 1 520px', width: '100%' }}>
-              <Search size={15} color="#94a3b8" style={{ flexShrink: 0 }} />
+            <div
+              style={{
+                pointerEvents: 'auto',
+                display: 'flex',
+                gap: isMobileReel ? 4 : 8,
+                alignItems: 'center',
+                background: 'rgba(15,23,42,0.85)',
+                padding: isMobileReel ? '4px 6px' : '6px 12px',
+                borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.16)',
+                flex: isMobileReel ? '1 1 auto' : '0 1 520px',
+                minWidth: 0,
+                width: '100%',
+              }}
+            >
+              <Search size={14} color="#94a3b8" style={{ flexShrink: 0, marginLeft: isMobileReel ? 4 : 0 }} />
               <input
                 type="text"
-                placeholder="Search review videos..."
+                placeholder={isMobileReel ? 'Search...' : 'Search review videos...'}
                 value={videoSearch}
                 onFocus={() => setReelSearchMode(true)}
                 onChange={(e) => {
@@ -1405,15 +1452,35 @@ export default function DistributorPurchasePage({
                   setActiveVideoIdx(0);
                   if (!reelSearchMode) setReelSearchMode(true);
                 }}
-                style={{ flex: 1, minWidth: 160, padding: '6px 10px', borderRadius: 999, border: 'none', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 13, outline: 'none' }}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  padding: isMobileReel ? '5px 8px' : '6px 10px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: 'rgba(255,255,255,0.08)',
+                  color: '#fff',
+                  fontSize: isMobileReel ? 12 : 13,
+                  outline: 'none',
+                }}
               />
               <select
                 value={videoCategory}
                 onChange={(e) => { setVideoCategory(e.target.value); setActiveVideoIdx(0); }}
-                style={{ padding: '6px 12px', borderRadius: 999, border: 'none', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 12.5, outline: 'none' }}
+                style={{
+                  padding: isMobileReel ? '5px 6px' : '6px 12px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: 'rgba(255,255,255,0.08)',
+                  color: '#fff',
+                  fontSize: isMobileReel ? 11 : 12.5,
+                  outline: 'none',
+                  maxWidth: isMobileReel ? 92 : 'none',
+                  flexShrink: 0,
+                }}
               >
                 {['ALL', 'HemoHIM', 'Health Care', 'Beauty', 'Personal Care', 'Food'].map((c) => (
-                  <option key={c} value={c} style={{ background: '#0f172a' }}>{c === 'ALL' ? 'All Categories' : c}</option>
+                  <option key={c} value={c} style={{ background: '#0f172a' }}>{c === 'ALL' ? (isMobileReel ? 'All' : 'All Categories') : c}</option>
                 ))}
               </select>
             </div>
@@ -1428,20 +1495,21 @@ export default function DistributorPurchasePage({
                 pointerEvents: 'auto',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 7,
-                padding: '9px 18px',
+                gap: isMobileReel ? 4 : 7,
+                padding: isMobileReel ? '8px 11px' : '9px 18px',
                 borderRadius: 999,
                 border: 'none',
                 background: '#2563eb',
                 color: '#fff',
-                fontSize: 13.5,
+                fontSize: isMobileReel ? 12 : 13.5,
                 fontWeight: 700,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
+                flexShrink: 0,
                 boxShadow: '0 4px 14px rgba(37,99,235,0.35)',
               }}
             >
-              <Upload size={15} />
+              <Upload size={14} />
               <span>Upload</span>
             </button>
           </div>
@@ -1451,7 +1519,13 @@ export default function DistributorPurchasePage({
               {filteredVideos.length === 0 ? (
                 <div style={{ textAlign: 'center', color: '#94a3b8', padding: 48 }}>No matching review videos found.</div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: isMobileReel ? 'repeat(3, minmax(0, 1fr))' : 'repeat(auto-fill, minmax(175px, 1fr))',
+                    gap: isMobileReel ? 8 : 14,
+                  }}
+                >
                   {filteredVideos.map((vid, idx) => {
                     const mUrl = resolveReviewMediaUrl(vid.videoUrl);
                     const isC = String(vid.authorRole || '').toUpperCase() === 'CUSTOMER';
@@ -1463,26 +1537,54 @@ export default function DistributorPurchasePage({
                           setActiveVideoIdx(idx);
                           setReelSearchMode(false);
                         }}
-                        style={{ textAlign: 'left', background: '#111827', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', padding: 0, color: '#fff', display: 'flex', flexDirection: 'column' }}
+                        style={{
+                          textAlign: 'left',
+                          background: '#111827',
+                          border: '1px solid rgba(255,255,255,0.12)',
+                          borderRadius: isMobileReel ? 10 : 14,
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                          padding: 0,
+                          color: '#fff',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          minWidth: 0,
+                        }}
                       >
-                        <div style={{ position: 'relative', height: 280, background: '#000' }}>
+                        <div style={{ position: 'relative', height: isMobileReel ? 148 : 225, width: '100%', background: '#000' }}>
                           {mUrl ? (
                             <video src={mUrl} muted playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           ) : (
                             <img src={vid.productImage || FALLBACK_IMG} alt={vid.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           )}
-                          <span style={{ position: 'absolute', bottom: 8, left: 8, background: 'rgba(0,0,0,0.72)', padding: '3px 8px', borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>
+                          <span style={{ position: 'absolute', bottom: 6, left: 6, background: 'rgba(0,0,0,0.72)', padding: '2px 6px', borderRadius: 999, fontSize: isMobileReel ? 10 : 11, fontWeight: 700 }}>
                             ▶ {vid.likesCount || 0}
                           </span>
                         </div>
-                        <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 700 }}>{vid.authorName || 'Atomy Member'}</span>
-                            <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: isC ? '#16a34a' : '#2563eb' }}>
-                              {isC ? 'Verified Customer' : 'FIC Partner'}
+                        <div style={{ padding: isMobileReel ? 7 : 10, display: 'flex', flexDirection: 'column', gap: isMobileReel ? 4 : 6, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: isMobileReel ? 9.5 : 10.5, color: '#94a3b8', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
+                              {vid.authorName || 'Atomy Member'}
                             </span>
+                            {!isMobileReel && (
+                              <span style={{ fontSize: 9.5, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: isC ? '#16a34a' : '#2563eb' }}>
+                                {isC ? 'Verified Customer' : 'FIC Partner'}
+                              </span>
+                            )}
                           </div>
-                          <div style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.3 }}>{vid.title}</div>
+                          <div
+                            style={{
+                              fontSize: isMobileReel ? 11.5 : 13,
+                              fontWeight: 800,
+                              lineHeight: 1.25,
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {vid.title}
+                          </div>
                         </div>
                       </button>
                     );
@@ -1524,9 +1626,230 @@ export default function DistributorPurchasePage({
             const displayTitle = (videoLang !== 'orig' && track?.title) || v?.title;
             const displayDesc = (videoLang !== 'orig' && track?.description) || v?.description;
 
+            const authorMetaBlock = (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: isMobileReel ? 30 : 34, height: isMobileReel ? 30 : 34, borderRadius: '999px', background: isCust ? '#16a34a' : '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: isMobileReel ? 13 : 14, flexShrink: 0 }}>
+                    {(v?.authorName || 'A').charAt(0).toUpperCase()}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: isMobileReel ? 13 : 13.5, fontWeight: 700 }}>{v?.authorName || 'Atomy Member'}</span>
+                    <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: isCust ? '#16a34a' : '#1d4ed8' }}>
+                      {isCust ? 'Verified Customer' : 'FIC Partner'}
+                    </span>
+                  </div>
+                </div>
+                <div style={{ fontSize: isMobileReel ? 14.5 : 16, fontWeight: 800, lineHeight: 1.3 }}>{displayTitle}</div>
+                {displayDesc && (
+                  <div style={{ fontSize: isMobileReel ? 12 : 13, color: '#cbd5e1', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: isMobileReel ? 2 : 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{displayDesc}</div>
+                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
+                  {v?.productId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReelSubMenuOpen(false);
+                        setReelDubMenuOpen(false);
+                        setSearchQuery(v.productName || v.productId);
+                        setSubTab('catalog');
+                      }}
+                      style={{ padding: isMobileReel ? '7px 12px' : '8px 14px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      Buy in Hub →
+                    </button>
+                  )}
+                  <span style={{ fontSize: 12, color: '#cbd5e1', fontWeight: 600 }}>
+                    {activeVideoIdx + 1} / {filteredVideos.length}
+                  </span>
+                </div>
+              </>
+            );
+
+            const actionRail = (
+              <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isMobileReel ? 14 : 18 }}>
+                <button
+                  type="button"
+                  onClick={() => handleToggleReelLike(v)}
+                  style={{ background: 'transparent', border: 'none', color: isLiked ? '#ef4444' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
+                  title="Like"
+                >
+                  <Heart size={isMobileReel ? 23 : 25} fill={isLiked ? '#ef4444' : 'none'} />
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>{v?.likesCount || 0}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    const storeBase = (import.meta.env.VITE_STORE_URL || 'https://atomy-india-eta.vercel.app').replace(/\/+$/, '');
+                    const productUrl = v?.productId
+                      ? `${storeBase}/product/${encodeURIComponent(v.productId)}`
+                      : storeBase;
+                    const shareText = `${v?.title || 'Atomy Product Review'}${v?.productName ? ` — ${v.productName}` : ''}\n${productUrl}`;
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({ title: v?.title || 'Atomy Product', text: shareText, url: productUrl });
+                        return;
+                      } catch (err) {
+                        if (err?.name === 'AbortError') return;
+                      }
+                    }
+                    try {
+                      await navigator.clipboard?.writeText(productUrl);
+                      setToast({ type: 'success', text: 'Product link copied!' });
+                    } catch {}
+                    setReelShareData({
+                      productName: v?.productName || v?.title || 'Atomy Product',
+                      url: productUrl,
+                      text: shareText,
+                    });
+                  }}
+                  style={{ background: 'transparent', border: 'none', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
+                  title="Share Product Link"
+                >
+                  <Share2 size={isMobileReel ? 22 : 23} />
+                  <span style={{ fontSize: 11.5, fontWeight: 600 }}>Share</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setReelDubMenuOpen(false);
+                    setReelSubMenuOpen((p) => !p);
+                  }}
+                  style={{ background: 'transparent', border: 'none', color: videoSubEnabled ? '#f59e0b' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
+                  title="Subtitles"
+                >
+                  <FileText size={isMobileReel ? 21 : 22} />
+                  <span style={{ fontSize: 11, fontWeight: 600 }}>Subtitle</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setReelSubMenuOpen(false);
+                    setReelDubMenuOpen((p) => !p);
+                  }}
+                  style={{ background: 'transparent', border: 'none', color: videoDubEnabled ? '#10b981' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
+                  title="Voice Dubbing Language"
+                >
+                  <Languages size={isMobileReel ? 22 : 23} />
+                  <span style={{ fontSize: 11, fontWeight: 600 }}>Dub</span>
+                </button>
+
+                {reelSubMenuOpen && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      position: 'absolute',
+                      ...(isMobileReel ? { right: 54 } : { left: 52 }),
+                      bottom: 54,
+                      width: 215,
+                      background: 'rgba(15,23,42,0.96)',
+                      border: '1px solid rgba(255,255,255,0.18)',
+                      borderRadius: 12,
+                      padding: 12,
+                      zIndex: 20,
+                      color: '#fff',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>SUBTITLES</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !videoSubEnabled;
+                          setVideoSubEnabled(next);
+                          if (next && videoLang === 'orig') {
+                            handleSelectVideoLang(v, v?.originalLanguage || 'en');
+                          }
+                        }}
+                        style={{ padding: '3px 9px', borderRadius: 999, border: 'none', background: videoSubEnabled ? '#f59e0b' : '#334155', color: videoSubEnabled ? '#0f172a' : '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        {videoSubEnabled ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
+                    <div style={{ position: 'relative' }}>
+                      <select
+                        className="dp-cat-select"
+                        style={{ width: '100%', background: '#1e293b', color: '#fff', borderColor: '#334155', appearance: 'none', paddingRight: 30 }}
+                        value={videoSubEnabled && videoLang !== 'orig' ? videoLang : ''}
+                        onChange={(e) => handleSelectVideoLang(v, e.target.value)}
+                      >
+                        <option value="" disabled hidden>Subtitle</option>
+                        <option value="en">{v?.originalLanguage === 'en' ? 'English (Original)' : 'English'}</option>
+                        <option value="ta">{v?.originalLanguage === 'ta' ? 'தமிழ் (Original)' : 'தமிழ்'}</option>
+                        <option value="hi">{v?.originalLanguage === 'hi' ? 'हिंदी (Original)' : 'हिंदी'}</option>
+                      </select>
+                      <ChevronDown size={15} color="#cbd5e1" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                    </div>
+                  </div>
+                )}
+
+                {reelDubMenuOpen && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      position: 'absolute',
+                      ...(isMobileReel ? { right: 54 } : { left: 52 }),
+                      bottom: 10,
+                      width: 215,
+                      background: 'rgba(15,23,42,0.96)',
+                      border: '1px solid rgba(255,255,255,0.18)',
+                      borderRadius: 12,
+                      padding: 12,
+                      zIndex: 20,
+                      color: '#fff',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>VOICE DUBBING</span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleVideoDub(v)}
+                        style={{ padding: '3px 9px', borderRadius: 999, border: 'none', background: videoDubEnabled ? '#10b981' : '#334155', color: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        {dubbingId === id ? '...' : videoDubEnabled ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
+                    <div style={{ position: 'relative' }}>
+                      <select
+                        className="dp-cat-select"
+                        style={{ width: '100%', background: '#1e293b', color: '#fff', borderColor: '#334155', appearance: 'none', paddingRight: 30 }}
+                        value={videoDubEnabled && videoDubLang ? videoDubLang : ''}
+                        onChange={(e) => handleToggleVideoDub(v, e.target.value)}
+                      >
+                        <option value="" disabled hidden>Language</option>
+                        <option value="en">{v?.originalLanguage === 'en' ? 'English (Original)' : 'English'}</option>
+                        <option value="ta">{v?.originalLanguage === 'ta' ? 'தமிழ் (Original)' : 'தமிழ்'}</option>
+                        <option value="hi">{v?.originalLanguage === 'hi' ? 'हिंदी (Original)' : 'हिंदी'}</option>
+                      </select>
+                      <ChevronDown size={15} color="#cbd5e1" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+
             return (
               <div
-                style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 22, width: '100%', maxWidth: 1120, marginTop: 44 }}
+                style={{
+                  display: 'flex',
+                  alignItems: isMobileReel ? 'center' : 'flex-end',
+                  justifyContent: 'center',
+                  gap: isMobileReel ? 0 : 22,
+                  width: '100%',
+                  maxWidth: isMobileReel ? 420 : 1120,
+                  marginTop: isMobileReel ? 46 : 44,
+                }}
                 onWheel={(e) => {
                   if (Math.abs(e.deltaY) < 12) return;
                   if (e.deltaY > 0 && activeVideoIdx < filteredVideos.length - 1) {
@@ -1540,48 +1863,26 @@ export default function DistributorPurchasePage({
                   }
                 }}
               >
-                {/* Left Column (Outside Video): Author, Title, Description, Buy Button */}
-                <div style={{ width: 280, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 72 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ width: 34, height: 34, borderRadius: '999px', background: isCust ? '#16a34a' : '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14 }}>
-                      {(v?.authorName || 'A').charAt(0).toUpperCase()}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 700 }}>{v?.authorName || 'Atomy Member'}</span>
-                      <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: isCust ? '#16a34a' : '#1d4ed8' }}>
-                        {isCust ? 'Verified Customer' : 'FIC Partner'}
-                      </span>
-                    </div>
+                {/* Left Column (Desktop Only): Author, Title, Description, Buy Button */}
+                {!isMobileReel && (
+                  <div style={{ width: 280, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 72 }}>
+                    {authorMetaBlock}
                   </div>
-                  <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.3 }}>{displayTitle}</div>
-                  {displayDesc && (
-                    <div style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.4 }}>{displayDesc}</div>
-                  )}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
-                    {v?.productId && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReelSubMenuOpen(false);
-                          setReelDubMenuOpen(false);
-                          setSearchQuery(v.productName || v.productId);
-                          setSubTab('catalog');
-                        }}
-                        style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
-                      >
-                        Buy in Hub →
-                      </button>
-                    )}
-                    <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>
-                      {activeVideoIdx + 1} / {filteredVideos.length}
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 {/* Center Column: Clean 9:16 Video Frame */}
                 <div
                   className="dp-reel-stage"
-                  style={{ width: 410, height: 'calc(100vh - 88px)', maxHeight: 740, position: 'relative', flexShrink: 0, borderRadius: 14, overflow: 'hidden', background: '#000' }}
+                  style={{
+                    width: isMobileReel ? '100%' : 410,
+                    height: isMobileReel ? 'calc(100dvh - 76px)' : 'calc(100vh - 88px)',
+                    maxHeight: isMobileReel ? 'none' : 740,
+                    position: 'relative',
+                    flexShrink: 0,
+                    borderRadius: 14,
+                    overflow: 'hidden',
+                    background: '#000',
+                  }}
                 >
                   <video
                     ref={reelVideoRef}
@@ -1640,7 +1941,7 @@ export default function DistributorPurchasePage({
                     </div>
                   )}
                   {(activeCap || translatingId === id || dubbingId === id || videoError) && (
-                    <div style={{ position: 'absolute', left: 14, right: 14, bottom: 58, background: 'rgba(0,0,0,0.82)', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 13, fontWeight: 600, textAlign: 'center', zIndex: 5 }}>
+                    <div style={{ position: 'absolute', left: 14, right: isMobileReel ? 68 : 14, bottom: isMobileReel ? 168 : 58, background: 'rgba(0,0,0,0.82)', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 13, fontWeight: 600, textAlign: 'center', zIndex: 5 }}>
                       {dubbingId === id
                         ? 'Generating AI voice dubbing...'
                         : translatingId === id
@@ -1648,167 +1949,71 @@ export default function DistributorPurchasePage({
                           : activeCap || videoError}
                     </div>
                   )}
+
+                  {/* Mobile Overlay: Author/Title bottom-left + Action Rail bottom-right (matches mobile app) */}
+                  {isMobileReel && (
+                    <>
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: 210,
+                          background: 'linear-gradient(transparent, rgba(0,0,0,0.78))',
+                          pointerEvents: 'none',
+                          zIndex: 3,
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 12,
+                          right: 70,
+                          bottom: 52,
+                          color: '#fff',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 6,
+                          zIndex: 5,
+                        }}
+                      >
+                        {authorMetaBlock}
+                      </div>
+                      <div
+                        style={{
+                          position: 'absolute',
+                          right: 10,
+                          bottom: 62,
+                          color: '#fff',
+                          zIndex: 6,
+                        }}
+                      >
+                        {actionRail}
+                      </div>
+                    </>
+                  )}
                 </div>
 
-                {/* Right Column (Outside Video): Instagram-style Vertical Action Rail (matches left width 280 so video stays dead-center) */}
-                <div style={{ width: 280, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', paddingBottom: 72, color: '#fff' }}>
-                  <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleReelLike(v)}
-                    style={{ background: 'transparent', border: 'none', color: isLiked ? '#ef4444' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
-                    title="Like"
-                  >
-                    <Heart size={25} fill={isLiked ? '#ef4444' : 'none'} />
-                    <span style={{ fontSize: 12, fontWeight: 600 }}>{v?.likesCount || 0}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      const storeBase = (import.meta.env.VITE_STORE_URL || 'https://atomy-india-eta.vercel.app').replace(/\/+$/, '');
-                      const productUrl = v?.productId
-                        ? `${storeBase}/product/${encodeURIComponent(v.productId)}`
-                        : storeBase;
-                      const shareText = `${v?.title || 'Atomy Product Review'}${v?.productName ? ` — ${v.productName}` : ''}\n${productUrl}`;
-                      if (navigator.share) {
-                        try {
-                          await navigator.share({ title: v?.title || 'Atomy Product', text: shareText, url: productUrl });
-                          return;
-                        } catch (err) {
-                          if (err?.name === 'AbortError') return;
-                        }
-                      }
-                      try {
-                        await navigator.clipboard?.writeText(productUrl);
-                        setToast({ type: 'success', text: 'Product link copied!' });
-                      } catch {}
-                      setReelShareData({
-                        productName: v?.productName || v?.title || 'Atomy Product',
-                        url: productUrl,
-                        text: shareText,
-                      });
-                    }}
-                    style={{ background: 'transparent', border: 'none', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
-                    title="Share Product Link"
-                  >
-                    <Share2 size={23} />
-                    <span style={{ fontSize: 11.5, fontWeight: 600 }}>Share</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setReelDubMenuOpen(false);
-                      setReelSubMenuOpen((p) => !p);
-                    }}
-                    style={{ background: 'transparent', border: 'none', color: videoSubEnabled ? '#f59e0b' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
-                    title="Subtitles"
-                  >
-                    <FileText size={22} />
-                    <span style={{ fontSize: 11, fontWeight: 600 }}>Subtitle</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setReelSubMenuOpen(false);
-                      setReelDubMenuOpen((p) => !p);
-                    }}
-                    style={{ background: 'transparent', border: 'none', color: videoDubEnabled ? '#10b981' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', padding: 0 }}
-                    title="Voice Dubbing Language"
-                  >
-                    <Languages size={23} />
-                    <span style={{ fontSize: 11, fontWeight: 600 }}>Dub</span>
-                  </button>
-
-                  {reelSubMenuOpen && (
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      style={{ position: 'absolute', left: 52, bottom: 54, width: 215, background: 'rgba(15,23,42,0.96)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 12, padding: 12, zIndex: 20, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>SUBTITLES</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = !videoSubEnabled;
-                            setVideoSubEnabled(next);
-                            if (next && videoLang === 'orig') {
-                              handleSelectVideoLang(v, v?.originalLanguage || 'en');
-                            }
-                          }}
-                          style={{ padding: '3px 9px', borderRadius: 999, border: 'none', background: videoSubEnabled ? '#f59e0b' : '#334155', color: videoSubEnabled ? '#0f172a' : '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
-                        >
-                          {videoSubEnabled ? 'ON' : 'OFF'}
-                        </button>
-                      </div>
-                      <div style={{ position: 'relative' }}>
-                        <select
-                          className="dp-cat-select"
-                          style={{ width: '100%', background: '#1e293b', color: '#fff', borderColor: '#334155', appearance: 'none', paddingRight: 30 }}
-                          value={videoSubEnabled && videoLang !== 'orig' ? videoLang : ''}
-                          onChange={(e) => handleSelectVideoLang(v, e.target.value)}
-                        >
-                          <option value="" disabled hidden>Subtitle</option>
-                          <option value="en">{v?.originalLanguage === 'en' ? 'English (Original)' : 'English'}</option>
-                          <option value="ta">{v?.originalLanguage === 'ta' ? 'தமிழ் (Original)' : 'தமிழ்'}</option>
-                          <option value="hi">{v?.originalLanguage === 'hi' ? 'हिंदी (Original)' : 'हिंदी'}</option>
-                        </select>
-                        <ChevronDown size={15} color="#cbd5e1" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-                      </div>
-                    </div>
-                  )}
-
-                  {reelDubMenuOpen && (
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      style={{ position: 'absolute', left: 52, bottom: 10, width: 215, background: 'rgba(15,23,42,0.96)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 12, padding: 12, zIndex: 20, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>VOICE DUBBING</span>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleVideoDub(v)}
-                          style={{ padding: '3px 9px', borderRadius: 999, border: 'none', background: videoDubEnabled ? '#10b981' : '#334155', color: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
-                        >
-                          {dubbingId === id ? '...' : videoDubEnabled ? 'ON' : 'OFF'}
-                        </button>
-                      </div>
-                      <div style={{ position: 'relative' }}>
-                        <select
-                          className="dp-cat-select"
-                          style={{ width: '100%', background: '#1e293b', color: '#fff', borderColor: '#334155', appearance: 'none', paddingRight: 30 }}
-                          value={videoDubEnabled && videoDubLang ? videoDubLang : ''}
-                          onChange={(e) => handleToggleVideoDub(v, e.target.value)}
-                        >
-                          <option value="" disabled hidden>Language</option>
-                          <option value="en">{v?.originalLanguage === 'en' ? 'English (Original)' : 'English'}</option>
-                          <option value="ta">{v?.originalLanguage === 'ta' ? 'தமிழ் (Original)' : 'தமிழ்'}</option>
-                          <option value="hi">{v?.originalLanguage === 'hi' ? 'हिंदी (Original)' : 'हिंदी'}</option>
-                        </select>
-                        <ChevronDown size={15} color="#cbd5e1" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-                      </div>
-                    </div>
-                  )}
+                {/* Right Column (Desktop Only): Instagram-style Vertical Action Rail */}
+                {!isMobileReel && (
+                  <div style={{ width: 280, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', paddingBottom: 72, color: '#fff' }}>
+                    {actionRail}
                   </div>
-                </div>
+                )}
 
                 {/* Fixed Middle-Right Circular Up/Down Navigation Arrows */}
                 <div
                   onClick={(e) => e.stopPropagation()}
                   style={{
                     position: 'fixed',
-                    right: 24,
-                    top: '50%',
+                    right: isMobileReel ? 12 : 24,
+                    top: isMobileReel ? '36%' : '50%',
                     transform: 'translateY(-50%)',
                     zIndex: 100005,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 12,
+                    gap: isMobileReel ? 8 : 12,
                   }}
                 >
                   <button
@@ -1821,8 +2026,8 @@ export default function DistributorPurchasePage({
                     }}
                     title="Previous Reel"
                     style={{
-                      width: 44,
-                      height: 44,
+                      width: isMobileReel ? 36 : 44,
+                      height: isMobileReel ? 36 : 44,
                       borderRadius: '999px',
                       border: '1px solid rgba(255,255,255,0.14)',
                       background: 'rgba(30, 41, 59, 0.9)',
@@ -1835,7 +2040,7 @@ export default function DistributorPurchasePage({
                       boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
                     }}
                   >
-                    <ChevronUp size={22} />
+                    <ChevronUp size={isMobileReel ? 18 : 22} />
                   </button>
                   <button
                     type="button"
@@ -1847,8 +2052,8 @@ export default function DistributorPurchasePage({
                     }}
                     title="Next Reel"
                     style={{
-                      width: 44,
-                      height: 44,
+                      width: isMobileReel ? 36 : 44,
+                      height: isMobileReel ? 36 : 44,
                       borderRadius: '999px',
                       border: '1px solid rgba(255,255,255,0.14)',
                       background: 'rgba(30, 41, 59, 0.9)',
@@ -1861,7 +2066,7 @@ export default function DistributorPurchasePage({
                       boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
                     }}
                   >
-                    <ChevronDown size={22} />
+                    <ChevronDown size={isMobileReel ? 18 : 22} />
                   </button>
                 </div>
               </div>

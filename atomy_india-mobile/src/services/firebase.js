@@ -2,8 +2,10 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  getRedirectResult,
   signInWithCredential,
   signInWithPopup,
+  signInWithRedirect,
 } from 'firebase/auth';
 
 export const GOOGLE_WEB_CLIENT_ID =
@@ -28,7 +30,30 @@ const auth = getAuth(app);
 export async function signInWithGoogleWebPopup() {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  const result = await signInWithPopup(auth, provider);
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    const idToken = await user.getIdToken();
+    return {
+      idToken,
+      email: user.email,
+      name: user.displayName || (user.email ? user.email.split('@')[0] : 'Google User'),
+    };
+  } catch (err) {
+    if (
+      err?.code === 'auth/popup-blocked' ||
+      err?.code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function consumeGoogleWebRedirectResult() {
+  const result = await getRedirectResult(auth);
+  if (!result?.user) return null;
   const user = result.user;
   const idToken = await user.getIdToken();
   return {

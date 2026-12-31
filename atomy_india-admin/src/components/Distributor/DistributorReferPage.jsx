@@ -1376,7 +1376,10 @@ export default function DistributorReferPage({
 
       {/* Share Referral Invite Link Modal (Portaled above Header) */}
       {onboardModal && typeof document !== 'undefined' && (() => {
-        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://atomy-india-admin.onrender.com';
+        const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+        const origin = typeof window !== 'undefined' && !isLocal
+          ? window.location.origin
+          : (import.meta.env.VITE_ADMIN_URL || 'https://atomy-india-admin.vercel.app').replace(/\/+$/, '');
         const inviteUrl = `${origin}/?referJoin=1&sponsorId=${encodeURIComponent(onboardModal.targetSponsor.distributorId)}&sponsorName=${encodeURIComponent(onboardModal.targetSponsor.businessName)}&position=${encodeURIComponent(onboardModal.position)}`;
         const shareText = `You are invited by ${onboardModal.targetSponsor.businessName} to join Atomy India as a Regional Distributor (${onboardModal.position} Branch)! Complete your partner registration & submit for Central verification here: ${inviteUrl}`;
         const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;

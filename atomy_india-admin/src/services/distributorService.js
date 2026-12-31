@@ -486,6 +486,32 @@ export async function fetchHubTeam(distributorId) {
   return res.json();
 }
 
+export async function inviteHubSubstitute(distributorId, payload) {
+  const res = await fetch(`${API_BASE}/distributor/invite-substitute?distributorId=${encodeURIComponent(distributorId)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to submit substitute invitation');
+  }
+  return data;
+}
+
+export async function updateDistributorApprovalStatus(distributorId, status) {
+  const res = await fetch(`${API_BASE}/admin/pincodes/distributors/${encodeURIComponent(distributorId)}/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to update distributor approval status');
+  }
+  return data;
+}
+
 export async function updateHubLeaveStatus(distributorId, { onLeave, delegatedToId, delegatedToName }) {
   const res = await fetch(`${API_BASE}/distributor/leave-status?distributorId=${encodeURIComponent(distributorId)}`, {
     method: 'PUT',

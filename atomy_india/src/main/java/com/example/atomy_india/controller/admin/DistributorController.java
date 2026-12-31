@@ -1415,6 +1415,77 @@ public class DistributorController {
         return ResponseEntity.ok(resp);
     }
 
+    @PostMapping("/invite-substitute")
+    public ResponseEntity<?> inviteSubstitute(
+            @RequestParam String distributorId,
+            @RequestBody Map<String, Object> body) {
+        Optional<DistributorUser> distOpt = findDistributor(distributorId);
+        if (distOpt.isEmpty()) {
+            return ResponseEntity.status(404).body(Map.of("error", "Distributor not found: " + distributorId));
+        }
+        DistributorUser primary = distOpt.get();
+        if ("SUB_DISTRIBUTOR".equalsIgnoreCase(primary.getDistributorRole())) {
+            return ResponseEntity.status(403).body(Map.of("error", "Only the Primary Hub Manager can invite a substitute."));
+        }
+
+        String contact = body.get("contactPerson") != null ? body.get("contactPerson").toString().trim()
+                : (body.get("name") != null ? body.get("name").toString().trim() : "");
+        String email = body.get("email") != null ? body.get("email").toString().trim() : "";
+        String phone = body.get("phone") != null ? body.get("phone").toString().trim() : "";
+        String password = body.get("password") != null && !body.get("password").toString().trim().isEmpty()
+                ? body.get("password").toString().trim()
+                : "Admin@123";
+
+        if (contact.isEmpty() || email.isEmpty() || phone.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Name, email, and phone are required."));
+        }
+
+        if (distributorRepository.findByEmailIgnoreCase(email).isPresent()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "An account with this email already exists."));
+        }
+
+        String effectiveHub = primary.getEffectiveHubId();
+        List<DistributorUser> existingSubs = distributorRepository.findByParentHubId(effectiveHub);
+        boolean hasExistingCoManager = existingSubs.stream()
+                .anyMatch(s -> !"REJECTED".equalsIgnoreCase(s.getStatus()));
+        if (hasExistingCoManager) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Only 1 Co-Distributor / Substitute is allowed per hub."));
+        }
+        String subId = effectiveHub + "-SUB" + (existingSubs.size() + 1);
+        String pin = primary.getPrimaryPincode() != null ? primary.getPrimaryPincode() : "";
+
+        DistributorUser sub = new DistributorUser(
+                subId,
+                primary.getBusinessName() + " (Co-Manager)",
+                contact,
+                email,
+                phone,
+                pin,
+                primary.getCity(),
+                primary.getState()
+        );
+        sub.setDistributorRole("SUB_DISTRIBUTOR");
+        sub.setParentHubId(effectiveHub);
+        sub.setParentHubName(primary.getBusinessName());
+        sub.setHubAddress(primary.getHubAddress());
+        sub.setPasswordHash(password);
+        sub.setPrimaryPincode(pin);
+        sub.setAssignedPincodes(primary.getAssignedPincodes() != null
+                ? new ArrayList<>(primary.getAssignedPincodes())
+                : new ArrayList<>(Collections.singletonList(pin)));
+        sub.setStatus("PENDING_APPROVAL");
+        sub.setCreatedAt(LocalDateTime.now());
+        sub.setUpdatedAt(LocalDateTime.now());
+
+        DistributorUser saved = distributorRepository.save(sub);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "substitute", saved,
+                "message", "Substitute invite submitted! Waiting for Super Admin approval."
+        ));
+    }
+
     @PutMapping("/leave-status")
     public ResponseEntity<?> toggleLeaveStatus(@RequestParam String distributorId, @RequestBody Map<String, Object> body) {
         Optional<DistributorUser> distOpt = findDistributor(distributorId);

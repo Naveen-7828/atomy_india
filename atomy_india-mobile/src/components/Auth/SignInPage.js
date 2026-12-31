@@ -32,6 +32,7 @@ import {
   GOOGLE_ANDROID_CLIENT_ID,
   signInWithGoogleIdToken,
   signInWithGoogleWebPopup,
+  consumeGoogleWebRedirectResult,
 } from '../../services/firebase';
 import { normalizeIndianMobile, isValidIndianMobile } from '../../utils/phoneUtils';
 import useKeyboardHeight from '../../hooks/useKeyboardHeight';
@@ -276,13 +277,14 @@ export default function SignInPage({
     }
   };
 
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
+  const [request, response, promptAsync] = Google.useAuthRequest({
     androidClientId: GOOGLE_ANDROID_CLIENT_ID,
     webClientId: GOOGLE_WEB_CLIENT_ID,
+    scopes: ['openid', 'profile', 'email'],
     ...(Platform.OS === 'android'
       ? {
           redirectUri:
-            'com.googleusercontent.apps.419085565010-8n3gj1usfi8i3u7prhse88us2s96a4gg:/oauthredirect',
+            'com.googleusercontent.apps.419085565010-8n3gj1usfi8i3u7prhse88us2s96a4gg:/oauth2redirect/google',
         }
       : {}),
   });
@@ -315,7 +317,7 @@ export default function SignInPage({
 
   useEffect(() => {
     if (response?.type === 'success') {
-      const googleIdToken = response.params?.id_token || response.authentication?.idToken;
+      const googleIdToken = response.authentication?.idToken || response.params?.id_token;
       if (!googleIdToken) {
         setErrorMsg('Google sign-in did not return an ID token.');
         setIsLoading(false);
@@ -340,6 +342,25 @@ export default function SignInPage({
     }
   }, [response]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    let active = true;
+    (async () => {
+      try {
+        const fbUser = await consumeGoogleWebRedirectResult();
+        if (active && fbUser) {
+          setIsLoading(true);
+          await completeBackendGoogleLogin(fbUser);
+        }
+      } catch (err) {
+        if (active) setErrorMsg(err?.message || 'Google sign-in encountered an issue.');
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
   // Google Fast Auth Handler (Firebase on Web, Expo AuthSession + Firebase on Mobile)
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
@@ -347,7 +368,9 @@ export default function SignInPage({
       setIsLoading(true);
       try {
         const fbUser = await signInWithGoogleWebPopup();
-        await completeBackendGoogleLogin(fbUser);
+        if (fbUser) {
+          await completeBackendGoogleLogin(fbUser);
+        }
       } catch (err) {
         if (err?.code !== 'auth/popup-closed-by-user' && err?.code !== 'auth/cancelled-popup-request') {
           setErrorMsg(err?.message || 'Google sign-in encountered an issue.');

@@ -279,6 +279,12 @@ public class AdminPincodeController {
                 parentHubName = primaryHub != null ? primaryHub.getBusinessName() : "Primary Hub (" + pincode + ")";
 
                 List<DistributorUser> existingSubs = distributorRepository.findByParentHubId(parentHubId);
+                boolean hasExistingSub = existingSubs.stream()
+                        .anyMatch(s -> !"REJECTED".equalsIgnoreCase(s.getStatus()));
+                if (hasExistingSub) {
+                    return ResponseEntity.badRequest().body(Map.of(
+                            "error", "Only 1 Co-Distributor / Substitute is allowed per hub."));
+                }
                 distributorId = parentHubId + "-SUB" + (existingSubs.size() + 1);
 
                 if (hubAddress.isEmpty() && primaryHub != null && primaryHub.getHubAddress() != null) {
@@ -446,9 +452,31 @@ public class AdminPincodeController {
         }
 
         return distributorRepository.findByDistributorId(distributorId).map(d -> {
-            d.setStatus(newStatus.toUpperCase());
+            String resolvedStatus = newStatus.toUpperCase();
+            boolean sendApprovalInvite = false;
+            if ("APPROVED".equals(resolvedStatus)) {
+                if ("SUB_DISTRIBUTOR".equalsIgnoreCase(d.getDistributorRole()) && d.getParentHubId() != null) {
+                    boolean primaryOnLeave = distributorRepository.findByDistributorId(d.getParentHubId())
+                            .map(DistributorUser::isOnLeave)
+                            .orElse(false);
+                    resolvedStatus = primaryOnLeave ? "ACTIVE" : "STANDBY";
+                } else {
+                    resolvedStatus = "ACTIVE";
+                }
+                sendApprovalInvite = true;
+            }
+            d.setStatus(resolvedStatus);
             d.setUpdatedAt(LocalDateTime.now());
             distributorRepository.save(d);
+            if (sendApprovalInvite && brevoEmailService != null) {
+                try {
+                    String pwd = (d.getPasswordHash() != null && !d.getPasswordHash().trim().isEmpty())
+                            ? d.getPasswordHash()
+                            : "Admin@123";
+                    brevoEmailService.sendDistributorInvitationEmail(d, pwd);
+                } catch (Exception ignored) {
+                }
+            }
             return ResponseEntity.ok(d);
         }).orElse(ResponseEntity.notFound().build());
     }

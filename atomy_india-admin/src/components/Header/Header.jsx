@@ -621,24 +621,13 @@ export default function Header({
                   {onOpenPurchasePortal && (
                     <button
                       type="button"
+                      className="dp-header-switch-btn"
                       disabled={isPurchasePortalLocked && !isPurchasePortalActive}
                       onClick={onOpenPurchasePortal}
                       title={isPurchasePortalActive ? 'Return to Hub Console' : 'Open Central Hub Purchase Portal'}
                       style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '7px',
-                        padding: '8px 16px',
-                        borderRadius: '999px',
-                        border: '1.5px solid rgba(255,255,255,0.85)',
-                        background: '#ffffff',
-                        color: '#08267e',
-                        fontSize: '13px',
-                        fontWeight: 800,
                         cursor: (isPurchasePortalLocked && !isPurchasePortalActive) ? 'not-allowed' : 'pointer',
                         opacity: (isPurchasePortalLocked && !isPurchasePortalActive) ? 0.55 : 1,
-                        whiteSpace: 'nowrap',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
                       }}
                     >
                       {isPurchasePortalActive ? (

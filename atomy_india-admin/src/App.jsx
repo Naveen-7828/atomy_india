@@ -3,6 +3,7 @@ import AdminDashboard from './components/Admin/AdminDashboard';
 import AdminLoginPage from './components/Admin/AdminLoginPage';
 import DistributorDashboard from './components/Distributor/DistributorDashboard';
 import ReferralJoinPage from './components/Distributor/ReferralJoinPage';
+import SubstituteJoinPage from './components/Distributor/SubstituteJoinPage';
 import './App.css';
 
 export default function App() {
@@ -89,6 +90,32 @@ export default function App() {
           sponsorId={referralJoinParams.sponsorId}
           sponsorName={referralJoinParams.sponsorName}
           position={referralJoinParams.position}
+        />
+      </div>
+    );
+  }
+
+  const substituteJoinParams = (() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('subInvite') === '1' && sp.get('hubId')) {
+        return {
+          hubId: sp.get('hubId'),
+          hubName: sp.get('hubName') || sp.get('hubId'),
+          pin: sp.get('pin') || '',
+        };
+      }
+    } catch {}
+    return null;
+  })();
+
+  if (substituteJoinParams) {
+    return (
+      <div className="admin-app-root">
+        <SubstituteJoinPage
+          hubId={substituteJoinParams.hubId}
+          hubName={substituteJoinParams.hubName}
+          pin={substituteJoinParams.pin}
         />
       </div>
     );

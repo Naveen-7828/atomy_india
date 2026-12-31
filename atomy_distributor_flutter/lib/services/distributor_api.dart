@@ -576,4 +576,15 @@ class DistributorApi {
     );
     return data is Map<String, dynamic> ? data : <String, dynamic>{};
   }
+
+  static Future<Map<String, dynamic>> inviteHubSubstitute(
+    String distributorId,
+    Map<String, dynamic> payload,
+  ) async {
+    final data = await postJson(
+      '/distributor/invite-substitute?distributorId=${Uri.encodeQueryComponent(distributorId)}',
+      payload,
+    );
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
 }

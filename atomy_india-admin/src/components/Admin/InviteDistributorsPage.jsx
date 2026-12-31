@@ -33,6 +33,7 @@ import {
   resendDistributorInvite,
   deleteDistributor,
   clearAllDistributors,
+  updateDistributorApprovalStatus,
   updateHubLeaveStatus,
   fetchReferralApplications,
   verifyReferralApplication
@@ -330,6 +331,24 @@ export default function InviteDistributorsPage({ showToast, onPendingCountChange
       }
     } finally {
       setSendingInviteId(null);
+    }
+  };
+
+  const handleSubstituteApproval = async (dist, nextStatus) => {
+    const id = dist.distributorId || dist.id;
+    try {
+      await updateDistributorApprovalStatus(id, nextStatus);
+      await loadInitialData();
+      if (showToast) {
+        showToast(
+          nextStatus === 'APPROVED'
+            ? `Approved ${dist.contactPerson || id}! Invitation credentials sent.`
+            : `Declined ${dist.contactPerson || id}.`,
+          nextStatus === 'APPROVED' ? 'success' : 'info'
+        );
+      }
+    } catch (err) {
+      if (showToast) showToast(err.message || 'Failed to update approval', 'error');
     }
   };
 
@@ -1103,12 +1122,20 @@ export default function InviteDistributorsPage({ showToast, onPendingCountChange
                     <td>
                       {dist.distributorRole === 'SUB_DISTRIBUTOR' ? (
                         <span className={`invite-status-pill ${dist.status === 'ACTIVE' ? 'active' : 'paused'}`} style={{
-                          background: dist.status === 'ACTIVE' ? '#ecfdf5' : '#fffbeb',
-                          color: dist.status === 'ACTIVE' ? '#047857' : '#b45309',
-                          borderColor: dist.status === 'ACTIVE' ? '#a7f3d0' : '#fde68a'
+                          background: dist.status === 'ACTIVE' ? '#ecfdf5' : (dist.status === 'REJECTED' ? '#fef2f2' : '#fffbeb'),
+                          color: dist.status === 'ACTIVE' ? '#047857' : (dist.status === 'REJECTED' ? '#dc2626' : '#b45309'),
+                          borderColor: dist.status === 'ACTIVE' ? '#a7f3d0' : (dist.status === 'REJECTED' ? '#fecaca' : '#fde68a')
                         }}>
                           {dist.status === 'ACTIVE' ? <Sparkles size={12} /> : <Clock size={12} />}
-                          <span>{dist.status === 'ACTIVE' ? 'IN COMMAND' : 'STANDBY (LOCKED)'}</span>
+                          <span>
+                            {dist.status === 'PENDING_APPROVAL'
+                              ? 'PENDING APPROVAL'
+                              : dist.status === 'REJECTED'
+                                ? 'DECLINED'
+                                : dist.status === 'ACTIVE'
+                                  ? 'IN COMMAND'
+                                  : 'STANDBY (LOCKED)'}
+                          </span>
                         </span>
                       ) : (
                         <span className={`invite-status-pill ${(dist.status || 'ACTIVE').toLowerCase()}`}>
@@ -1210,6 +1237,27 @@ export default function InviteDistributorsPage({ showToast, onPendingCountChange
                             <Send size={15} />
                           )}
                         </button>
+
+                        {dist.distributorRole === 'SUB_DISTRIBUTOR' && dist.status === 'PENDING_APPROVAL' && (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <button
+                              type="button"
+                              className="btn-action-toggle activate"
+                              onClick={() => handleSubstituteApproval(dist, 'APPROVED')}
+                              title="Approve Substitute & Send Credentials"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-action-toggle pause"
+                              onClick={() => handleSubstituteApproval(dist, 'REJECTED')}
+                              title="Decline Substitute Request"
+                            >
+                              Decline
+                            </button>
+                          </div>
+                        )}
 
                         <button
                           type="button"

@@ -90,6 +90,16 @@ public class AdminAuthController {
                         .body(Map.of("error", "Invalid distributor credentials. Access denied."));
             }
 
+            if ("PENDING_APPROVAL".equalsIgnoreCase(dist.getStatus())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Your Co-Manager / Substitute invite is pending Super Admin approval. Once approved, you can access the dashboard."));
+            }
+
+            if ("REJECTED".equalsIgnoreCase(dist.getStatus())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Your Co-Manager / Substitute request was declined by Super Admin."));
+            }
+
             if ("SUSPENDED".equalsIgnoreCase(dist.getStatus()) || "INACTIVE".equalsIgnoreCase(dist.getStatus())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("error", "Your distributor account is currently suspended. Please contact Super Admin."));

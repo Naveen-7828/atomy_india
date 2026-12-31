@@ -1598,8 +1598,8 @@ export default function App() {
                 onTabPress={handleTabPress}
                 favoritesCount={favorites.length}
                 recentlyViewedCount={recentlyViewed.length}
-                isMember={isMember}
-                membershipExpiryState={membershipExpiryInfo?.status}
+                isMember={isUserLoggedIn && isMember}
+                membershipExpiryState={isUserLoggedIn && isMember ? membershipExpiryInfo?.status : null}
               />
               <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
             </>
@@ -2048,8 +2048,8 @@ export default function App() {
                 onTabPress={handleTabPress}
                 favoritesCount={favorites.length}
                 recentlyViewedCount={recentlyViewed.length}
-                isMember={isMember}
-                membershipExpiryState={membershipExpiryInfo?.status}
+                isMember={isUserLoggedIn && isMember}
+                membershipExpiryState={isUserLoggedIn && isMember ? membershipExpiryInfo?.status : null}
                 isHomePage={false}
               />
               <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />
@@ -2288,8 +2288,8 @@ export default function App() {
                   onTabPress={handleTabPress}
                   favoritesCount={favorites.length}
                   recentlyViewedCount={recentlyViewed.length}
-                  isMember={isMember}
-                  membershipExpiryState={membershipExpiryInfo?.status}
+                  isMember={isUserLoggedIn && isMember}
+                  membershipExpiryState={isUserLoggedIn && isMember ? membershipExpiryInfo?.status : null}
                   isHomePage={true}
                 />
                 <SafeAreaView edges={['bottom']} style={styles.bottomSafeArea} />

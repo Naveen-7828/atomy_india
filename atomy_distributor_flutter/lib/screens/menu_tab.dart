@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/distributor_api.dart';
 import '../theme/app_theme.dart';
 
@@ -233,6 +235,170 @@ class _MenuTabState extends State<MenuTab> {
     } finally {
       if (mounted) setState(() => _savingLogistics = false);
     }
+  }
+
+  Future<void> _showInviteSubstituteSheet() async {
+    final nameCtrl = TextEditingController();
+    final emailCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    var submitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            18,
+            18,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Invite Your Substitute',
+                        style: TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+                const Text(
+                  'Request Super Admin permission to onboard a Substitute / Co-Manager for your hub.',
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Substitute Full Name',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: 'Substitute Email Address',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: 'Mobile Number',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: passCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Login Password (default: Admin@123)',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: submitting
+                        ? null
+                        : () async {
+                            if (nameCtrl.text.trim().isEmpty ||
+                                emailCtrl.text.trim().isEmpty ||
+                                phoneCtrl.text.trim().isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter Name, Email, and Mobile Number.'),
+                                ),
+                              );
+                              return;
+                            }
+                            var popped = false;
+                            setModalState(() => submitting = true);
+                            try {
+                              await DistributorApi.inviteHubSubstitute(_distId, {
+                                'contactPerson': nameCtrl.text.trim(),
+                                'email': emailCtrl.text.trim(),
+                                'phone': phoneCtrl.text.trim(),
+                                'password': passCtrl.text.trim().isNotEmpty
+                                    ? passCtrl.text.trim()
+                                    : 'Admin@123',
+                              });
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              if (ctx.mounted) {
+                                popped = true;
+                                Navigator.of(ctx).pop();
+                              }
+                              await _loadTeam();
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    backgroundColor: Color(0xFF059669),
+                                    content: Text('Substitute invite sent for Super Admin approval!'),
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+                                );
+                              }
+                            } finally {
+                              if (!popped && ctx.mounted) {
+                                setModalState(() => submitting = false);
+                              }
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text(
+                      submitting ? 'Submitting...' : 'Send for Super Admin Approval',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      nameCtrl.dispose();
+      emailCtrl.dispose();
+      phoneCtrl.dispose();
+      passCtrl.dispose();
+    });
   }
 
   @override
@@ -682,19 +848,131 @@ class _MenuTabState extends State<MenuTab> {
                   trailing: 'Hub Owner',
                   isPrimary: true,
                 ),
-              if (_coManagers.isEmpty && !_loadingTeam)
+              if (_coManagers.isEmpty && !_loadingTeam) ...[
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('No Co-Managers assigned yet.', style: TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
-                )
-              else
-                ..._coManagers.map((m) => _TeamMemberTile(
-                      name: '${m['contactPerson'] ?? m['businessName'] ?? 'Co-Manager'}',
-                      roleBadge: 'CO-MANAGER',
-                      subtitle: '${m['email'] ?? ''} • ${m['phone'] ?? ''}',
-                      trailing: 'Shared Stock',
-                      isPrimary: false,
-                    )),
+                  child: Text(
+                    'No Substitute / Co-Manager assigned yet. Invite 1 substitute below (requires Super Admin approval before dashboard access).',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                  ),
+                ),
+              ] else
+                ..._coManagers.map((m) {
+                  final st = '${m['status'] ?? ''}'.toUpperCase();
+                  final isPending = st == 'PENDING_APPROVAL';
+                  final isRejected = st == 'REJECTED';
+                  return _TeamMemberTile(
+                    name: '${m['contactPerson'] ?? m['businessName'] ?? 'Co-Manager'}',
+                    roleBadge: isPending
+                        ? 'PENDING APPROVAL'
+                        : (isRejected ? 'DECLINED' : 'CO-MANAGER'),
+                    subtitle: '${m['email'] ?? ''} • ${m['phone'] ?? ''}',
+                    trailing: isPending
+                        ? 'Awaiting Admin'
+                        : (isRejected ? 'Denied' : 'Shared Stock'),
+                    isPrimary: isPending || isRejected,
+                  );
+                }),
+              if (role != 'SUB_DISTRIBUTOR' &&
+                  !_loadingTeam &&
+                  !_coManagers.any(
+                    (m) => '${m['status'] ?? ''}'.toUpperCase() != 'REJECTED',
+                  )) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final url =
+                              'https://atomy-india-admin.vercel.app/?subInvite=1&hubId=${Uri.encodeComponent(_distId)}&hubName=${Uri.encodeComponent(hubName)}&pin=${Uri.encodeComponent(pin)}';
+                          final msg =
+                              'You are invited to join $hubName (PIN: $pin) as Co-Manager / Substitute on Forge India Connect.\nFill out the form to request Super Admin access:\n$url';
+                          await launchUrl(
+                            Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}'),
+                            mode: LaunchMode.externalApplication,
+                          );
+                        },
+                        icon: const Icon(Icons.chat_rounded, size: 15, color: Color(0xFF16A34A)),
+                        label: const Text('WhatsApp Link', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF16A34A))),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF86EFAC)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final url =
+                              'https://atomy-india-admin.vercel.app/?subInvite=1&hubId=${Uri.encodeComponent(_distId)}&hubName=${Uri.encodeComponent(hubName)}&pin=${Uri.encodeComponent(pin)}';
+                          final msg =
+                              'You are invited to join $hubName (PIN: $pin) as Co-Manager / Substitute on Forge India Connect.\nFill out the form to request Super Admin access:\n$url';
+                          await launchUrl(
+                            Uri.parse(
+                              'mailto:?subject=${Uri.encodeComponent('Co-Manager Invite — $hubName')}&body=${Uri.encodeComponent(msg)}',
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.email_outlined, size: 15, color: Color(0xFF0284C7)),
+                        label: const Text('Email Link', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0284C7))),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF7DD3FC)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      tooltip: 'Copy Invite Link',
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final url =
+                            'https://atomy-india-admin.vercel.app/?subInvite=1&hubId=${Uri.encodeComponent(_distId)}&hubName=${Uri.encodeComponent(hubName)}&pin=${Uri.encodeComponent(pin)}';
+                        await Clipboard.setData(ClipboardData(text: url));
+                        messenger.showSnackBar(
+                          const SnackBar(content: Text('Substitute invite link copied!')),
+                        );
+                      },
+                      icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.primary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _showInviteSubstituteSheet,
+                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
+                    label: const Text(
+                      'Invite Your Substitute',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ] else if (role != 'SUB_DISTRIBUTOR' && _coManagers.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Only 1 Co-Distributor / Substitute is allowed per hub.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
