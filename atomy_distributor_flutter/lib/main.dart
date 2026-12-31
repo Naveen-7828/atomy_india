@@ -2,6 +2,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
 import 'screens/home_tab.dart';
 import 'screens/login_screen.dart';
 import 'screens/menu_hub_screen.dart';
@@ -12,20 +13,39 @@ import 'screens/purchase_portal_screen.dart';
 import 'screens/refer_tab.dart';
 import 'screens/standby_lockout_view.dart';
 import 'services/distributor_api.dart';
+import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/curved_bottom_nav.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(
     SystemUiMode.manual,
     overlays: [SystemUiOverlay.top],
   );
-  runApp(const AtomyDistributorApp());
+  final introController = VideoPlayerController.asset('assets/intro_video.mp4');
+  final sessionFuture = DistributorApi.loadSession();
+  try {
+    await introController.initialize().timeout(const Duration(milliseconds: 1200));
+  } catch (_) {}
+  final initialSession = await sessionFuture;
+  runApp(
+    AtomyDistributorApp(
+      initialSession: initialSession,
+      preloadedIntroController: introController,
+    ),
+  );
 }
 
 class AtomyDistributorApp extends StatelessWidget {
-  const AtomyDistributorApp({super.key});
+  final Map<String, dynamic>? initialSession;
+  final VideoPlayerController? preloadedIntroController;
+
+  const AtomyDistributorApp({
+    super.key,
+    this.initialSession,
+    this.preloadedIntroController,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -60,63 +80,78 @@ class AtomyDistributorApp extends StatelessWidget {
           actionTextColor: const Color(0xFFFDE68A),
         ),
       ),
-      home: const _AppGate(),
+      home: _AppGate(
+        initialSession: initialSession,
+        preloadedIntroController: preloadedIntroController,
+      ),
     );
   }
 }
 
 class _AppGate extends StatefulWidget {
-  const _AppGate();
+  final Map<String, dynamic>? initialSession;
+  final VideoPlayerController? preloadedIntroController;
+
+  const _AppGate({
+    this.initialSession,
+    this.preloadedIntroController,
+  });
 
   @override
   State<_AppGate> createState() => _AppGateState();
 }
 
 class _AppGateState extends State<_AppGate> {
-  Map<String, dynamic>? _session;
-  bool _sessionLoaded = false;
+  late Map<String, dynamic>? _session = widget.initialSession;
   bool _introDone = false;
+  bool _canMountShell = false;
 
   @override
   void initState() {
     super.initState();
-    _restore();
-  }
-
-  Future<void> _restore() async {
-    final s = await DistributorApi.loadSession();
-    if (mounted) {
-      setState(() {
-        _session = s;
-        _sessionLoaded = true;
-      });
-    }
+    // Delay heavy dashboard tab construction by 350ms so the intro video starts at full 60fps
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _canMountShell = true);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_introDone || !_sessionLoaded) {
-      return NetworkTreeIntro(
-        onComplete: () {
-          if (mounted) {
-            setState(() => _introDone = true);
-          }
-        },
-      );
+    final Widget mainContent = !_canMountShell
+        ? const ColoredBox(color: Color(0xFF071416))
+        : (_session == null
+            ? DistributorLoginScreen(
+                onLoginSuccess: (s) => setState(() => _session = s),
+              )
+            : DistributorShell(
+                session: _session!,
+                onLogout: () async {
+                  await DistributorApi.clearSession();
+                  if (mounted) setState(() => _session = null);
+                },
+              ));
+
+    if (_introDone) {
+      return mainContent;
     }
 
-    if (_session == null) {
-      return DistributorLoginScreen(
-        onLoginSuccess: (s) => setState(() => _session = s),
-      );
-    }
-
-    return DistributorShell(
-      session: _session!,
-      onLogout: () async {
-        await DistributorApi.clearSession();
-        if (mounted) setState(() => _session = null);
-      },
+    return Stack(
+      children: [
+        mainContent,
+        Positioned.fill(
+          child: NetworkTreeIntro(
+            preloadedController: widget.preloadedIntroController,
+            onComplete: () {
+              if (mounted) {
+                setState(() {
+                  _canMountShell = true;
+                  _introDone = true;
+                });
+              }
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -152,6 +187,46 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
   Map<String, dynamic> _hubTeam = {};
   bool _showCommandBanner = true;
   bool _resumingDuty = false;
+  Map<String, dynamic>? _topAlert;
+  Timer? _topAlertTimer;
+  DateTime? _lastBackPress;
+
+  void _dismissTopAlert() {
+    _topAlertTimer?.cancel();
+    NotificationService.instance.stopInAppRing();
+    if (mounted && _topAlert != null) {
+      setState(() => _topAlert = null);
+    }
+  }
+
+  void _showTopAlert({
+    required String keyId,
+    required String title,
+    required String message,
+    required Color color,
+    required IconData icon,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    _topAlertTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _topAlert = {
+        'keyId': keyId,
+        'title': title,
+        'message': message,
+        'color': color,
+        'icon': icon,
+        'actionLabel': actionLabel,
+        'onAction': onAction,
+      };
+    });
+    _topAlertTimer = Timer(const Duration(seconds: 8), () {
+      if (mounted && _topAlert?['keyId'] == keyId) {
+        setState(() => _topAlert = null);
+      }
+    });
+  }
 
   bool _handleBodyScroll(ScrollNotification notification) {
     final isHome = _activeSection == AppSection.ficPartner && _partnerTabIndex == 2;
@@ -191,6 +266,7 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    NotificationService.instance.init();
     _profile = Map<String, dynamic>.from(widget.session);
     _loadDashboard();
     _pollTimer = Timer.periodic(
@@ -202,6 +278,8 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _topAlertTimer?.cancel();
+    NotificationService.instance.stopInAppRing();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -229,6 +307,10 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
         .toSet();
     final prevNoticeIds = _notices
         .map((n) => '${n['id'] ?? ''}'.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet();
+    final prevTicketIds = _tickets
+        .map((t) => '${t['ticketId'] ?? t['id'] ?? ''}'.trim())
         .where((s) => s.isNotEmpty)
         .toSet();
 
@@ -264,6 +346,7 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
       if (mounted) {
         final fetchedProfile = results[0] as Map<String, dynamic>;
         final newOrders = results[2] as List<Map<String, dynamic>>;
+        final newTickets = results[6] as List<Map<String, dynamic>>;
         final newNotices = results[7] as List<Map<String, dynamic>>;
         final fetchedTeam = results[8] as Map<String, dynamic>;
 
@@ -271,6 +354,13 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
             ? newOrders.where((o) {
                 final oid = '${o['orderId'] ?? o['orderNumber'] ?? o['id'] ?? ''}'.trim();
                 return oid.isNotEmpty && !prevOrderIds.contains(oid);
+              }).toList()
+            : <Map<String, dynamic>>[];
+
+        final arrivedTickets = _hasLoadedOnce
+            ? newTickets.where((t) {
+                final tid = '${t['ticketId'] ?? t['id'] ?? ''}'.trim();
+                return tid.isNotEmpty && !prevTicketIds.contains(tid);
               }).toList()
             : <Map<String, dynamic>>[];
 
@@ -299,41 +389,61 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
         });
 
         if (arrivedOrders.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: AppColors.primary,
-              content: Text(
-                arrivedOrders.length == 1
-                    ? 'New customer order #${arrivedOrders.first['orderId'] ?? arrivedOrders.first['id'] ?? ''} received!'
-                    : '${arrivedOrders.length} new customer orders received!',
-              ),
-              action: SnackBarAction(
-                label: 'View',
-                textColor: Colors.white,
-                onPressed: () => setState(() {
-                  _activeSection = AppSection.ficPartner;
-                  _partnerTabIndex = 0;
-                }),
-              ),
-            ),
+          final orderMsg = arrivedOrders.length == 1
+              ? 'New customer order #${arrivedOrders.first['orderId'] ?? arrivedOrders.first['id'] ?? ''} received!'
+              : '${arrivedOrders.length} new customer orders received!';
+          NotificationService.instance.notifyNewOrder('New Hub Order Received', orderMsg);
+          _showTopAlert(
+            keyId: 'order_${DateTime.now().millisecondsSinceEpoch}',
+            title: 'New Hub Order',
+            message: orderMsg,
+            color: AppColors.primary,
+            icon: Icons.shopping_bag_rounded,
+            actionLabel: 'View',
+            onAction: () {
+              setState(() {
+                _activeSection = AppSection.ficPartner;
+                _partnerTabIndex = 0;
+              });
+            },
+          );
+        } else if (arrivedTickets.isNotEmpty) {
+          final ticketMsg = arrivedTickets.length == 1
+              ? 'New support ticket: ${arrivedTickets.first['subject'] ?? arrivedTickets.first['title'] ?? 'Customer Inquiry'}'
+              : '${arrivedTickets.length} new support tickets received!';
+          NotificationService.instance.notifyNewTicket('New Support Ticket', ticketMsg);
+          _showTopAlert(
+            keyId: 'ticket_${DateTime.now().millisecondsSinceEpoch}',
+            title: 'Support Escalation',
+            message: ticketMsg,
+            color: const Color(0xFF0284C7),
+            icon: Icons.support_agent_rounded,
+            actionLabel: 'View',
+            onAction: () {
+              setState(() {
+                _activeSection = AppSection.ficPartner;
+                _activeMenuSubPage = 'support';
+                _partnerTabIndex = 1;
+              });
+            },
           );
         } else if (arrivedNotices.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: const Color(0xFFB45309),
-              content: Text(
-                'New Admin Notice: ${arrivedNotices.first['title'] ?? 'Update'}',
-              ),
-              action: SnackBarAction(
-                label: 'Read',
-                textColor: Colors.white,
-                onPressed: () => setState(() {
-                  _activeSection = AppSection.ficPartner;
-                  _activeMenuSubPage = 'notices';
-                  _partnerTabIndex = 1;
-                }),
-              ),
-            ),
+          final noticeMsg = 'New Admin Notice: ${arrivedNotices.first['title'] ?? 'Update'}';
+          NotificationService.instance.notifyNewNotice('Admin Notice', noticeMsg);
+          _showTopAlert(
+            keyId: 'notice_${DateTime.now().millisecondsSinceEpoch}',
+            title: 'Admin Notice',
+            message: noticeMsg,
+            color: const Color(0xFFB45309),
+            icon: Icons.campaign_rounded,
+            actionLabel: 'Read',
+            onAction: () {
+              setState(() {
+                _activeSection = AppSection.ficPartner;
+                _activeMenuSubPage = 'notices';
+                _partnerTabIndex = 1;
+              });
+            },
           );
         }
 
@@ -491,7 +601,44 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
     final isHome = !isPurchaseSection && _partnerTabIndex == 2;
     final showHeader = !isVideoFullscreen && (isHome || _headerVisible);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_menuDrawerOpen) {
+          setState(() => _menuDrawerOpen = false);
+          return;
+        }
+        if (_activeSection == AppSection.purchase) {
+          setState(() {
+            _activeSection = AppSection.ficPartner;
+            _inReviewVideoTab = false;
+            _headerVisible = true;
+          });
+          return;
+        }
+        if (_partnerTabIndex != 2) {
+          setState(() {
+            _partnerTabIndex = 2;
+            _headerVisible = true;
+          });
+          return;
+        }
+        final now = DateTime.now();
+        if (_lastBackPress == null ||
+            now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
+          _lastBackPress = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              duration: Duration(seconds: 2),
+              content: Text('Press back again to exit'),
+            ),
+          );
+          return;
+        }
+        SystemNavigator.pop();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
@@ -719,8 +866,96 @@ class _DistributorShellState extends State<DistributorShell> with WidgetsBinding
                 ),
               ),
             ),
+          if (_topAlert != null)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              left: 12,
+              right: 12,
+              child: Dismissible(
+                key: ValueKey('${_topAlert!['keyId']}'),
+                direction: DismissDirection.up,
+                onDismissed: (_) => _dismissTopAlert(),
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                    decoration: BoxDecoration(
+                      color: _topAlert!['color'] as Color,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.24),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _topAlert!['icon'] as IconData,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${_topAlert!['title']}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_topAlert!['message']}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            final cb = _topAlert!['onAction'] as VoidCallback;
+                            _dismissTopAlert();
+                            cb();
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFFDE68A),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                          ),
+                          child: Text(
+                            '${_topAlert!['actionLabel']}',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _dismissTopAlert,
+                          icon: const Icon(Icons.close, color: Colors.white70, size: 17),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
+    ),
     );
   }
 }
